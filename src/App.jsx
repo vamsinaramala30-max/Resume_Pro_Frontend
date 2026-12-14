@@ -5,24 +5,24 @@ import { cn } from './components/ui/Button'
 
 import Footer from './components/Footer.jsx'
 import AuthGuard from './components/AuthGuard.jsx'
+import PremiumRoute from './components/PremiumRoute.jsx'
 import ToastLayer from './components/ToastLayer.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import NotFound from './pages/NotFound.jsx'
-
 import GlobalHeader from './components/GlobalHeader.jsx'
 
-import { readJSON, writeJSON, removeKey, STORAGE_KEYS } from './lib/storage.js'
+import { readJSON, STORAGE_KEYS } from './lib/storage.js'
+import { setAuthSession, clearAuthSession, clearSessionArtifacts, useAuth } from './lib/authStore.js'
+import { ThemeProvider, useTheme } from './lib/themeStore.jsx'
 import { apiMe, apiLogout } from './lib/api.js'
 
 import './index.css'
 
-// Enable React Router v7 future flags for v7 behavior
 const routerFuture = {
   v7_startTransition: true,
   v7_relativeSplatPath: true,
 }
 
-// Lazy loaded pages
 const Auth = lazy(() => import('./pages/Auth.jsx'))
 const OtpVerify = lazy(() => import('./pages/OtpVerify.jsx'))
 const SelectPlan = lazy(() => import('./pages/SelectPlan.jsx'))
@@ -44,103 +44,62 @@ const TermsOfService = lazy(() => import('./pages/policies/TermsOfService.jsx'))
 const CookiePolicy = lazy(() => import('./pages/policies/CookiePolicy.jsx'))
 const RefundPolicy = lazy(() => import('./pages/policies/RefundPolicy.jsx'))
 const SecurityPolicy = lazy(() => import('./pages/policies/SecurityPolicy.jsx'))
-
-const NormalForm = lazy(() => import('./pages/normal/NormalForm.jsx'))
-const NormalPreview = lazy(() => import('./pages/normal/NormalPreview.jsx'))
-const NormalDownload = lazy(() => import('./pages/normal/NormalDownload.jsx'))
-
 const PremiumDashboard = lazy(() => import('./pages/premium/PremiumDashboard.jsx'))
-const PremiumForm = lazy(() => import('./pages/premium/PremiumForm.jsx'))
-const PremiumPreview = lazy(() => import('./pages/premium/PremiumPreview.jsx'))
-const PremiumDownload = lazy(() => import('./pages/premium/PremiumDownload.jsx'))
-
-
 const MyResumes = lazy(() => import('./pages/MyResumes.jsx'))
-
-const Builder = lazy(() => import('./pages/Builder.jsx'))
+const WorkspaceBuilder = lazy(() => import('./pages/WorkspaceBuilder.jsx'))
+const PublicResume = lazy(() => import('./pages/PublicResume.jsx'))
 const ChatBotAIAssistant = lazy(() => import('./components/ai/ChatBotAIAssistant.jsx'))
 
 function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { auth } = useAuth()
+  const { resolvedTheme, toggleTheme } = useTheme()
 
-  const [user, setUser] = useState(null)
   const [toasts, setToasts] = useState([])
   const [authLoading, setAuthLoading] = useState(true)
-
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'dark'
-  })
-
-  useEffect(() => {
-    const root = window.document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-      root.classList.remove('light')
-    } else {
-      root.classList.add('light')
-      root.classList.remove('dark')
-    }
-    localStorage.setItem('theme', theme)
-  }, [theme])
-
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark')
-  }
 
   const showToast = useMemo(
     () => (type, title, message) => {
       window.dispatchEvent(
         new CustomEvent('royal-toast', {
           detail: { type, title, message },
-        }),
+        })
       )
     },
-    [],
+    []
   )
 
   useEffect(() => {
+    let active = true
     async function verifyAuth() {
-      const auth = readJSON(STORAGE_KEYS.auth, null)
-      if (!auth?.token) {
-        setAuthLoading(false)
+      const stored = readJSON(STORAGE_KEYS.auth, null)
+      if (!stored?.token) {
+        if (active) setAuthLoading(false)
         return
       }
 
-      // Optimistically log the user in using cached details
-      if (auth.user) {
-        setUser(auth)
-      }
-
       try {
-        const response = await apiMe(auth.token)
-        if (response && response.user) {
-          const updatedAuth = {
-            ...auth,
-            user: response.user,
-          }
-          setUser(updatedAuth)
-          writeJSON(STORAGE_KEYS.auth, updatedAuth)
+        const response = await apiMe(stored.token)
+        if (!active) return
+        if (response?.user) {
+          const latest = readJSON(STORAGE_KEYS.auth, stored)
+          setAuthSession({ ...latest, user: response.user })
+        } else {
+          clearAuthSession()
         }
       } catch (err) {
-        console.error('Verify auth connection or validation error:', err)
-        const isAuthError = err.message && (
-          err.message.toLowerCase().includes('unauthorized') ||
-          err.message.toLowerCase().includes('expired') ||
-          err.message.toLowerCase().includes('invalid') ||
-          err.message.toLowerCase().includes('not authenticated') ||
-          err.message.toLowerCase().includes('jwt')
-        )
-        if (isAuthError) {
-          removeKey(STORAGE_KEYS.auth)
-          setUser(null)
+        if (!active) return
+        if (err?.status === 401 || err?.status === 403) {
+          clearAuthSession()
         }
       } finally {
-        setAuthLoading(false)
+        if (active) setAuthLoading(false)
       }
     }
 
     verifyAuth()
+    return () => { active = false }
   }, [])
 
   useEffect(() => {
@@ -166,10 +125,8 @@ function AppShell() {
     } catch {
       // ignore
     }
-
-    removeKey(STORAGE_KEYS.auth)
+    clearSessionArtifacts()
     sessionStorage.clear()
-    setUser(null)
     showToast('success', 'Logged out', 'You have been signed out.')
     navigate('/auth', { replace: true })
   }
@@ -178,56 +135,53 @@ function AppShell() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
-          <p className="text-sm text-slate-400">Verifying session...</p>
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="text-sm text-muted">Loading workspace...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col overflow-hidden">
+    <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-background text-foreground">
       <div className="relative z-10 flex flex-col min-h-screen">
         {!isAuthRoute ? (
-          <GlobalHeader user={user?.user} onLogout={onLogout} theme={theme} toggleTheme={toggleTheme} />
+          <GlobalHeader user={auth?.user} onLogout={onLogout} theme={resolvedTheme} toggleTheme={toggleTheme} />
         ) : null}
 
-        <main className={cn('relative flex-1 pt-28 pb-10 layout-container')}>
+        <main className={cn('relative flex-1 layout-container', isAuthRoute ? 'py-0' : 'pt-24 pb-10')}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -24 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
               className={cn('relative w-full', isAuthRoute && 'flex-1 flex flex-col')}
             >
               <Suspense
                 fallback={
-                  <div className="min-h-[60vh] flex items-center justify-center text-slate-300">
+                  <div className="min-h-[60vh] flex items-center justify-center text-muted">
                     Loading page...
                   </div>
                 }
               >
                 <ErrorBoundary>
                   <Routes location={location}>
-                    <Route path="/" element={<Home user={user?.user} />} />
-
-                    <Route
-                      path="/verify"
-                      element={<OtpVerify />}
-                    />
+                    <Route path="/" element={<Home user={auth?.user} />} />
+                    <Route path="/verify" element={<OtpVerify />} />
 
                     <Route
                       path="/auth"
                       element={
                         <Auth
-                          onAuthed={(auth) => {
-                            setUser(auth)
-                            showToast('success', 'Welcome', 'You are logged in.')
-                            navigate('/select', { replace: true })
+                          onAuthed={(session) => {
+                            setAuthSession(session)
+                            showToast('success', 'Welcome', 'You are signed in.')
+                            const target = location.state?.from || '/resumes'
+                            navigate(target, { replace: true })
                           }}
                         />
                       }
@@ -242,68 +196,27 @@ function AppShell() {
                       }
                     />
 
+                    {/* Unified Workspace Builder */}
+                    <Route path="/builder" element={<WorkspaceBuilder />} />
                     <Route
-                      path="/normal"
+                      path="/builder/:id"
                       element={
                         <AuthGuard>
-                          <NormalForm />
+                          <WorkspaceBuilder />
                         </AuthGuard>
                       }
                     />
+                    <Route path="/resume-builder" element={<WorkspaceBuilder />} />
 
-                    <Route
-                      path="/normal/preview"
-                      element={
-                        <AuthGuard>
-                          <NormalPreview />
-                        </AuthGuard>
-                      }
-                    />
+                    {/* Backward-compatible builder route aliases */}
+                    <Route path="/normal" element={<AuthGuard><WorkspaceBuilder defaultTemplate="ats" /></AuthGuard>} />
+                    <Route path="/normal/preview" element={<AuthGuard><WorkspaceBuilder initialTab="preview" defaultTemplate="ats" /></AuthGuard>} />
+                    <Route path="/normal/download" element={<AuthGuard><WorkspaceBuilder initialTab="preview" defaultTemplate="ats" /></AuthGuard>} />
 
-                    <Route
-                      path="/normal/download"
-                      element={
-                        <AuthGuard>
-                          <NormalDownload />
-                        </AuthGuard>
-                      }
-                    />
-
-                    <Route
-                      path="/premium"
-                      element={
-                        <AuthGuard>
-                          <PremiumForm />
-                        </AuthGuard>
-                      }
-                    />
-
-                    <Route
-                      path="/premium/dashboard"
-                      element={
-                        <AuthGuard>
-                          <PremiumDashboard />
-                        </AuthGuard>
-                      }
-                    />
-
-                    <Route
-                      path="/premium/preview"
-                      element={
-                        <AuthGuard>
-                          <PremiumPreview />
-                        </AuthGuard>
-                      }
-                    />
-
-                    <Route
-                      path="/premium/download"
-                      element={
-                        <AuthGuard>
-                          <PremiumDownload />
-                        </AuthGuard>
-                      }
-                    />
+                    <Route path="/premium" element={<PremiumRoute><WorkspaceBuilder defaultTemplate="royal" /></PremiumRoute>} />
+                    <Route path="/premium/dashboard" element={<PremiumRoute><PremiumDashboard /></PremiumRoute>} />
+                    <Route path="/premium/preview" element={<PremiumRoute><WorkspaceBuilder initialTab="preview" defaultTemplate="royal" /></PremiumRoute>} />
+                    <Route path="/premium/download" element={<PremiumRoute><WorkspaceBuilder initialTab="preview" defaultTemplate="royal" /></PremiumRoute>} />
 
                     <Route
                       path="/resumes"
@@ -315,14 +228,17 @@ function AppShell() {
                     />
 
                     {/* Public routes */}
+                    <Route path="/r/:slug" element={<PublicResume />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/blog" element={<BlogIndex />} />
                     <Route path="/blog/:slug" element={<BlogPost />} />
                     <Route path="/careers" element={<Careers />} />
                     <Route path="/plans" element={<Plans />} />
+                    <Route path="/pricing" element={<Plans />} />
                     <Route path="/templates" element={<Templates />} />
                     <Route path="/help-center" element={<HelpCenter />} />
+                    <Route path="/help" element={<HelpCenter />} />
                     <Route path="/documentation" element={<Documentation />} />
                     <Route path="/faq" element={<FAQ />} />
 
@@ -334,33 +250,8 @@ function AppShell() {
                     <Route path="/security" element={<SecurityPolicy />} />
 
                     {/* Account pages */}
-                    <Route
-                      path="/profile"
-                      element={
-                        <AuthGuard>
-                          <Profile />
-                        </AuthGuard>
-                      }
-                    />
-
-                    <Route
-                      path="/settings"
-                      element={
-                        <AuthGuard>
-                          <Settings />
-                        </AuthGuard>
-                      }
-                    />
-
-                    {/* Legacy/compatibility */}
-                    <Route
-                      path="/resume-builder"
-                      element={<Builder user={user?.user} showToast={showToast} />}
-                    />
-                    <Route
-                      path="/builder"
-                      element={<Builder user={user?.user} showToast={showToast} />}
-                    />
+                    <Route path="/profile" element={<AuthGuard><Profile /></AuthGuard>} />
+                    <Route path="/settings" element={<AuthGuard><Settings /></AuthGuard>} />
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
@@ -382,9 +273,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <Router future={routerFuture}>
-      <AppShell />
-    </Router>
+    <ThemeProvider>
+      <Router future={routerFuture}>
+        <AppShell />
+      </Router>
+    </ThemeProvider>
   )
 }
-

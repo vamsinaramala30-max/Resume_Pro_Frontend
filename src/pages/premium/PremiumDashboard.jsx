@@ -4,6 +4,10 @@ import { motion } from 'framer-motion'
 import { Crown, Sparkles, ShieldCheck, Target, Wand2, Settings, BarChart3, LayoutGrid } from 'lucide-react'
 import { TEMPLATE_LIST, TEMPLATE_SAMPLES } from '../../lib/templateSamples.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
+import { useAuth } from '../../lib/authStore.js'
+import { apiGetMyResumes } from '../../lib/apiResume.js'
+import { normalizeResumePayload } from '../../lib/resume/schemaV2.js'
+import { calculateATSScore } from '../../lib/atsScore.js'
 
 function Meter({ label, value, hint }) {
   return (
@@ -37,39 +41,89 @@ function InfoCard({ icon: Icon, title, subtitle, children }) {
   )
 }
 
+function loadLocalDraftV2() {
+  const keys = [
+    STORAGE_KEYS.resumeDraftWorkspace,
+    STORAGE_KEYS.resumeDraftPremium,
+    STORAGE_KEYS.resumeDraftNormal,
+    STORAGE_KEYS.resume,
+  ]
+  for (const key of keys) {
+    const raw = readJSON(key, null)
+    if (raw && typeof raw === 'object') {
+      return normalizeResumePayload(raw, raw.templateId || 'royal')
+    }
+  }
+  return null
+}
+
 export default function PremiumDashboard() {
-  const [draft, setDraft] = useState(null)
+  const navigate = useNavigate()
+  const { token } = useAuth()
+  const [cloudResumes, setCloudResumes] = useState([])
+  const [localDraft] = useState(() => loadLocalDraftV2())
 
   useEffect(() => {
-    const raw = readJSON(STORAGE_KEYS.resume, null)
-    if (raw) setDraft(raw)
-  }, [])
+    let active = true
+    if (!token) return
+    apiGetMyResumes({ token })
+      .then((list) => {
+        if (active && Array.isArray(list)) {
+          setCloudResumes(list)
+        }
+      })
+      .catch(() => {
+        // Fall back gracefully to local draft metrics
+      })
+    return () => { active = false }
+  }, [token])
+
+  const activeResume = cloudResumes[0] || null
+  const activePayload = useMemo(() => {
+    if (activeResume?.payload) {
+      return normalizeResumePayload(activeResume.payload, activeResume.templateId || 'royal')
+    }
+    return localDraft
+  }, [activeResume, localDraft])
+
+  const atsReport = useMemo(() => {
+    if (!activePayload) return { total: 0, breakdown: {} }
+    return calculateATSScore(activePayload)
+  }, [activePayload])
 
   const completion = useMemo(() => {
-    const d = draft || {}
+    const d = activePayload
+    if (!d) return 0
     const checks = [
-      Boolean(d.fullName?.trim()),
-      Boolean(d.email?.trim()),
-      Boolean(d.phone?.trim()),
-      Boolean(d.careerObjective?.trim()),
-      Boolean(d.projects1?.trim() || d.projects2?.trim() || d.projects3?.trim()),
-      Boolean(d.experienceWorkDetails?.trim()),
-      Boolean(d.skillsTechnical?.trim() || d.skillsTools?.trim() || d.skillsSoft?.trim()),
+      Boolean(d.basics?.fullName?.trim()),
+      Boolean(d.basics?.email?.trim()),
+      Boolean(d.basics?.phone?.trim()),
+      Boolean(d.summary?.content?.trim()),
+      Array.isArray(d.experience) && d.experience.length > 0,
+      Array.isArray(d.projects) && d.projects.length > 0,
+      Array.isArray(d.education) && d.education.length > 0,
+      Array.isArray(d.skills) && d.skills.some((g) => g.items?.length > 0),
     ]
     const done = checks.filter(Boolean).length
     return Math.round((done / checks.length) * 100)
-  }, [draft])
+  }, [activePayload])
 
-  const strength = useMemo(() => {
-    const d = draft || {}
-    const text = `${d.careerObjective || ''} ${d.experienceWorkDetails || ''} ${d.projects1 || ''} ${d.projects2 || ''} ${d.projects3 || ''}`
-    const lenScore = Math.min(40, Math.floor(text.length / 120))
-    const hasKeywords = /(lead|built|shipped|optimized|improved|implemented|reduced|increased)/i.test(text)
-    const bonus = hasKeywords ? 20 : 0
-    return Math.min(100, 35 + lenScore + bonus)
-  }, [draft])
+  const strength = atsReport.total || 0
+  const clarityScore = useMemo(() => {
+    const summaryMax = atsReport.breakdown?.summary?.max || 15
+    const contactMax = atsReport.breakdown?.contactInfo?.max || 15
+    const summaryVal = atsReport.breakdown?.summary?.score || 0
+    const contactVal = atsReport.breakdown?.contactInfo?.score || 0
+    return Math.round(((summaryVal + contactVal) / (summaryMax + contactMax)) * 100)
+  }, [atsReport])
 
-  const navigate = useNavigate()
+  const impactScore = useMemo(() => {
+    const expMax = atsReport.breakdown?.experience?.max || 25
+    const projMax = atsReport.breakdown?.projects?.max || 15
+    const expVal = atsReport.breakdown?.experience?.score || 0
+    const projVal = atsReport.breakdown?.projects?.score || 0
+    return Math.round(((expVal + projVal) / (expMax + projMax)) * 100)
+  }, [atsReport])
 
   return (
     <div className="relative z-10 w-full">
@@ -87,12 +141,21 @@ export default function PremiumDashboard() {
             </div>
             <h1 className="mt-6 text-h2 md:text-h1 font-black tracking-tight text-foreground">Luxury tools for your next resume</h1>
             <p className="mt-4 text-body-large text-muted-foreground max-w-2xl">
-              AI scoring, ATS optimization, premium templates, and smarter resume decisions for every application.
+              AI scoring, ATS optimization, premium templates, and version snapshots for every application.
+              {cloudResumes.length > 0 ? ` Tracking ${cloudResumes.length} cloud resume${cloudResumes.length === 1 ? '' : 's'}.` : ''}
             </p>
 
             <div className="mt-10 grid sm:grid-cols-2 gap-4">
-              <Meter label="Completion" value={completion} hint="Form coverage based on your draft" />
-              <Meter label="Resume Strength" value={strength} hint="Content depth + keyword signals" />
+              <Meter
+                label="Section Completion"
+                value={completion}
+                hint={activeResume?.title ? `Latest: ${activeResume.title}` : 'Schema v2 coverage on your active draft'}
+              />
+              <Meter
+                label="ATS Readiness Score"
+                value={strength}
+                hint="Weighted contact, summary, impact & skills score"
+              />
             </div>
           </div>
 
@@ -101,18 +164,18 @@ export default function PremiumDashboard() {
             <div className="grid gap-4">
               <InfoCard icon={LayoutGrid} title="Premium Templates" subtitle="Multiple design styles">
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Modern, Creative, Corporate, and Executive layouts with richer typography and visual hierarchy.
+                  Modern, Royal, Luxury, Creative, Executive, and Sleek layouts with richer typography and visual hierarchy.
                 </p>
               </InfoCard>
 
               <InfoCard icon={Sparkles} title="AI Resume Scoring" subtitle="Quality and clarity">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="text-xs rounded-2xl bg-surface-elevated border border-border p-3">
-                    <div className="font-black text-primary">{Math.max(65, completion)}%</div>
+                    <div className="font-black text-primary">{clarityScore}%</div>
                     <div className="mt-1 text-muted-foreground">Clarity score</div>
                   </div>
                   <div className="text-xs rounded-2xl bg-surface-elevated border border-border p-3">
-                    <div className="font-black text-primary">{Math.max(55, strength)}%</div>
+                    <div className="font-black text-primary">{impactScore}%</div>
                     <div className="mt-1 text-muted-foreground">Impact score</div>
                   </div>
                 </div>
@@ -151,10 +214,10 @@ export default function PremiumDashboard() {
           <div className="rounded-3xl border border-border bg-surface-elevated p-5">
             <div className="text-sm font-bold text-foreground uppercase tracking-[0.18em]">Resume Snapshot</div>
             <div className="mt-4 text-sm text-muted-foreground leading-relaxed">
-              Explore premium template previews, polished spacing, and live output for every application. High-end design helps your resume stand out.
+              Explore premium template previews, polished spacing, and live output for every application.
             </div>
             <div className="mt-5 grid grid-cols-3 gap-3">
-              {TEMPLATE_LIST.slice(0, 3).map((item) => (
+              {TEMPLATE_LIST.filter((t) => t.premium).slice(0, 3).map((item) => (
                 <div key={item.id} className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
                   <div
                     className="h-24 bg-cover bg-center"
@@ -194,15 +257,15 @@ export default function PremiumDashboard() {
               Premium Next Steps
             </div>
             <div className="text-xs text-muted-foreground mt-2">
-              Continue editing your premium resume to keep boosting the score, then export a polished file with our premium templates.
+              Continue editing your resume to boost your ATS score, create version snapshots, or share a public link.
             </div>
           </div>
           <button
             type="button"
-            onClick={() => navigate('/premium')}
+            onClick={() => navigate(activeResume?.id ? `/builder/${activeResume.id}` : '/premium')}
             className="inline-flex items-center justify-center rounded-2xl bg-primary px-5 py-3 text-sm font-black text-primary-foreground hover:brightness-110 transition shrink-0"
           >
-            Open Premium Builder
+            {activeResume?.id ? 'Continue Latest Resume' : 'Open Premium Builder'}
           </button>
         </div>
       </div>

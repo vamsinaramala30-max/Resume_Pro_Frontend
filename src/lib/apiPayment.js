@@ -1,39 +1,36 @@
-import { getApiBase } from './api.js'
+import { apiRequest } from './apiClient.js';
 
-async function safeFetch(url, options) {
-  const res = await fetch(url, options)
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    throw new Error(json?.error || json?.message || res.statusText || 'Request failed')
-  }
-  return json
+export async function apiGetPlans() {
+  return apiRequest('/payment/plans', { method: 'GET' });
+}
+
+export async function apiGetSubscriptionMe({ token } = {}) {
+  return apiRequest('/payment/me', { method: 'GET', token, auth: true });
+}
+
+export async function apiGetMyPayments({ token } = {}) {
+  return apiRequest('/payment/payments/me', { method: 'GET', token, auth: true });
 }
 
 export async function apiPaymentCreateOrder({ token, plan }) {
-  const API_BASE = await getApiBase()
-  return safeFetch(`${API_BASE}/payment/create-order`, {
+  return apiRequest('/payment/create-order', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ plan }),
-  })
+    token,
+    auth: true,
+    body: { plan },
+  });
 }
 
 export async function apiPaymentVerify({ token, orderId, paymentId, razorpaySignature, plan }) {
-  const API_BASE = await getApiBase()
-  return safeFetch(`${API_BASE}/payment/verify`, {
+  return apiRequest('/payment/verify', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({
+    token,
+    auth: true,
+    body: {
       order_id: orderId,
       payment_id: paymentId,
       razorpay_signature: razorpaySignature,
       plan,
-    }),
-  })
+    },
+  });
 }

@@ -1,9 +1,13 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSeo, injectJsonLd } from '../lib/seo.js'
-import { readJSON, writeJSON, STORAGE_KEYS, removeItem } from '../lib/storage.js'
-import { apiMe, apiLogout, apiUpdateProfile, getAPIUrl } from '../lib/api.js'
+import { readJSON, STORAGE_KEYS } from '../lib/storage.js'
+import { updateAuthUser, clearSessionArtifacts } from '../lib/authStore.js'
+import { apiMe, apiLogout, apiUpdateProfile, apiUploadAvatar } from '../lib/api.js'
+import { apiGetMyResumes } from '../lib/apiResume.js'
+import { isPremiumUser } from '../lib/premium.js'
 import { calculateATSScore, getScoreColor } from '../lib/atsScore.js'
+import { useToasts } from '../lib/toastStore.js'
 import { motion } from 'framer-motion'
 import {
   User,
@@ -33,6 +37,8 @@ import {
   Loader2,
   AlertCircle,
   TrendingUp,
+  Upload,
+  Trash2,
 } from 'lucide-react'
 
 export default function Profile() {
@@ -54,9 +60,11 @@ export default function Profile() {
   const [error, setError] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [theme, setTheme] = useState(() => localStorage.getItem('royalTheme') || 'dark')
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [avatarImgError, setAvatarImgError] = useState(false)
   const [resumeCount, setResumeCount] = useState(0)
   const [avgAtsScore, setAvgAtsScore] = useState(0)
+  const { addToast } = useToasts()
 
   const [formData, setFormData] = useState({
     name: '',
@@ -94,11 +102,7 @@ export default function Profile() {
               profession: result.user.profession || '',
             })
 
-            // Update local storage
-            writeJSON(STORAGE_KEYS.auth, {
-              ...auth,
-              user: { ...auth.user, ...result.user },
-            })
+            updateAuthUser({ ...auth.user, ...result.user })
           } else {
             setUser(auth.user)
             setFormData({
@@ -110,39 +114,33 @@ export default function Profile() {
               profession: auth.user.profession || '',
             })
           }
-        } catch (e) {
+        } catch {
           setUser(auth.user)
           setFormData({
             name: auth.user.name || '',
             email: auth.user.email || '',
             phone: auth.user.phone || '',
+            bio: auth.user.bio || '',
+            location: auth.user.location || '',
+            profession: auth.user.profession || '',
           })
         }
 
         // Load resumes
         try {
-          const apiBase = getAPIUrl()
-          const res = await fetch(`${apiBase}/resume/me`, {
-            headers: { Authorization: `Bearer ${auth.token}` },
-            credentials: 'include',
-          })
-          const data = await res.json().catch(() => [])
+          const data = await apiGetMyResumes({ token: auth.token })
           if (Array.isArray(data)) {
             setResumeCount(data.length)
-
-            // Calculate average ATS score
             if (data.length > 0) {
               let totalScore = 0
               let scoredCount = 0
-
-              data.forEach(resume => {
+              data.forEach((resume) => {
                 if (resume.payload) {
                   const score = calculateATSScore(resume.payload)
                   totalScore += score.total
                   scoredCount++
                 }
               })
-
               if (scoredCount > 0) {
                 setAvgAtsScore(Math.round(totalScore / scoredCount))
               }
@@ -161,45 +159,90 @@ export default function Profile() {
     loadUserData()
   }, [navigate])
 
-  // Theme persistence
-  useEffect(() => {
-    localStorage.setItem('royalTheme', theme)
-    document.documentElement.classList.remove('light', 'dark')
-    if (theme === 'system') {
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      document.documentElement.classList.add(isDark ? 'dark' : 'light')
-    } else {
-      document.documentElement.classList.add(theme)
-    }
-  }, [theme])
-
   // Handle logout
   const handleLogout = async () => {
     try {
       await apiLogout()
-    } catch (e) {
+    } catch {
       // Ignore logout errors
     }
-    removeItem(STORAGE_KEYS.auth)
-    window.location.href = '/auth'
+    clearSessionArtifacts()
+    navigate('/auth', { replace: true })
   }
 
   // Save profile
   const handleSaveProfile = async () => {
+    setError(null)
+    if (!formData.name.trim()) {
+      setError('Full name is required.')
+      return
+    }
     setSaving(true)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
-      await apiUpdateProfile(auth.token, formData)
-      setUser(prev => ({ ...prev, ...formData }))
-      writeJSON(STORAGE_KEYS.auth, {
-        ...auth,
-        user: { ...auth.user, ...formData },
-      })
+      const payload = {
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        bio: formData.bio.trim(),
+        location: formData.location.trim(),
+        profession: formData.profession.trim(),
+      }
+      const res = await apiUpdateProfile(auth.token, payload)
+      const nextUser = res?.user || { ...user, ...payload }
+      setUser(nextUser)
+      updateAuthUser(nextUser)
       setIsEditing(false)
+      addToast('success', 'Profile Saved', 'Your profile details have been updated.')
     } catch (e) {
       setError(e.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleAvatarUpload = async (file) => {
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Please select a JPEG, PNG, or WebP image.')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Avatar image must be 2 MB or smaller.')
+      return
+    }
+    setError(null)
+    setUploadingAvatar(true)
+    try {
+      const auth = readJSON(STORAGE_KEYS.auth, null)
+      const uploaded = await apiUploadAvatar(file, auth.token)
+      if (!uploaded?.url) throw new Error('Upload succeeded without a public URL.')
+      const updated = await apiUpdateProfile(auth.token, { avatar: uploaded.url })
+      const nextUser = updated?.user || { ...user, avatar: uploaded.url }
+      setAvatarImgError(false)
+      setUser(nextUser)
+      updateAuthUser(nextUser)
+      addToast('success', 'Avatar Updated', 'Your profile photo is now saved.')
+    } catch (e) {
+      setError(e?.message || 'Failed to upload avatar.')
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
+  const handleRemoveAvatar = async () => {
+    setError(null)
+    setUploadingAvatar(true)
+    try {
+      const auth = readJSON(STORAGE_KEYS.auth, null)
+      const updated = await apiUpdateProfile(auth.token, { avatar: null })
+      const nextUser = updated?.user || { ...user, avatar: null }
+      setUser(nextUser)
+      updateAuthUser(nextUser)
+      addToast('success', 'Avatar Removed', 'Profile photo cleared.')
+    } catch (e) {
+      setError(e?.message || 'Failed to remove avatar.')
+    } finally {
+      setUploadingAvatar(false)
     }
   }
 
@@ -244,24 +287,64 @@ export default function Profile() {
         )}
 
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          {/* Avatar */}
-          <div className="relative">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-3xl font-black text-slate-900">
-              {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            {/* Avatar */}
+            <div className="relative">
+              {user?.avatar && !avatarImgError ? (
+                <img
+                  src={user.avatar}
+                  alt={formData.name || 'User avatar'}
+                  onError={() => setAvatarImgError(true)}
+                  className="w-20 h-20 rounded-full object-cover border-2 border-primary/40 shadow-md"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-3xl font-black text-slate-900">
+                  {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
+                </div>
+              )}
+              {/* Online Status */}
+              <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-background" />
+              {/* Crown for premium */}
+              {isPremiumUser(user) && (
+                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-lg">
+                  <Crown className="h-3 w-3 text-primary-foreground" />
+                </div>
+              )}
             </div>
-            {/* Online Status */}
-            <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-background" />
-            {/* Crown for premium */}
-            {(user?.plan === 'PREMIUM' || user?.subscriptionStatus === 'active') && (
-              <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-lg">
-                <Crown className="h-3 w-3 text-primary-foreground" />
-              </div>
-            )}
+            <div>
+              <h1 className="text-3xl font-black text-foreground">{formData.name || 'User'}</h1>
+              <p className="text-muted-foreground">{formData.email || 'No email'}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-3xl font-black text-foreground">{formData.name || 'User'}</h1>
-            <p className="text-muted-foreground">{formData.email || 'No email'}</p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer transition">
+              {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> : <Upload className="h-3.5 w-3.5 text-primary" />}
+              {uploadingAvatar ? 'Uploading...' : user?.avatar ? 'Change Photo' : 'Upload Photo'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={uploadingAvatar}
+                onChange={(e) => {
+                  handleAvatarUpload(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            {user?.avatar ? (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                disabled={uploadingAvatar}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/20 transition disabled:opacity-50"
+                title="Remove avatar"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -293,9 +376,9 @@ export default function Profile() {
           >
             <Crown className="h-5 w-5 text-primary mb-2" />
             <div className="text-2xl font-black text-foreground">
-              {(user?.plan === 'PREMIUM' || user?.subscriptionStatus === 'active') ? (
+              {isPremiumUser(user) ? (
                 <span className="bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent">
-                  Premium
+                  PRO
                 </span>
               ) : (
                 'FREE'
@@ -467,8 +550,8 @@ export default function Profile() {
               <div className="flex items-center gap-3">
                 <Shield className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <p className="font-semibold text-foreground">Two-Factor Authentication</p>
-                  <p className="text-sm text-muted-foreground">Add extra security to your account</p>
+                  <p className="font-semibold text-foreground">Privacy &amp; Session Settings</p>
+                  <p className="text-sm text-muted-foreground">Manage account preferences and sign-out controls</p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -523,7 +606,7 @@ export default function Profile() {
             </Link>
 
             <Link
-              to="/help"
+              to="/help-center"
               className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
               <HelpCircle className="h-5 w-5 text-primary" />

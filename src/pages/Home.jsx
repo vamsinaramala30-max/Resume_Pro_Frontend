@@ -311,176 +311,6 @@ function PremiumBackgroundLayer() {
 }
 
 // ==========================================
-// ADVANCED AI ASSISTANT MESSENGER PANEL
-// ==========================================
-
-function AIAssistantMessenger() {
-  const [isOpen, setIsOpen] = useState(false)
-  const [messages, setMessages] = useState([
-    { id: 1, type: 'ai', content: 'Greetings. I am your optimization entity. Paste your target raw bullet ledger, or ask structure compliance checks.', time: 'Just now' }
-  ])
-  const [inputVal, setInputVal] = useState('')
-  const [isTyping, setIsTyping] = useState(false)
-  const scrollRef = useRef(null)
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-    }
-  }, [messages, isTyping])
-
-  const handleSendMessage = (e) => {
-    e.preventDefault()
-    if (!inputVal.trim()) return
-
-    const userMsg = {
-      id: Date.now(),
-      type: 'user',
-      content: inputVal,
-      time: 'Just now'
-    }
-
-    setMessages(prev => [...prev, userMsg])
-    const promptText = inputVal
-    setInputVal('')
-    setIsTyping(true)
-
-    setTimeout(() => {
-      let aiResponseText = "Analysis processed successfully. I suggest adding a quantifiable metric framework to highlight outcome scaling parameters."
-
-      const lower = promptText.toLowerCase()
-      if (lower.includes('ats') || lower.includes('optimize')) {
-        aiResponseText = "Structural pass metric evaluated at 98.4%. Ensure your context headers avoid multi-column overlap artifacts during markdown compilation."
-      } else if (lower.includes('template') || lower.includes('style')) {
-        aiResponseText = "The active layout uses a luxury vertical typographic grid set to 1.45rem base alignment lines. Highly compatible with executive parses."
-      } else if (lower.includes('price') || lower.includes('plan')) {
-        aiResponseText = "The Pro tier unlocks dynamic JSON compilation endpoints and vector metadata tracking blocks. You can scale dynamically from the setup panel."
-      }
-
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        type: 'ai',
-        content: aiResponseText,
-        time: 'Just now'
-      }])
-      setIsTyping(false)
-    }, 1100)
-  }
-
-  return (
-    <div className="fixed bottom-6 right-6 z-[6000] font-sans">
-      <motion.button
-        onClick={() => setIsOpen(!isOpen)}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl transition shadow-primary/30 focus:outline-none focus:ring-2 focus:ring-primary relative group"
-        aria-label="Launch Artificial Intelligence Assistant Channel Terminal"
-      >
-        <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-25 scale-105 pointer-events-none group-hover:hidden" />
-        {isOpen ? <X className="h-6 w-6 stroke-[2.5]" /> : <MessageSquare className="h-6 w-6 stroke-[2.2]" />}
-      </motion.button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.94 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-18 right-0 w-[360px] sm:w-[400px] h-[520px] rounded-3xl border border-border bg-card/98 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden"
-          >
-            <div className="p-4 bg-gradient-to-r from-card via-surface-elevated to-card border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-inner">
-                  <Sparkles className="h-4 w-4" fill="currentColor" fillOpacity={0.2} />
-                </div>
-                <div>
-                  <div className="text-xs font-black text-foreground flex items-center gap-1.5">
-                    <span>COGNITIVE CORE</span>
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  </div>
-                  <div className="text-[10px] uppercase font-bold text-muted tracking-wider">AI Optimizer Platform Layer v5.0</div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border bg-surface-elevated text-muted">SECURE DISPATCH</span>
-              </div>
-            </div>
-
-            <div
-              ref={scrollRef}
-              className="flex-1 p-4 overflow-y-auto space-y-4 no-scrollbar bg-gradient-to-b from-transparent to-surface-elevated/45"
-            >
-              {messages.map((m) => (
-                <div key={m.id} className={`flex ${m.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${m.type === 'user'
-                    ? 'bg-primary text-primary-foreground font-semibold rounded-tr-none shadow-md'
-                    : 'bg-surface-elevated border border-border text-foreground rounded-tl-none shadow-sm'
-                    }`}>
-                    <p>{m.content}</p>
-                    <div className={`mt-1.5 text-[9px] font-medium tracking-wide ${m.type === 'user' ? 'text-primary-foreground/80' : 'text-muted'}`}>
-                      {m.time}
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {isTyping && (
-                <div className="flex justify-start">
-                  <div className="bg-surface-elevated border border-border text-muted rounded-2xl rounded-tl-none px-4 py-3 text-xs flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="px-4 py-2 border-t border-border bg-surface-elevated/20 flex gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
-              {[
-                { txt: 'Optimize ATS Parser score', icon: ShieldCheck },
-                { txt: 'Refactor executive bullet statements', icon: Briefcase },
-                { txt: 'Verify system fonts parameters', icon: FileText }
-              ].map(chip => (
-                <button
-                  key={chip.txt}
-                  type="button"
-                  onClick={() => setInputVal(chip.txt)}
-                  className="text-[10px] font-medium border border-border bg-card rounded-full px-2.5 py-1 text-muted hover:text-foreground hover:border-border/80 hover:bg-surface-hover transition-all flex items-center gap-1"
-                >
-                  <chip.icon className="h-2.5 w-2.5 text-primary" />
-                  <span>{chip.txt}</span>
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleSendMessage} className="p-3 border-t border-border bg-card flex items-center gap-2">
-              <input
-                type="text"
-                value={inputVal}
-                onChange={(e) => setInputVal(e.target.value)}
-                placeholder="Query alignment parsing indexes..."
-                className="flex-1 bg-background border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder:text-muted/80 focus:outline-none focus:border-primary transition"
-                maxLength={400}
-              />
-              <button
-                type="submit"
-                disabled={!inputVal.trim()}
-                className="p-2 rounded-xl bg-primary text-primary-foreground disabled:opacity-40 disabled:hover:brightness-100 transition hover:brightness-110 flex items-center justify-center shrink-0"
-                aria-label="Submit instruction packet"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-// ==========================================
 // PRIMARY HOMEPAGE EXPORTED COMPONENT VIEW
 // ==========================================
 
@@ -534,8 +364,8 @@ export default function Home({ user }) {
       <PremiumBackgroundLayer />
 
 
-      {/* Main Content Layout Adjustments (Top margin padded correctly since Header is removed) */}
-      <main className="relative pt-12 pb-32 z-10">
+      {/* Main Content Layout */}
+      <div className="relative pt-6 pb-24 z-10">
 
         {/* ==========================================
             HERO MAIN HERO SECTION 
@@ -964,10 +794,10 @@ export default function Home({ user }) {
 
                     <div className="pt-2 flex flex-col sm:flex-row gap-3">
                       <Link
-                        to="/normal"
+                        to="/builder"
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-black text-primary-foreground shadow-lg shadow-primary/10 transition hover:brightness-110"
                       >
-                        <span>Initialize Active Builder</span>
+                        <span>Open Workspace Builder</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                       <Link
@@ -1097,7 +927,7 @@ export default function Home({ user }) {
                 </div>
               </div>
 
-              <div className="豪華なボックス">
+              <div>
                 <motion.div
                   initial={{ opacity: 0, y: 15 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -1171,17 +1001,17 @@ export default function Home({ user }) {
 
                     <div className="pt-1 flex flex-col sm:flex-row gap-3">
                       <Link
-                        to="/normal"
+                        to="/builder"
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-black text-primary-foreground shadow-lg shadow-primary/10 transition hover:brightness-110"
                       >
-                        <span>Execute Ledger Score Check</span>
+                        <span>Check ATS Score</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                       <Link
-                        to="/pricing"
+                        to="/plans"
                         className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-xs font-bold text-foreground transition hover:bg-surface-hover hover:border-primary/50"
                       >
-                        Review Platform Pricing Matrix
+                        View Plans &amp; Pricing
                       </Link>
                     </div>
                   </div>
@@ -1253,9 +1083,9 @@ export default function Home({ user }) {
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
               {[
-                { name: 'Starter System', price: '$0', desc: 'Evaluate operational workflow logic layers.', highlight: false, features: ['Baseline canvas builder layout structures', 'Standard profile template parameters', 'Dynamic interactive browser canvas previews', 'Isolated localized data array components'] },
-                { name: 'Professional Tier', price: '$14', desc: 'Engineered specifically for active high-frequency applicants.', highlight: true, features: ['Premium luxury vertical typographic grids', 'Full ATS compliance checker access', 'Asynchronous metric generation suggest systems', 'Unlimited vector PDF document export payloads', 'Dedicated local endpoint hook interfaces'] },
-                { name: 'Enterprise Cluster', price: '$39', desc: 'Configured for talent architecture agencies and career managers.', highlight: false, features: ['Multi-license deployment control panel panels', 'Advanced programmatic semantic parser access', 'Custom brand colorway asset overrides', 'High-priority edge rendering priority arrays', 'Isolated historical version ledger vaults'] },
+                { name: 'Starter', price: '₹0', period: '/ forever', desc: 'Get started with ATS-safe resume building.', highlight: false, features: ['Up to 3 cloud-saved resumes', '3 Free ATS-safe templates', 'Live split-screen A4 preview', '10 AI assistant requests/day'] },
+                { name: 'Pro Monthly', price: '₹999', period: '/ month', desc: 'Built for active job seekers targeting top roles.', highlight: true, features: ['Unlimited cloud resumes & duplicates', 'All 9 Free + Premium templates', '150 AI requests/day (rewrite, ATS, summary)', 'Resume version snapshots & restore', 'Priority support'] },
+                { name: 'Pro Yearly', price: '₹7,999', period: '/ year', desc: 'Best value for year-round career management.', highlight: false, features: ['Everything in Pro Monthly for 12 months', 'Save 33% over monthly billing', 'Unlimited cloud resumes & version history', 'Priority AI assistant access'] },
               ].map((tier, idx) => {
                 return (
                   <motion.div
@@ -1279,7 +1109,7 @@ export default function Home({ user }) {
                         <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted">{tier.name}</div>
                         <div className="mt-2 flex items-baseline gap-1">
                           <span className="text-4xl sm:text-5xl font-black text-foreground tracking-tight">{tier.price}</span>
-                          <span className="text-xs font-medium text-muted">/ perpetual cycle</span>
+                          <span className="text-xs font-medium text-muted">{tier.period}</span>
                         </div>
                         <p className="mt-2 text-xs text-muted font-medium leading-relaxed">{tier.desc}</p>
                       </div>
@@ -1298,13 +1128,13 @@ export default function Home({ user }) {
 
                      <div className="pt-6">
                        <Link
-                         to={user ? (tier.highlight ? '/plans' : '/select') : (tier.highlight ? '/auth' : '/select')}
+                         to={tier.highlight ? '/plans' : '/builder'}
                          className={`w-full inline-flex items-center justify-center rounded-xl px-5 py-3.5 text-xs font-black transition-all ${tier.highlight
                            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10 hover:brightness-110'
                            : 'border border-border bg-card text-foreground hover:bg-surface-hover hover:border-primary/50'
                            }`}
                        >
-                         {user ? (tier.highlight ? 'Upgrade to Pro' : 'Choose Free Plan') : (tier.highlight ? 'Deploy Professional Operations' : 'Initialize Choice Instance')}
+                         {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
                        </Link>
                      </div>
                   </motion.div>
@@ -1383,13 +1213,7 @@ export default function Home({ user }) {
           </div>
         </section>
 
-      </main>
-
-      {/* Embedded Smart AI Assistant Messenger Applet Interface */}
-      <AIAssistantMessenger />
-
-      {/* Safety layer preventing layout node compile drop-outs */}
-      {floatingBadgeNodes ? null : null}
+      </div>
 
       {/* Structural layout scrollbar normalization controls */}
       <style>{`

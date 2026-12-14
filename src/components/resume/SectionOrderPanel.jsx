@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { GripVertical, ChevronUp, ChevronDown, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { DEFAULT_SECTION_ORDER } from '../../lib/resume/schemaV2.js';
+
+const SECTION_LABELS = {
+  summary: 'Professional Summary',
+  experience: 'Work Experience',
+  projects: 'Projects',
+  education: 'Education',
+  skills: 'Skills',
+  certifications: 'Certifications',
+  achievements: 'Achievements & Awards',
+  languages: 'Languages',
+};
+
+export default function SectionOrderPanel({
+  sectionOrder = [],
+  hiddenSections = [],
+  customSections = [],
+  onChangeOrder,
+  onToggleHidden,
+  onResetOrder,
+}) {
+  const [dragIndex, setDragIndex] = useState(null);
+  const [overIndex, setOverIndex] = useState(null);
+
+  const customMap = new Map((customSections || []).map((s) => [`custom:${s.id}`, s.title || 'Custom Section']));
+  const hiddenSet = new Set(hiddenSections || []);
+
+  // Ensure every standard & custom section is represented cleanly
+  const allKeys = [...sectionOrder];
+  for (const key of DEFAULT_SECTION_ORDER) {
+    if (!allKeys.includes(key)) allKeys.push(key);
+  }
+  for (const sec of customSections || []) {
+    const k = `custom:${sec.id}`;
+    if (!allKeys.includes(k)) allKeys.push(k);
+  }
+  const cleanKeys = allKeys.filter((k) => !k.startsWith('custom:') || customMap.has(k));
+
+  const moveIndex = (from, to) => {
+    if (to < 0 || to >= cleanKeys.length || from === to) return;
+    const next = [...cleanKeys];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    onChangeOrder?.(next);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">Section Order &amp; Visibility</h2>
+          <p className="text-xs text-muted">
+            Drag and drop sections (or use arrow buttons) to reorder how they appear in preview and exports.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onResetOrder}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-muted hover:text-foreground"
+        >
+          <RotateCcw className="h-3.5 w-3.5" /> Reset Default
+        </button>
+      </div>
+
+      <ul className="space-y-2" aria-label="Resume section order">
+        {cleanKeys.map((key, idx) => {
+          const label = key.startsWith('custom:')
+            ? `${customMap.get(key)} (Custom)`
+            : SECTION_LABELS[key] || key;
+          const isHidden = hiddenSet.has(key);
+          const isOver = overIndex === idx && dragIndex !== idx;
+
+          return (
+            <li
+              key={key}
+              draggable
+              onDragStart={(e) => {
+                setDragIndex(idx);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(idx));
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (overIndex !== idx) setOverIndex(idx);
+              }}
+              onDragLeave={() => {
+                if (overIndex === idx) setOverIndex(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragIndex !== null ? dragIndex : Number(e.dataTransfer.getData('text/plain'));
+                if (Number.isInteger(from)) moveIndex(from, idx);
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+              className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition cursor-grab active:cursor-grabbing ${
+                isOver
+                  ? 'border-primary bg-primary/10'
+                  : isHidden
+                  ? 'border-border bg-surface-elevated/40 opacity-65'
+                  : 'border-border bg-surface-elevated'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <GripVertical className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-muted w-5">{idx + 1}.</span>
+                <span className="text-sm font-semibold text-foreground truncate">{label}</span>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => moveIndex(idx, idx - 1)}
+                  disabled={idx === 0}
+                  aria-label={`Move ${label} up`}
+                  title="Move up"
+                  className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-card disabled:opacity-30"
+                >
+                  <ChevronUp className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveIndex(idx, idx + 1)}
+                  disabled={idx === cleanKeys.length - 1}
+                  aria-label={`Move ${label} down`}
+                  title="Move down"
+                  className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-card disabled:opacity-30"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleHidden?.(key)}
+                  aria-label={isHidden ? `Show ${label}` : `Hide ${label}`}
+                  title={isHidden ? 'Show section' : 'Hide section'}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition ${
+                    isHidden
+                      ? 'border-border bg-card text-muted hover:text-foreground'
+                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {isHidden ? 'Hidden' : 'Visible'}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

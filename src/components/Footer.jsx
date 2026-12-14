@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Github, Linkedin, Twitter, Youtube, ShieldCheck, CreditCard, Lock, Eye } from 'lucide-react'
+import { Github, Linkedin, Twitter, Youtube, ShieldCheck, CreditCard, Lock, Eye, Loader2 } from 'lucide-react'
+import { apiSubscribe } from '../lib/api.js'
+import { useToasts } from '../lib/toastStore.js'
 
 const BRAND = {
   name: 'Resume PRO',
@@ -119,6 +122,31 @@ function FooterListColumn({ title, items }) {
 }
 
 export default function Footer() {
+  const [subEmail, setSubEmail] = useState('')
+  const [subLoading, setSubLoading] = useState(false)
+  const [subStatus, setSubStatus] = useState(null)
+  const { addToast } = useToasts()
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault()
+    const clean = subEmail.trim()
+    if (!clean) return
+    setSubLoading(true)
+    setSubStatus(null)
+    try {
+      const res = await apiSubscribe({ email: clean })
+      setSubStatus({ type: 'success', text: res?.message || 'Subscribed successfully!' })
+      setSubEmail('')
+      addToast('success', 'Subscribed', res?.message || 'You are subscribed to updates.')
+    } catch (err) {
+      const msg = err?.message || 'Subscription failed.'
+      setSubStatus({ type: 'error', text: msg })
+      addToast('error', 'Subscription failed', msg)
+    } finally {
+      setSubLoading(false)
+    }
+  }
+
   return (
     <footer className="relative mt-24 border-t border-border bg-card/85 backdrop-blur-md overflow-hidden">
       {/* Decorative premium gradient glow */}
@@ -181,7 +209,7 @@ export default function Footer() {
 
               <form
                 className="mt-5 flex flex-col sm:flex-row gap-3"
-                onSubmit={(e) => e.preventDefault()}
+                onSubmit={handleSubscribe}
                 aria-label="Newsletter subscription"
               >
                 <div className="relative flex-grow">
@@ -193,19 +221,30 @@ export default function Footer() {
                     name="email"
                     type="email"
                     required
+                    value={subEmail}
+                    onChange={(e) => setSubEmail(e.target.value)}
+                    disabled={subLoading}
                     inputMode="email"
                     autoComplete="email"
                     placeholder="Enter your email"
-                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted/80 outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/30 transition-all duration-300"
+                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted/80 outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/30 transition-all duration-300 disabled:opacity-60"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-primary to-amber-500 px-5 py-2.5 text-sm font-semibold text-primary-foreground transition duration-300 hover:brightness-110 hover:shadow-lg hover:shadow-primary/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  disabled={subLoading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-amber-500 px-5 py-2.5 text-sm font-semibold text-primary-foreground transition duration-300 hover:brightness-110 hover:shadow-lg hover:shadow-primary/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:opacity-60"
                 >
-                  Subscribe
+                  {subLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {subLoading ? 'Subscribing...' : 'Subscribe'}
                 </button>
               </form>
+
+              {subStatus && (
+                <div className={`mt-2 text-xs font-medium ${subStatus.type === 'success' ? 'text-emerald-500' : 'text-rose-400'}`}>
+                  {subStatus.text}
+                </div>
+              )}
 
               <div className="mt-3 text-[10px] text-muted">
                 We respect your inbox. Unsubscribe anytime.

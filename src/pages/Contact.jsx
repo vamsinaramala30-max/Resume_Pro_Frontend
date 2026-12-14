@@ -1,23 +1,28 @@
 import { useState, useEffect } from 'react'
 import { Mail, Phone, MapPin, MessageCircle, Send, Loader2, CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 import { useSeo, injectJsonLd } from '../lib/seo.js'
+import { apiSendContact } from '../lib/api.js'
 
-const WHATSAPP_NUMBER = '919989998990'
-const ADMIN_EMAIL = 'vamsinaramala30@gmail.com'
+const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || ''
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@resumepro.app'
 
 const contactInfo = [
   {
     icon: Mail,
     label: 'Email',
-    value: ADMIN_EMAIL,
-    href: `mailto:${ADMIN_EMAIL}`,
+    value: SUPPORT_EMAIL,
+    href: `mailto:${SUPPORT_EMAIL}`,
   },
-  {
-    icon: Phone,
-    label: 'WhatsApp',
-    value: '+91 99899 89990',
-    href: `https://wa.me/${WHATSAPP_NUMBER}?text=Hello, I want to contact you.`,
-  },
+  ...(WHATSAPP_NUMBER
+    ? [
+        {
+          icon: Phone,
+          label: 'WhatsApp',
+          value: `+${WHATSAPP_NUMBER}`,
+          href: `https://wa.me/${WHATSAPP_NUMBER}?text=Hello, I want to contact you.`,
+        },
+      ]
+    : []),
   {
     icon: MapPin,
     label: 'Location',
@@ -140,19 +145,7 @@ export default function Contact() {
         message: sanitizeInput(formData.message),
       }
 
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(sanitizedData),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to send message')
-      }
+      await apiSendContact(sanitizedData)
 
       setSubmitStatus('success')
       setFormData({
@@ -418,25 +411,27 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* WhatsApp Button */}
-            <div className="rounded-3xl border border-border bg-card shadow-card p-6 sm:p-8">
-              <h2 className="text-2xl font-bold text-foreground">Chat on WhatsApp</h2>
-              <p className="mt-2 text-muted-foreground">
-                Get quick responses during business hours.
-              </p>
+            {/* WhatsApp Button (only when configured) */}
+            {WHATSAPP_NUMBER ? (
+              <div className="rounded-3xl border border-border bg-card shadow-card p-6 sm:p-8">
+                <h2 className="text-2xl font-bold text-foreground">Chat on WhatsApp</h2>
+                <p className="mt-2 text-muted-foreground">
+                  Get quick responses during business hours.
+                </p>
 
-              <button
-                onClick={openWhatsApp}
-                className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 py-4 font-bold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/70 focus-visible:ring-offset-2"
-              >
-                <MessageCircle className="h-5 w-5 transition group-hover:scale-110" />
-                Chat on WhatsApp
-              </button>
+                <button
+                  onClick={openWhatsApp}
+                  className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 py-4 font-bold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/70 focus-visible:ring-offset-2"
+                >
+                  <MessageCircle className="h-5 w-5 transition group-hover:scale-110" />
+                  Chat on WhatsApp
+                </button>
 
-              <p className="mt-3 text-center text-sm text-muted-foreground">
-                Usually replies within 1-2 hours
-              </p>
-            </div>
+                <p className="mt-3 text-center text-sm text-muted-foreground">
+                  Usually replies within 1-2 hours
+                </p>
+              </div>
+            ) : null}
 
             {/* Response Time */}
             <div className="rounded-3xl border border-border bg-card shadow-card p-6 sm:p-8">

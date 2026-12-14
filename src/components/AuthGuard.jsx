@@ -1,59 +1,60 @@
-// src/components/AuthGuard.jsx
 import { Navigate, useLocation } from 'react-router-dom';
-import { useEffect, useState, useRef } from 'react';
-import { readJSON, STORAGE_KEYS } from '../lib/storage';
-import { apiMe } from '../lib/api';
+import { useEffect, useState } from 'react';
+import { readJSON, STORAGE_KEYS } from '../lib/storage.js';
+import { updateAuthUser, clearAuthSession, useAuth } from '../lib/authStore.js';
+import { refreshAccessToken } from '../lib/apiClient.js';
+import { apiMe } from '../lib/api.js';
 
 export default function AuthGuard({ children }) {
   const location = useLocation();
-  const [verified, setVerified] = useState(false);
+  const { token: liveToken } = useAuth();
+  const [verified, setVerified] = useState(() => Boolean(readJSON(STORAGE_KEYS.auth, null)?.token));
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState(null);
-  const verifyStarted = useRef(false);
 
   useEffect(() => {
     let mounted = true;
-    
-    // Prevent double invocation loops in development strict mode
-    if (verifyStarted.current) return;
-    verifyStarted.current = true;
 
     async function verifyToken() {
-      try {
-        const auth = readJSON(STORAGE_KEYS.auth, null);
+      let auth = readJSON(STORAGE_KEYS.auth, null);
+      let activeToken = auth?.token || liveToken;
 
-        if (!auth?.token) {
-          if (mounted) setChecking(false);
-          return;
-        }
+      if (!activeToken) {
+        activeToken = await refreshAccessToken();
+        if (!mounted) return;
+        auth = readJSON(STORAGE_KEYS.auth, null);
+      }
 
-        // Optimistically set verified if cached user details exist
-        if (auth.user) {
-          if (mounted) setVerified(true);
-        }
-
-        const response = await apiMe(auth.token);
+      if (!activeToken) {
         if (mounted) {
-          if (response && response.user) {
-            setVerified(true);
-          }
+          setVerified(false);
+          setChecking(false);
+        }
+        return;
+      }
+
+      try {
+        const response = await apiMe(activeToken);
+        if (!mounted) return;
+        const latestAuth = readJSON(STORAGE_KEYS.auth, auth);
+        if (response?.user && latestAuth?.token) {
+          updateAuthUser(response.user);
+          setVerified(true);
+          setError(null);
+        } else {
+          clearAuthSession();
+          setVerified(false);
         }
       } catch (err) {
-        console.error('Auth check failed:', err?.message || err);
-        const isAuthError = err.message && (
-          err.message.toLowerCase().includes('unauthorized') ||
-          err.message.toLowerCase().includes('expired') ||
-          err.message.toLowerCase().includes('invalid') ||
-          err.message.toLowerCase().includes('not authenticated') ||
-          err.message.toLowerCase().includes('jwt')
-        );
-        if (isAuthError) {
-          if (mounted) {
-            setVerified(false);
-            setError(err.message);
-          }
-          const { removeKey } = await import('../lib/storage');
-          removeKey(STORAGE_KEYS.auth);
+        if (!mounted) return;
+        const status = err?.status;
+        if (status === 401 || status === 403) {
+          clearAuthSession();
+          setVerified(false);
+          setError(err?.message || 'Session expired');
+        } else {
+          // Network outage: keep optimistic cached session if user object exists
+          setVerified(Boolean(auth?.user));
         }
       } finally {
         if (mounted) setChecking(false);
@@ -61,29 +62,22 @@ export default function AuthGuard({ children }) {
     }
 
     verifyToken();
+    return () => { mounted = false; };
+  }, [location.pathname, liveToken]);
 
-    return () => {
-      mounted = false;
-      verifyStarted.current = false;
-    };
-  }, []);
-
-  if (checking) {
+  if (checking && !verified) {
     return (
       <div className="min-h-[40vh] flex items-center justify-center">
-        <div className="flex items-center gap-2 text-slate-400">
-          <div className="h-4 w-4 animate-spin rounded-full border border-amber-400 border-t-transparent" />
-          <span>Verifying structural session...</span>
+        <div className="flex items-center gap-2 text-muted">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span className="text-sm">Verifying session...</span>
         </div>
       </div>
     );
   }
 
-  // Intercept and break infinite redirection loop cycles safely
-  if (!verified) {
-    if (location.pathname === '/auth' || location.pathname === '/login') {
-      return children;
-    }
+  if (!verified || !liveToken) {
+    if (location.pathname === '/auth') return children;
     return <Navigate to="/auth" replace state={{ from: location.pathname, error }} />;
   }
 

@@ -191,12 +191,9 @@ export default function AIAssistantModal({ mode = 'normal', onClose, onAutofill 
                 }
               >
                 {m.role === 'user' ? (
-                  <div className="text-sm leading-relaxed">{m.content}</div>
+                  <div className="text-sm leading-relaxed whitespace-pre-wrap">{m.content}</div>
                 ) : (
-                  <div
-                    className="text-sm leading-relaxed prose-white"
-                    dangerouslySetInnerHTML={{ __html: formatContent(m.content) }}
-                  />
+                  <div className="text-sm leading-relaxed whitespace-pre-wrap">{m.content}</div>
                 )}
               </div>
             </div>

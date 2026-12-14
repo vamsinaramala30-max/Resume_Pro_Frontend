@@ -12,40 +12,20 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
-import { getApiBase } from '../../lib/api.js'
+import { apiAIChat } from '../../lib/api.js'
+import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 
 const STORAGE_KEY = 'resumepro_ai_chat_v1'
 
-async function sendToAI(messages, resumeContext = {}) {
-  const API_BASE = await getApiBase()
-
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30000)
-
-  try {
-    const res = await fetch(API_BASE + '/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, resumeContext }),
-      credentials: 'include',
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeoutId)
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      const errorMsg = data?.message || data?.error || 'Request failed'
-      throw new Error(errorMsg)
-    }
-
-    const data = await res.json()
-    return data.message || 'No response received'
-  } catch (err) {
-    clearTimeout(timeoutId)
-    if (err?.name === 'AbortError') throw new Error('Request timed out. Please try again.')
-    throw err
+async function sendToAI(messages) {
+  const auth = readJSON(STORAGE_KEYS.auth, null)
+  if (!auth?.token) {
+    throw new Error('Please sign in to chat with ResumeCopilot.')
   }
+  const storedDraft = readJSON(STORAGE_KEYS.resumeDraftWorkspace, null)
+  const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
+  const data = await apiAIChat(messages, resumeDraft || {})
+  return data.message || 'No response received'
 }
 
 const QUICK_ACTIONS = [
@@ -220,7 +200,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-[999]">
+    <div className="fixed bottom-6 right-6 z-[999] print-hide">
       <AnimatePresence>
         {open && (
           <motion.div

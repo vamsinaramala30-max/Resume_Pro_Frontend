@@ -1,281 +1,123 @@
-// ATS Score Engine
-// Calculates resume ATS (Applicant Tracking System) compatibility score
+import { normalizeResumePayload } from './resume/schemaV2.js';
 
-// Weight configuration for each section
 const WEIGHTS = {
-  contactInfo: 10,
-  skills: 20,
+  contactInfo: 15,
+  summary: 15,
+  experience: 25,
   projects: 15,
   education: 10,
-  experience: 20,
-  keywords: 15,
-  formatting: 10,
-}
+  skills: 15,
+  extras: 5,
+};
 
-// Common tech keywords for keyword density checking
-const TECH_KEYWORDS = [
-  'javascript', 'typescript', 'python', 'java', 'react', 'angular', 'vue', 'node', 'express',
-  'mongodb', 'sql', 'postgresql', 'mysql', 'docker', 'kubernetes', 'aws', 'azure', 'gcp',
-  'git', 'github', 'rest', 'api', 'graphql', 'html', 'css', 'tailwind', 'redux',
-  'machine learning', 'ai', 'data science', 'analytics', 'testing', 'jest', 'cypress',
-]
-
-const SOFT_SKILL_KEYWORDS = [
-  'leadership', 'teamwork', 'communication', 'problem-solving', 'analytical', 'creative',
-  'collaboration', 'adaptable', 'initiative', 'time management', 'project management',
-]
-
-/**
- * Count words in a string
- */
 function countWords(str) {
-  if (!str || typeof str !== 'string') return 0
-  return str.trim().split(/\s+/).filter(w => w.length > 0).length
+  if (!str || typeof str !== 'string') return 0;
+  return str.trim().split(/\s+/).filter(Boolean).length;
 }
 
-/**
- * Check if a string has meaningful content
- */
-function hasContent(str) {
-  if (!str || typeof str !== 'string') return false
-  const trimmed = str.trim()
-  return trimmed.length > 2
-}
-
-/**
- * Calculate contact info score (up to 10 points)
- */
-function calculateContactScore(resume) {
-  let score = 0
-  const fields = ['fullName', 'email', 'phone']
-
-  fields.forEach(field => {
-    if (hasContent(resume[field])) {
-      score += 3.33
-    }
-  })
-
-  // LinkedIn or portfolio adds extra points
-  if (hasContent(resume.linkedIn) || hasContent(resume.portfolio)) {
-    score += 1
-  }
-
-  // Simple email validation check
-  if (resume.email && resume.email.includes('@') && resume.email.includes('.')) {
-    // Valid email format
-  }
-
-  return Math.min(WEIGHTS.contactInfo, Math.round(score))
-}
-
-/**
- * Calculate skills score (up to 20 points)
- */
-function calculateSkillsScore(resume) {
-  let score = 0
-  const skillsFields = ['skillsTechnical', 'skillsTools', 'skillsSoft']
-
-  skillsFields.forEach(field => {
-    const wordCount = countWords(resume[field])
-    if (wordCount >= 3) score += 6
-    else if (wordCount >= 1) score += 3
-  })
-
-  return Math.min(WEIGHTS.skills, score)
-}
-
-/**
- * Calculate projects score (up to 15 points)
- */
-function calculateProjectsScore(resume) {
-  let score = 0
-  const projects = ['projects1', 'projects2', 'projects3']
-
-  projects.forEach(field => {
-    if (hasContent(resume[field])) {
-      const wordCount = countWords(resume[field])
-      if (wordCount >= 20) score += 5
-      else if (wordCount >= 10) score += 4
-      else if (wordCount >= 5) score += 3
-      else score += 2
-    }
-  })
-
-  return Math.min(WEIGHTS.projects, score)
-}
-
-/**
- * Calculate education score (up to 10 points)
- */
-function calculateEducationScore(resume) {
-  let score = 0
-
-  if (hasContent(resume.educationDegree) || hasContent(resume.educationCollege)) {
-    score += 6
-  }
-
-  if (hasContent(resume.educationYearCgpa) || hasContent(resume.educationIntermediate)) {
-    score += 4
-  }
-
-  return Math.min(WEIGHTS.education, score)
-}
-
-/**
- * Calculate experience score (up to 20 points)
- */
-function calculateExperienceScore(resume) {
-  let score = 0
-
-  if (hasContent(resume.experienceRole)) score += 6
-  if (hasContent(resume.experienceCompany)) score += 4
-  if (hasContent(resume.experienceDuration)) score += 4
-  if (hasContent(resume.experienceWorkDetails)) {
-    const wordCount = countWords(resume.experienceWorkDetails)
-    if (wordCount >= 30) score += 6
-    else if (wordCount >= 15) score += 4
-    else score += 2
-  }
-
-  return Math.min(WEIGHTS.experience, score)
-}
-
-/**
- * Calculate keywords score (up to 15 points)
- */
-function calculateKeywordsScore(resume) {
-  let score = 0
-
-  // Combine all text fields
-  const allText = [
-    resume.skillsTechnical,
-    resume.skillsTools,
-    resume.experienceWorkDetails,
-    resume.projects1,
-    resume.projects2,
-    resume.projects3,
-    resume.careerObjective,
-  ].join(' ').toLowerCase()
-
-  // Check tech keywords
-  let techMatches = 0
-  TECH_KEYWORDS.forEach(keyword => {
-    if (allText.includes(keyword)) techMatches++
-  })
-
-  if (techMatches >= 8) score += 8
-  else if (techMatches >= 5) score += 6
-  else if (techMatches >= 3) score += 4
-  else if (techMatches >= 1) score += 2
-
-  // Check soft skill keywords
-  let softMatches = 0
-  SOFT_SKILL_KEYWORDS.forEach(keyword => {
-    if (allText.includes(keyword)) softMatches++
-  })
-
-  if (softMatches >= 3) score += 4
-  else if (softMatches >= 1) score += 2
-
-  // Career objective adds points
-  if (hasContent(resume.careerObjective)) {
-    const wordCount = countWords(resume.careerObjective)
-    if (wordCount >= 15) score += 3
-    else if (wordCount >= 5) score += 1
-  }
-
-  return Math.min(WEIGHTS.keywords, score)
-}
-
-/**
- * Calculate formatting score (up to 10 points)
- * This is a basic heuristic check
- */
-function calculateFormattingScore(resume) {
-  let score = 10 // Start with full score, deduct for issues
-
-  // Check for empty required sections
-  const requiredSections = 6 // Basic sections every resume should have
-  let filledSections = 0
-
-  if (hasContent(resume.fullName) || hasContent(resume.email)) filledSections++
-  if (hasContent(resume.skillsTechnical)) filledSections++
-  if (hasContent(resume.educationDegree) || hasContent(resume.educationCollege)) filledSections++
-  if (hasContent(resume.projects1)) filledSections++
-  if (hasContent(resume.experienceRole) || hasContent(resume.experienceWorkDetails)) filledSections++
-  if (hasContent(resume.careerObjective)) filledSections++
-
-  if (filledSections < 3) return 3
-  if (filledSections < 5) return 6
-
-  return score
-}
-
-/**
- * Calculate overall ATS score for a resume
- * @param {Object} resume - Resume data object
- * @returns {Object} Score breakdown and total
- */
-export function calculateATSScore(resume) {
-  if (!resume || typeof resume !== 'object') {
+export function calculateATSScore(rawResume) {
+  if (!rawResume || typeof rawResume !== 'object') {
     return {
       total: 0,
       breakdown: {},
       grade: 'F',
-    }
+      tips: ['Start filling out your contact info, summary, and experience.'],
+    };
   }
 
-  const contactScore = calculateContactScore(resume)
-  const skillsScore = calculateSkillsScore(resume)
-  const projectsScore = calculateProjectsScore(resume)
-  const educationScore = calculateEducationScore(resume)
-  const experienceScore = calculateExperienceScore(resume)
-  const keywordsScore = calculateKeywordsScore(resume)
-  const formattingScore = calculateFormattingScore(resume)
+  const data = normalizeResumePayload(rawResume);
+  const tips = [];
 
-  const total = contactScore + skillsScore + projectsScore + educationScore +
-               experienceScore + keywordsScore + formattingScore
+  // Contact (15)
+  let contactScore = 0;
+  if (data.basics.fullName) contactScore += 4;
+  else tips.push('Add your full name.');
+  if (data.basics.email && data.basics.email.includes('@')) contactScore += 4;
+  else tips.push('Add a valid email address.');
+  if (data.basics.phone) contactScore += 3;
+  if (data.basics.linkedin || data.basics.website || data.basics.github) contactScore += 4;
+  else tips.push('Add a LinkedIn, GitHub, or portfolio link.');
+
+  // Summary (15)
+  let summaryScore = 0;
+  const summaryWords = countWords(data.summary.content);
+  if (summaryWords >= 25) summaryScore = 15;
+  else if (summaryWords >= 12) summaryScore = 10;
+  else if (summaryWords > 0) summaryScore = 5;
+  else tips.push('Write a concise 2-4 sentence professional summary.');
+
+  // Experience (25)
+  let experienceScore = 0;
+  if (data.experience.length > 0) {
+    experienceScore += 10;
+    const allBullets = data.experience.flatMap((e) => [e.summary, ...(e.bullets || [])]).filter(Boolean);
+    if (allBullets.length >= 4) experienceScore += 10;
+    else if (allBullets.length >= 1) experienceScore += 5;
+    else tips.push('Add bullet points under your work experience.');
+
+    const hasMetrics = allBullets.some((b) => /\d+%|\$\d+|₹\d+|\d+\+/.test(b));
+    if (hasMetrics) experienceScore += 5;
+    else tips.push('Quantify achievements with numbers (%, ₹/$, scale).');
+  } else {
+    tips.push('Add at least one work experience or internship.');
+  }
+
+  // Projects (15)
+  let projectsScore = 0;
+  if (data.projects.length >= 2) projectsScore = 15;
+  else if (data.projects.length === 1) projectsScore = 9;
+  else tips.push('Include 1-3 key projects with measurable outcomes.');
+
+  // Education (10)
+  const educationScore = data.education.length > 0 ? 10 : 0;
+  if (!educationScore) tips.push('Add your education credentials.');
+
+  // Skills (15)
+  const totalSkills = data.skills.reduce((acc, g) => acc + (g.items?.length || 0), 0);
+  let skillsScore = 0;
+  if (totalSkills >= 10) skillsScore = 15;
+  else if (totalSkills >= 5) skillsScore = 10;
+  else if (totalSkills >= 1) skillsScore = 5;
+  else tips.push('Add relevant technical and domain skills.');
+
+  // Extras (5)
+  const extrasScore = data.certifications.length > 0 || data.achievements.length > 0 ? 5 : 0;
+
+  const total = Math.min(
+    100,
+    contactScore + summaryScore + experienceScore + projectsScore + educationScore + skillsScore + extrasScore
+  );
 
   const breakdown = {
     contactInfo: { score: contactScore, max: WEIGHTS.contactInfo },
-    skills: { score: skillsScore, max: WEIGHTS.skills },
+    summary: { score: summaryScore, max: WEIGHTS.summary },
+    experience: { score: experienceScore, max: WEIGHTS.experience },
     projects: { score: projectsScore, max: WEIGHTS.projects },
     education: { score: educationScore, max: WEIGHTS.education },
-    experience: { score: experienceScore, max: WEIGHTS.experience },
-    keywords: { score: keywordsScore, max: WEIGHTS.keywords },
-    formatting: { score: formattingScore, max: WEIGHTS.formatting },
-  }
+    skills: { score: skillsScore, max: WEIGHTS.skills },
+    extras: { score: extrasScore, max: WEIGHTS.extras },
+  };
 
-  let grade = 'F'
-  if (total >= 90) grade = 'A+'
-  else if (total >= 80) grade = 'A'
-  else if (total >= 70) grade = 'B'
-  else if (total >= 60) grade = 'C'
-  else if (total >= 50) grade = 'D'
+  let grade = 'F';
+  if (total >= 90) grade = 'A+';
+  else if (total >= 80) grade = 'A';
+  else if (total >= 70) grade = 'B';
+  else if (total >= 60) grade = 'C';
+  else if (total >= 50) grade = 'D';
 
-  return {
-    total: Math.round(total),
-    breakdown,
-    grade,
-  }
+  return { total, breakdown, grade, tips };
 }
 
-/**
- * Get color for score
- */
 export function getScoreColor(score) {
-  if (score >= 80) return '#22c55e' // green
-  if (score >= 60) return '#f59e0b' // orange
-  return '#ef4444' // red
+  if (score >= 80) return '#22c55e';
+  if (score >= 60) return '#f59e0b';
+  return '#ef4444';
 }
 
-/**
- * Get grade color
- */
 export function getGradeColor(grade) {
-  if (grade.startsWith('A')) return '#22c55e' // green
-  if (grade === 'B') return '#84cc16' // lime
-  if (grade === 'C') return '#f59e0b' // orange
-  if (grade === 'D') return '#f97316' // orange-red
-  return '#ef4444' // red
+  if (String(grade).startsWith('A')) return '#22c55e';
+  if (grade === 'B') return '#84cc16';
+  if (grade === 'C') return '#f59e0b';
+  if (grade === 'D') return '#f97316';
+  return '#ef4444';
 }

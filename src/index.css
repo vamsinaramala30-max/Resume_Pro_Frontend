@@ -412,22 +412,57 @@ body.light::before {
   background-clip: padding-box;
 }
 
-/* Layout Refactor: Ensure every page layout consistently utilizes ~95% viewport width */
 .layout-container {
-  max-width: 95% !important;
-  width: 95% !important;
+  max-width: 1400px;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
 
-/* Remove unnecessary whitespace for a spacious, modern, and premium feel */
-.py-16,
-.py-20,
-.py-24,
-.py-32 {
-  padding-top: 3.5rem !important;
-  padding-bottom: 3.5rem !important;
+@media (min-width: 640px) {
+  .layout-container {
+    padding-inline: 1.5rem;
+  }
 }
 
-.pt-28,
-.pt-32 {
-  padding-top: 6.5rem !important;
+@media (min-width: 1024px) {
+  .layout-container {
+    padding-inline: 2rem;
+  }
+}
+
+/* ========= Print Styles (Match Resume Preview Cleanly) ========= */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  header.fixed,
+  footer,
+  .print-hide,
+  .chat-bot-floating {
+    display: none !important;
+  }
+
+  main.layout-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .resume-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
 }

@@ -1,0 +1,159 @@
+import { readJSON, writeJSON, removeKey, STORAGE_KEYS } from './storage.js';
+
+const metaEnv = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
+const isDev = Boolean(metaEnv.DEV);
+
+export function resolveApiBase() {
+  const configured = metaEnv.VITE_API_URL || metaEnv.VITE_BACKEND_URL;
+  if (configured && configured !== 'null' && configured !== 'undefined' && String(configured).trim()) {
+    const clean = String(configured).trim().replace(/\/$/, '');
+    return clean.endsWith('/api') ? clean : `${clean}/api`;
+  }
+  if (isDev) {
+    return '/api';
+  }
+  // Fallback for same-origin proxy deployments
+  return '/api';
+}
+
+const API_BASE = resolveApiBase();
+
+export function getApiBaseSync() {
+  return API_BASE;
+}
+
+export async function getApiBase() {
+  return API_BASE;
+}
+
+let refreshPromise = null;
+
+async function attemptRefreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.token) {
+          if (res.status === 401 || res.status === 403) {
+            removeKey(STORAGE_KEYS.auth);
+            window.dispatchEvent(new Event('royal-auth-updated'));
+          }
+          return {
+            token: null,
+            rejected: res.status === 401 || res.status === 403,
+            status: res.status,
+            code: data?.error?.code || data?.code,
+            message: extractApiErrorMessage(data, res.statusText || 'Session expired'),
+          };
+        }
+        const existing = readJSON(STORAGE_KEYS.auth, {}) || {};
+        const nextAuth = {
+          ...existing,
+          token: data.token,
+          user: data.user || existing.user,
+          updatedAt: Date.now(),
+        };
+        writeJSON(STORAGE_KEYS.auth, nextAuth);
+        window.dispatchEvent(new Event('royal-auth-updated'));
+        return { token: data.token, rejected: false };
+      } catch {
+        return { token: null, rejected: false };
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+export async function refreshAccessToken() {
+  const result = await attemptRefreshSession();
+  return result?.token || null;
+}
+
+export function extractApiErrorMessage(json, fallback = 'Request failed') {
+  if (!json) return fallback;
+  if (typeof json.error === 'string') return json.error;
+  if (json.error?.message) return json.error.message;
+  if (json.message) return json.message;
+  return fallback;
+}
+
+export async function apiRequest(path, options = {}) {
+  const {
+    method = 'GET',
+    body,
+    headers = {},
+    token: explicitToken,
+    auth = false,
+    retryOn401 = true,
+    isFormData = false,
+    signal,
+  } = options;
+
+  const storedAuth = readJSON(STORAGE_KEYS.auth, null);
+  const token = explicitToken || (auth ? storedAuth?.token : null);
+
+  const finalHeaders = {
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...headers,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+
+  const res = await fetch(url, {
+    method,
+    headers: finalHeaders,
+    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
+    credentials: 'include',
+    signal,
+  });
+
+  const json = await res.json().catch(() => ({}));
+  const errCode = json?.error?.code || json?.code;
+
+  const shouldAttemptRefresh =
+    res.status === 401 &&
+    retryOn401 &&
+    token &&
+    !path.includes('/auth/refresh') &&
+    !path.includes('/auth/login') &&
+    errCode !== 'INVALID_PASSWORD';
+
+  if (shouldAttemptRefresh) {
+    const refreshResult = await attemptRefreshSession();
+    if (refreshResult?.token) {
+      return apiRequest(path, {
+        ...options,
+        token: refreshResult.token,
+        retryOn401: false,
+      });
+    }
+    if (refreshResult?.rejected) {
+      const err = new Error(refreshResult.message || extractApiErrorMessage(json, 'Session expired'));
+      err.status = refreshResult.status || res.status;
+      err.code = refreshResult.code || errCode;
+      throw err;
+    }
+  }
+
+  if (res.status === 403 && errCode === 'ACCOUNT_SUSPENDED') {
+    removeKey(STORAGE_KEYS.auth);
+    window.dispatchEvent(new Event('royal-auth-updated'));
+  }
+
+  if (!res.ok) {
+    const err = new Error(extractApiErrorMessage(json, res.statusText || 'Request failed'));
+    err.status = res.status;
+    err.code = errCode;
+    err.details = json?.error?.details;
+    throw err;
+  }
+
+  return json;
+}

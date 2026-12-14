@@ -154,16 +154,30 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
 }
 
 function UserAvatar({ user, onClick, active }) {
+  const [imgError, setImgError] = useState(false)
   const initial = user?.name ? user.name.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U'
+
+  useEffect(() => {
+    setImgError(false)
+  }, [user?.avatar])
 
   return (
     <button
       onClick={onClick}
-      className={`group relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-sm font-bold text-slate-950 transition-all hover:scale-105 cursor-pointer ring-offset-2 ring-offset-background focus:outline-none ${active ? 'ring-2 ring-amber-400' : 'hover:ring-2 hover:ring-amber-400/50'
+      className={`group relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-sm font-bold text-slate-950 transition-all hover:scale-105 cursor-pointer ring-offset-2 ring-offset-background focus:outline-none overflow-hidden ${active ? 'ring-2 ring-amber-400' : 'hover:ring-2 hover:ring-amber-400/50'
         }`}
       aria-label="Toggle user panel"
     >
-      <span className="relative z-10">{initial}</span>
+      {user?.avatar && !imgError ? (
+        <img
+          src={user.avatar}
+          alt={user?.name || 'User avatar'}
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="relative z-10">{initial}</span>
+      )}
     </button>
   )
 }
@@ -245,8 +259,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const navLinks = user
     ? [
       { to: '/resumes', label: 'My Resumes', icon: FileSignature },
-      { to: '/resume-builder', label: 'AI Builder', icon: Sparkles },
+      { to: '/builder', label: 'Workspace', icon: Sparkles },
       { to: '/templates', label: 'Templates', icon: Layout },
+      { to: '/plans', label: 'Plans', icon: Zap },
     ]
     : [
       { to: '/', label: 'Home', icon: Home },

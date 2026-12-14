@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, ArrowLeft, ArrowRight, RefreshCw, CheckCircle, XCircle, Sparkles, Timer, ChevronLeft } from 'lucide-react'
+import { apiEmailLoginRequest, apiEmailLoginVerify } from '../lib/api.js'
+import { setAuthSession } from '../lib/authStore.js'
+import { isValidEmail } from '../lib/validators.js'
 import LoadingButton from '../components/LoadingButton.jsx'
 import FloatingInput from '../components/FloatingInput.jsx'
 
@@ -182,6 +185,10 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
   const otpString = otp.join('')
 
   const handleVerify = async () => {
+    if (!email || !isValidEmail(email)) {
+      setMessage({ type: 'error', title: 'Missing email', message: 'Please return to Sign In and enter a valid email address.' })
+      return
+    }
     if (otpString.length !== 6) {
       setMessage({ type: 'error', title: 'Invalid code', message: 'Please enter all 6 digits' })
       return
@@ -189,24 +196,16 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
 
     setLoading(true)
     try {
-      // Call the onVerified callback (passed from parent) or use default behavior
       if (onVerified) {
         await onVerified(email, otpString)
       } else {
-        // Default: call API
-        const API_BASE = (await import('../lib/api.js').then(m => m.getApiBase?.() || 'http://localhost:5001/api'))
-        const res = await fetch(`${API_BASE}/auth/email-login-verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, otp: otpString }),
-          credentials: 'include',
+        const data = await apiEmailLoginVerify({ email, otp: otpString, rememberMe: true })
+        setAuthSession({
+          token: data.token,
+          user: data.user,
+          rememberMe: true,
+          createdAt: Date.now(),
         })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || 'Verification failed')
-
-        // Store auth data
-        localStorage.setItem('auth_token', data.token)
-        localStorage.setItem('auth_user', JSON.stringify(data.user))
       }
 
       setMessage({ type: 'success', title: 'Verified!', message: 'Redirecting to dashboard...' })
@@ -227,21 +226,17 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
 
   const handleResend = async () => {
     if (otpCountdown > 0) return
+    if (!email || !isValidEmail(email)) {
+      setMessage({ type: 'error', title: 'Missing email', message: 'Please return to Sign In and enter a valid email address.' })
+      return
+    }
 
     setLoading(true)
     try {
       if (onResend) {
         await onResend(email)
       } else {
-        // Default: call API
-        const API_BASE = (await import('../lib/api.js').then(m => m.getApiBase?.() || 'http://localhost:5001/api'))
-        const res = await fetch(`${API_BASE}/auth/email-login-request`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-          credentials: 'include',
-        })
-        await res.json()
+        await apiEmailLoginRequest({ email })
       }
 
       setMessage({ type: 'success', title: 'Code sent', message: 'Check your email for a new code' })

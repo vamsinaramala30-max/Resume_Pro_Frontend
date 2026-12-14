@@ -1,266 +1,203 @@
-// Backend API wrapper with proper environment configuration
-// Uses VITE_API_URL for explicit API URL or falls back to Vite proxy
+import { apiRequest, extractApiErrorMessage, getApiBase, getApiBaseSync, refreshAccessToken } from './apiClient.js';
+import { readJSON, STORAGE_KEYS } from './storage.js';
+import { clearAuthSession } from './authStore.js';
 
-// IMPORTANT: Never use 'undefined' in URLs
-// Always fallback to a valid default
+export { getApiBase, getApiBaseSync as getAPIUrl };
 
-const isDev = import.meta.env.DEV
-
-function getBaseUrl() {
-  // 1. Explicit API URL takes priority
-  const explicitUrl = import.meta.env.VITE_BACKEND_URL
-  if (explicitUrl && explicitUrl !== 'null' && explicitUrl !== 'undefined' && explicitUrl.trim()) {
-    return explicitUrl.replace(/\/$/, '') + '/api'
-  }
-
-  // 2. VITE_BACKEND_URL for backward compatibility
-  const baseUrl = import.meta.env.VITE_BACKEND_URL
-  if (baseUrl && baseUrl !== 'null' && baseUrl !== 'undefined' && baseUrl.trim()) {
-    return baseUrl.replace(/\/$/, '') + '/api'
-  }
-
-  // 3. In development, use Vite proxy (relative /api path)
-  if (isDev) {
-    return '/api'
-  }
-
-  // 4. Fallback for production build
-  const hostname = window.location.hostname || 'localhost'
-  const protocol = window.location.protocol || 'http:'
-  const port = import.meta.env.VITE_API_PORT || 5000
-  return `${protocol}//${hostname}:${port}/api`
+export async function apiAuthConfig() {
+  return apiRequest('/auth/config', { method: 'GET' });
 }
 
-// Initialize API_BASE immediately so exports always work.
-let API_BASE = getBaseUrl()
-
-async function ensureApiBase() {
-  // Already initialized; keep async for backward compatibility.
-  return API_BASE
-}
-
-export async function getApiBase() {
-  await ensureApiBase()
-  return API_BASE
-}
-
-
-
-async function safeFetch(url, options) {
-  const res = await fetch(url, options)
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    const errMsg = json?.error?.message || (typeof json?.error === 'string' ? json?.error : '') || json?.message || res.statusText || 'Request failed'
-    throw new Error(errMsg)
-  }
-  return json
-}
-
-export async function apiRegister({ name, email, password }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/register`, {
+export async function apiRegister({ name, email, password, rememberMe = true }) {
+  return apiRequest('/auth/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password }),
-    credentials: 'include',
-  })
+    body: { name, email, password, rememberMe },
+  });
 }
 
-export async function apiLogin({ email, password, rememberMe }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/login`, {
+export async function apiLogin({ email, password, rememberMe = true }) {
+  return apiRequest('/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, rememberMe }),
-    credentials: 'include',
-  })
+    body: { email, password, rememberMe },
+  });
 }
 
-// Verify email with OTP (after registration)
+export async function apiGoogleAuth({ credential, rememberMe = true }) {
+  return apiRequest('/auth/google', {
+    method: 'POST',
+    body: { credential, rememberMe },
+  });
+}
+
 export async function apiVerifyEmail({ email, otp }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/verify-email`, {
+  return apiRequest('/auth/verify-email', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, otp }),
-    credentials: 'include',
-  })
+    body: { email, otp },
+  });
 }
 
-// Resend verification OTP
 export async function apiResendVerify({ email }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/resend-verify`, {
+  return apiRequest('/auth/resend-verify', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-    credentials: 'include',
-  })
+    body: { email },
+  });
 }
 
 export async function apiEmailLoginRequest({ email }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/email-login-request`, {
+  return apiRequest('/auth/email-login-request', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-    credentials: 'include',
-  })
+    body: { email },
+  });
 }
 
-export async function apiEmailLoginVerify({ email, otp }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/email-login-verify`, {
+export async function apiEmailLoginVerify({ email, otp, rememberMe = true }) {
+  return apiRequest('/auth/email-login-verify', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, otp }),
-    credentials: 'include',
-  })
+    body: { email, otp, rememberMe },
+  });
 }
 
 export async function apiForgotPassword({ email }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/forgot-password`, {
+  return apiRequest('/auth/forgot-password', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  })
+    body: { email },
+  });
 }
 
 export async function apiResetPassword({ email, otp, newPassword }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/reset-password`, {
+  return apiRequest('/auth/reset-password', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, otp, newPassword }),
-  })
+    body: { email, otp, newPassword },
+  });
 }
 
 export async function apiLogout() {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  })
+  return apiRequest('/auth/logout', { method: 'POST', auth: true, retryOn401: false });
 }
 
 export async function apiRefresh() {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-  })
+  return apiRequest('/auth/refresh', { method: 'POST', retryOn401: false });
 }
 
-// Verify current user with backend using token
 export async function apiMe(token) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/me`, {
-    method: 'GET',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    credentials: 'include',
-  })
+  return apiRequest('/auth/me', { method: 'GET', token, auth: true });
 }
-
-export async function apiSubscribe({ email, name }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/subscribe/subscribe`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, name }),
-  })
-}
-
-export async function apiAIChat(messages, resumeContext) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/ai/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, resumeContext }),
-    credentials: 'include',
-  })
-}
-
-export async function apiAIStream(messages, resumeContext) {
-  const base = await getApiBase()
-  const response = await fetch(`${base}/ai/stream`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, resumeContext }),
-    credentials: 'include',
-  })
-  return response.body
-}
-
-export async function apiAIImprove(content, section, context) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/ai/improve`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content, section, context }),
-    credentials: 'include',
-  })
-}
-
-export async function apiAIATS(resumeData) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/ai/ats`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resumeData }),
-    credentials: 'include',
-  })
-}
-
-export async function apiAISummary(userProfile) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/ai/summary`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userProfile }),
-    credentials: 'include',
-  })
-}
-
-export async function apiAIMetrics(role, industry) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/ai/metrics`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role, industry }),
-    credentials: 'include',
-  })
-}
-
-// Export the base URL for direct use if needed
-export function getAPIUrl() {
-  return API_BASE
-}
-
-// ===== User Profile API =====
 
 export async function apiUpdateProfile(token, data) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/profile`, {
+  return apiRequest('/auth/profile', {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-    credentials: 'include',
-  })
+    token,
+    auth: true,
+    body: data,
+  });
 }
 
 export async function apiChangePassword(token, { currentPassword, newPassword }) {
-  const base = await getApiBase()
-  return safeFetch(`${base}/auth/change-password`, {
+  return apiRequest('/auth/change-password', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ currentPassword, newPassword }),
-    credentials: 'include',
-  })
+    token,
+    auth: true,
+    body: { currentPassword, newPassword },
+  });
+}
+
+export async function apiSubscribe({ email, name }) {
+  return apiRequest('/subscribe/subscribe', {
+    method: 'POST',
+    body: { email, name },
+  });
+}
+
+export async function apiSendContact(data) {
+  return apiRequest('/contact', {
+    method: 'POST',
+    body: data,
+  });
+}
+
+export async function apiUploadAvatar(file, token) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiRequest('/storage/avatar', {
+    method: 'POST',
+    token,
+    auth: true,
+    body: formData,
+    isFormData: true,
+  });
+}
+
+export async function apiAIStatus() {
+  return apiRequest('/ai/status', { method: 'GET' });
+}
+
+export async function apiAIChat(messages, resumeContext) {
+  return apiRequest('/ai/chat', {
+    method: 'POST',
+    auth: true,
+    body: { messages, resumeContext },
+  });
+}
+
+export async function apiAIStream(messages, resumeContext) {
+  const base = await getApiBase();
+  const send = async (token) =>
+    fetch(`${base}/ai/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ messages, resumeContext }),
+      credentials: 'include',
+    });
+
+  const auth = readJSON(STORAGE_KEYS.auth, null);
+  let response = await send(auth?.token);
+  if (response.status === 401 && auth?.token) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      response = await send(newToken);
+    }
+  }
+  if (!response.ok) {
+    const json = await response.json().catch(() => ({}));
+    if (response.status === 403 && json?.error?.code === 'ACCOUNT_SUSPENDED') {
+      clearAuthSession();
+    }
+    throw new Error(extractApiErrorMessage(json, response.statusText || 'AI stream failed'));
+  }
+  return response.body;
+}
+
+export async function apiAIImprove(content, section, context) {
+  return apiRequest('/ai/improve', {
+    method: 'POST',
+    auth: true,
+    body: { content, section, context },
+  });
+}
+
+export async function apiAIATS(resumeData, jobDescription = '') {
+  return apiRequest('/ai/ats', {
+    method: 'POST',
+    auth: true,
+    body: { resumeData, jobDescription },
+  });
+}
+
+export async function apiAISummary(userProfile) {
+  return apiRequest('/ai/summary', {
+    method: 'POST',
+    auth: true,
+    body: { userProfile },
+  });
+}
+
+export async function apiAIMetrics(role, industry) {
+  return apiRequest('/ai/metrics', {
+    method: 'POST',
+    auth: true,
+    body: { role, industry },
+  });
 }

@@ -1,33 +1,53 @@
-export const OWNER_EMAIL = (import.meta.env.VITE_OWNER_EMAIL || 'vamsinaramala30@gmail.com').trim().toLowerCase();
+export function normalizeRole(role) {
+  const r = String(role || 'user').trim().toLowerCase();
+  if (r === 'owner' || r === 'admin') return r;
+  return 'user';
+}
 
-export function isOwnerEmail(email) {
-  return String(email || '').trim().toLowerCase() === OWNER_EMAIL;
+export function isOwnerUser(user) {
+  return normalizeRole(user?.role) === 'owner';
+}
+
+export function isAdminUser(user) {
+  const r = normalizeRole(user?.role);
+  return r === 'admin' || r === 'owner';
 }
 
 export function normalizePlan(plan) {
   if (!plan) return 'FREE';
   const normalized = String(plan).trim().toUpperCase();
-  if (normalized === 'PREMIUM') return 'PRO';
+  if (normalized === 'PREMIUM' || normalized === 'PRO_MONTHLY' || normalized === 'PRO_YEARLY') {
+    return 'PRO';
+  }
   return normalized;
 }
 
 export function getEffectivePlan(user) {
   if (!user) return 'FREE';
-  if (isOwnerEmail(user.email)) return 'OWNER_PREMIUM';
+  if (isOwnerUser(user)) return 'PRO';
   return normalizePlan(user.plan);
 }
 
 export function getEffectiveSubscriptionStatus(user) {
   if (!user) return 'inactive';
-  if (isOwnerEmail(user.email)) return 'active';
+  if (isOwnerUser(user)) return 'active';
   return String(user.subscriptionStatus || 'inactive').trim().toLowerCase();
 }
 
 export function isPremiumUser(user) {
   if (!user) return false;
-  if (isOwnerEmail(user.email)) return true;
+  if (isOwnerUser(user)) return true;
+  if (user.isPremium === true) return true;
 
   const plan = getEffectivePlan(user);
   const status = getEffectiveSubscriptionStatus(user);
-  return (plan === 'PRO' || plan === 'OWNER_PREMIUM') && status === 'active';
+  if (!['PRO', 'TEAM'].includes(plan) || status !== 'active') return false;
+
+  if (user.subscriptionEndDate) {
+    const end = new Date(user.subscriptionEndDate);
+    if (Number.isNaN(end.getTime())) return false;
+    return end.getTime() > Date.now();
+  }
+
+  return true;
 }

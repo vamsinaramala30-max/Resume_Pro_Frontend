@@ -1,157 +1,239 @@
-// Free templates - available to all users
+import { TEMPLATE_PRESETS } from './resume/templatePresets.js';
+
+export const SAMPLE_RESUME_DATA = {
+  schemaVersion: 2,
+  basics: {
+    fullName: 'Priya Nair',
+    headline: 'Senior Full-Stack Software Engineer',
+    email: 'priya.nair@example.com',
+    phone: '+91 98765 43210',
+    location: 'Bengaluru, India',
+    website: 'https://priyanair.dev',
+    linkedin: 'linkedin.com/in/priyanair',
+    github: 'github.com/priyanair',
+    links: [],
+    photoUrl: '',
+    showPhoto: false,
+  },
+  summary: {
+    content:
+      'Product-focused software engineer with 6+ years of experience architecting high-throughput web applications, distributed APIs, and design systems. Led platform modernization initiatives that reduced p95 latency by 42% and scaled checkout reliability to 99.98%.',
+  },
+  experience: [
+    {
+      id: 'exp-sample-1',
+      role: 'Senior Software Engineer',
+      company: 'FinScale Technologies',
+      location: 'Bengaluru',
+      employmentType: 'Full-time',
+      startDate: 'Jan 2023',
+      endDate: '',
+      current: true,
+      summary: '',
+      bullets: [
+        'Architected event-driven payment orchestration microservices handling 60k+ RPM with 99.98% uptime.',
+        'Reduced dashboard bundle size by 38% and improved Core Web Vitals LCP from 2.8s to 1.2s.',
+        'Mentored 5 engineers through bi-weekly design reviews and automated integration test pipelines.',
+      ],
+    },
+    {
+      id: 'exp-sample-2',
+      role: 'Software Engineer',
+      company: 'CloudPulse Systems',
+      location: 'Hyderabad',
+      employmentType: 'Full-time',
+      startDate: 'Jun 2020',
+      endDate: 'Dec 2022',
+      current: false,
+      summary: '',
+      bullets: [
+        'Built real-time analytics workspace in React, TypeScript, and PostgreSQL for 120+ enterprise tenants.',
+        'Cut query execution time by 55% via composite indexing and Redis read-through caching.',
+      ],
+    },
+  ],
+  education: [
+    {
+      id: 'edu-sample-1',
+      degree: 'B.Tech in Computer Science',
+      fieldOfStudy: 'Distributed Systems',
+      institution: 'National Institute of Technology',
+      location: 'Surathkal',
+      startDate: '2016',
+      endDate: '2020',
+      gradeType: 'CGPA',
+      gradeValue: '8.9 / 10',
+      coursework: 'Algorithms, Operating Systems, Database Internals',
+      highlights: [],
+    },
+  ],
+  projects: [
+    {
+      id: 'proj-sample-1',
+      name: 'PulseTrace APM',
+      role: 'Creator',
+      url: 'https://pulsetrace.dev',
+      repoUrl: '',
+      startDate: '2024',
+      endDate: 'Present',
+      techStack: ['TypeScript', 'Node.js', 'PostgreSQL', 'OpenTelemetry'],
+      description: 'Open-source distributed tracing collector with sub-second flamegraph search.',
+      bullets: ['Adopted by 1,400+ developers with 900+ GitHub stars.'],
+    },
+  ],
+  skills: [
+    { id: 'technical', category: 'Languages & Frameworks', items: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'GraphQL'] },
+    { id: 'tools', category: 'Cloud & DevOps', items: ['AWS', 'Docker', 'Kubernetes', 'Redis', 'CI/CD'] },
+    { id: 'soft', category: 'Leadership', items: ['System Design', 'Mentoring', 'Agile Delivery'] },
+  ],
+  certifications: [
+    {
+      id: 'cert-sample-1',
+      name: 'AWS Certified Solutions Architect',
+      issuer: 'Amazon Web Services',
+      issueDate: '2024',
+      expiryDate: '',
+      credentialUrl: '',
+    },
+  ],
+  achievements: [
+    {
+      id: 'ach-sample-1',
+      title: 'Engineering Excellence Award',
+      issuer: 'FinScale Technologies',
+      date: '2024',
+      description: 'Awarded for zero-downtime ledger migration across 4M accounts.',
+    },
+  ],
+  languages: [
+    { id: 'lang-sample-1', language: 'English', proficiency: 'Fluent' },
+    { id: 'lang-sample-2', language: 'Hindi', proficiency: 'Native' },
+  ],
+  customSections: [],
+  meta: {
+    sectionOrder: [
+      'summary',
+      'experience',
+      'projects',
+      'education',
+      'skills',
+      'certifications',
+      'achievements',
+      'languages',
+    ],
+    hiddenSections: [],
+    design: {
+      templateId: 'ats',
+      accentColor: '#1e3a8a',
+      fontFamily: 'inter',
+      fontSizePt: 10,
+      lineHeight: 1.4,
+      pageSize: 'A4',
+      density: 'normal',
+    },
+  },
+};
+
 export const TEMPLATE_SAMPLES = {
-  // Free templates
   ats: {
     id: 'ats',
     label: 'Basic ATS Template',
-    tagline: 'Clean layout optimized for ATS',
-    accent: '#93c5fd',
-    headerBg: 'linear-gradient(180deg, #0a192f 0%, #0b1733 100%)',
-    bg: svgDataUri({ a: '#061427', b: '#0b1733', accent: '#93c5fd', progress: 42 }),
-    image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?q=80&w=800&auto=format&fit=crop',
-    progress: 42,
+    tagline: 'Clean single-column layout optimized for ATS parsers',
+    category: 'free',
+    accent: TEMPLATE_PRESETS.ats.accent,
+    headerBg: TEMPLATE_PRESETS.ats.headerBg,
     premium: false,
   },
   corporate: {
     id: 'corporate',
     label: 'Professional Template',
-    tagline: 'Executive readability + structure',
-    accent: '#c5a045',
-    headerBg: 'linear-gradient(135deg, #0a192f 0%, #0b1838 100%)',
-    bg: svgDataUri({ a: '#0b1733', b: '#111c37', accent: '#c5a045', progress: 55 }),
-    image: 'https://images.unsplash.com/photo-1626379616459-b2ce1d9decbc?q=80&w=800&auto=format&fit=crop',
-    progress: 55,
+    tagline: 'Classic dark executive header with gold accents',
+    category: 'free',
+    accent: TEMPLATE_PRESETS.corporate.accent,
+    headerBg: TEMPLATE_PRESETS.corporate.headerBg,
     premium: false,
   },
   minimal: {
     id: 'minimal',
     label: 'Minimal Template',
-    tagline: 'Ultra minimal, print-ready',
-    accent: '#111827',
-    headerBg: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-    bg: svgDataUri({ a: '#f8fafc', b: '#e2e8f0', accent: '#111827' }),
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=800&auto=format&fit=crop',
-    progress: 35,
+    tagline: 'Ultra-clean centered typography, print-ready',
+    category: 'free',
+    accent: TEMPLATE_PRESETS.minimal.accent,
+    headerBg: TEMPLATE_PRESETS.minimal.headerBg,
     premium: false,
   },
-
-  // Premium templates - locked for free users
   modern: {
     id: 'modern',
     label: 'Modern Gradient Template',
-    tagline: 'Modern ATS + premium polish',
-    accent: '#c5a045',
-    headerBg: 'linear-gradient(135deg, #0b1022 0%, #0d1734 40%, #0a192f 100%)',
-    bg: svgDataUri({ a: '#0b1022', b: '#0d1734', accent: '#c5a045', progress: 50 }),
-    image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=crop',
-    progress: 50,
+    tagline: 'Two-column modern ATS layout with right sidebar',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.modern.accent,
+    headerBg: TEMPLATE_PRESETS.modern.headerBg,
     premium: true,
   },
   royal: {
     id: 'royal',
     label: 'Royal Template',
-    tagline: 'Executive luxury for top careers',
-    accent: '#F5C04A',
-    headerBg: 'linear-gradient(135deg, #1a1510 0%, #2d2415 50%, #1a1510 100%)',
-    bg: svgDataUri({ a: '#1a1510', b: '#2d2415', accent: '#F5C04A', progress: 72 }),
-    image: 'https://images.unsplash.com/photo-1616750809511-73934f828a2a?q=80&w=800&auto=format&fit=crop',
-    progress: 72,
+    tagline: 'Executive obsidian & gold luxury layout',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.royal.accent,
+    headerBg: TEMPLATE_PRESETS.royal.headerBg,
     premium: true,
   },
   luxury: {
     id: 'luxury',
     label: 'Luxury Template',
-    tagline: 'Premium design for executive roles',
-    accent: '#7C3AED',
-    headerBg: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%)',
-    bg: svgDataUri({ a: '#1e1b4b', b: '#312e81', accent: '#7C3AED', progress: 68 }),
-    image: 'https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?q=80&w=800&auto=format&fit=crop',
-    progress: 68,
+    tagline: 'Indigo executive theme with left accent sidebar',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.luxury.accent,
+    headerBg: TEMPLATE_PRESETS.luxury.headerBg,
     premium: true,
   },
   creative: {
     id: 'creative',
     label: 'Creative Portfolio Template',
-    tagline: 'Creative flair without losing clarity',
-    accent: '#c5a045',
-    headerBg: 'radial-gradient(circle at 10% 20%, rgba(197,160,89,0.35) 0%, rgba(197,160,89,0) 45%), linear-gradient(135deg, #0a1020 0%, #111c37 100%)',
-    bg: svgDataUri({ a: '#0a1020', b: '#111c37', accent: '#c5a045', glow: true, progress: 62 }),
-    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=800&auto=format&fit=crop',
-    progress: 62,
+    tagline: 'Warm amber left-sidebar layout with skill tags',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.creative.accent,
+    headerBg: TEMPLATE_PRESETS.creative.headerBg,
     premium: true,
   },
   executive: {
     id: 'executive',
     label: 'Executive Template',
-    tagline: 'Senior executive presence',
-    accent: '#0ea5e9',
-    headerBg: 'linear-gradient(135deg, #0c1929 0%, #164e63 100%)',
-    bg: svgDataUri({ a: '#0c1929', b: '#164e63', accent: '#0ea5e9', progress: 66 }),
-    image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop',
-    progress: 66,
+    tagline: 'Senior leadership single-column executive presence',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.executive.accent,
+    headerBg: TEMPLATE_PRESETS.executive.headerBg,
     premium: true,
   },
   sleek: {
     id: 'sleek',
     label: 'Premium ATS Collection',
-    tagline: 'ATS-optimized premium design',
-    accent: '#60a5fa',
-    headerBg: 'linear-gradient(135deg, #071023 0%, #0b1628 100%)',
-    bg: svgDataUri({ a: '#071023', b: '#0b1628', accent: '#60a5fa' }),
-    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=800&auto=format&fit=crop',
-    progress: 48,
+    tagline: 'Sleek midnight two-column ATS design',
+    category: 'premium',
+    accent: TEMPLATE_PRESETS.sleek.accent,
+    headerBg: TEMPLATE_PRESETS.sleek.headerBg,
     premium: true,
   },
 };
 
-// Filter templates by access level
-export const FREE_TEMPLATES = Object.values(TEMPLATE_SAMPLES).filter(t => !t.premium);
-export const PREMIUM_TEMPLATES = Object.values(TEMPLATE_SAMPLES).filter(t => t.premium);
+export const FREE_TEMPLATES = Object.values(TEMPLATE_SAMPLES).filter((t) => !t.premium);
+export const PREMIUM_TEMPLATES = Object.values(TEMPLATE_SAMPLES).filter((t) => t.premium);
 
-// Helper to check if user can access a template
 export function canAccessTemplate(templateId, isPremiumUser) {
-  const template = TEMPLATE_SAMPLES[templateId];
+  const normalized = templateId === 'classic' ? 'corporate' : templateId;
+  const template = TEMPLATE_SAMPLES[normalized];
   if (!template) return false;
   if (!template.premium) return true;
-  return isPremiumUser;
+  return Boolean(isPremiumUser);
 }
-
 
 export const TEMPLATE_LIST = Object.entries(TEMPLATE_SAMPLES).map(([id, sample]) => ({
   id,
   label: sample.label || id.charAt(0).toUpperCase() + id.slice(1),
   tagline: sample.tagline || '',
+  category: sample.category || (sample.premium ? 'premium' : 'free'),
   accent: sample.accent || '#c5a045',
-  premium: sample.premium || false,
+  premium: Boolean(sample.premium),
 }));
-
-function svgDataUri({ a, b, accent, glow = false }) {
-  const glowPart = glow
-    ? `<circle cx="92" cy="22" r="28" fill="${accent}" opacity="0.18"/>`
-    : '';
-
-  const svg = `
-  <svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${a}"/>
-        <stop offset="1" stop-color="${b}"/>
-      </linearGradient>
-      <radialGradient id="r" cx="20%" cy="20%" r="70%">
-        <stop offset="0" stop-color="${accent}" stop-opacity="0.25"/>
-        <stop offset="1" stop-color="${accent}" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="560" height="360" fill="url(#g)"/>
-    <rect width="560" height="360" fill="url(#r)"/>
-    ${glowPart}
-    <path d="M0 250 C120 220, 210 310, 350 280 C470 255, 520 190, 560 180 L560 360 L0 360 Z" fill="${accent}" opacity="0.08"/>
-    <g opacity="0.45" stroke="white" stroke-opacity="0.25">
-      <path d="M40 80 H240" stroke-width="2" stroke-linecap="round"/>
-      <path d="M40 120 H180" stroke-width="2" stroke-linecap="round"/>
-      <path d="M40 160 H220" stroke-width="2" stroke-linecap="round"/>
-    </g>
-  </svg>`;
-
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
-}
