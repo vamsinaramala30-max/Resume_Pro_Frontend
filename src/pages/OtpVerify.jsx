@@ -125,7 +125,7 @@ function OtpInput({ value, onChange, onKeyDown, index, inputRef }) {
         onChange(index, val)
       }}
       onKeyDown={(e) => onKeyDown(e, index)}
-      className="h-14 w-12 rounded-2xl border border-border bg-surface-elevated text-center text-xl font-bold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+      className="h-12 w-full max-w-[46px] min-w-[36px] sm:h-14 sm:max-w-[48px] rounded-xl sm:rounded-2xl border border-input bg-surface text-center text-lg sm:text-xl font-bold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
       placeholder="*"
       aria-label={`OTP digit ${index + 1}`}
       autoComplete="one-time-code"
@@ -257,13 +257,13 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="relative flex flex-col justify-center min-h-[calc(100dvh-10rem)] bg-background text-foreground overflow-x-clip">
       {/* Animated Background */}
       <FloatingShapes />
 
-      <div className="relative z-10 mx-auto flex min-h-screen flex-col items-center justify-center px-4 py-12 lg:py-20">
+      <div className="relative z-10 mx-auto w-full flex flex-col items-center justify-center px-1 sm:px-4 py-4 sm:py-8 lg:py-12">
         {/* Glass Card */}
-        <GlassCard className="w-full max-w-md mx-auto">
+        <GlassCard className="w-full max-w-md mx-auto p-4 min-[375px]:p-6 sm:p-8">
           {/* Header */}
           <div className="mb-6 space-y-3 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-royal-gold/15 overflow-hidden p-2">
@@ -272,7 +272,7 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
             <div className="text-2xl font-black text-foreground">Verify your email</div>
             <p className="text-sm text-muted-foreground">
               We sent a verification code to<br />
-              <span className="font-medium text-primary">{email}</span>
+              <span className="font-medium text-primary-text break-all">{email}</span>
             </p>
           </div>
 
@@ -290,7 +290,7 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
 
           {/* OTP Input Boxes */}
           <div className="mt-6">
-            <div className="flex justify-center gap-2">
+            <div className="flex justify-center gap-1.5 sm:gap-2">
               {otp.map((digit, i) => (
                 <OtpInput
                   key={i}
@@ -305,24 +305,26 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
           </div>
 
           {/* Timer / Resend */}
-          <div className="mt-6 flex items-center justify-between text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm">
             <button
+              type="button"
               onClick={handleBackClick}
-              className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-1 -ml-1 text-muted-foreground hover:text-foreground transition"
             >
               <ChevronLeft className="h-4 w-4" />
               Back to Sign In
             </button>
             {otpCountdown > 0 ? (
-              <div className="flex items-center gap-1 text-muted-foreground">
+              <div className="flex items-center gap-1 py-2 text-muted-foreground">
                 <Timer className="h-4 w-4" />
                 Resend in {otpCountdown}s
               </div>
             ) : (
               <button
+                type="button"
                 onClick={handleResend}
                 disabled={loading}
-                className="flex items-center gap-1 text-primary hover:text-foreground transition disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-1 -mr-1 text-primary-text hover:text-foreground transition disabled:opacity-50"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 Resend code
@@ -331,12 +333,12 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
           </div>
 
           {/* Verify Button */}
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <LoadingButton
               onClick={handleVerify}
               loading={loading}
               disabled={loading || otpString.length !== 6}
-              className="w-full"
+              className="w-full h-12"
             >
               Verify & Continue
               <ArrowRight className="ml-2 h-4 w-4" />

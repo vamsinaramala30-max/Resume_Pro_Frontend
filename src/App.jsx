@@ -162,7 +162,14 @@ function AppShell() {
           <GlobalHeader user={auth?.user} onLogout={onLogout} theme={resolvedTheme} toggleTheme={toggleTheme} />
         ) : null}
 
-        <main id="main-content" tabIndex={-1} className={cn('relative flex-1 layout-container outline-none', isAuthRoute ? 'py-0' : 'pt-24 pb-10')}>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={cn(
+            'relative flex-1 outline-none',
+            isAuthRoute ? 'w-full flex flex-col py-0' : 'layout-container pt-24 pb-10'
+          )}
+        >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
