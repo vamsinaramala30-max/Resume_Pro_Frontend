@@ -131,15 +131,20 @@ export async function apiAIStatus() {
   return apiRequest('/ai/status', { method: 'GET' });
 }
 
-export async function apiAIChat(messages, resumeContext) {
+export async function apiAIUsage() {
+  return apiRequest('/ai/usage', { method: 'GET', auth: true });
+}
+
+export async function apiAIChat(messages, resumeContext, { signal } = {}) {
   return apiRequest('/ai/chat', {
     method: 'POST',
     auth: true,
     body: { messages, resumeContext },
+    signal,
   });
 }
 
-export async function apiAIStream(messages, resumeContext) {
+export async function apiAIStream(messages, resumeContext, { signal } = {}) {
   const base = await getApiBase();
   const send = async (token) =>
     fetch(`${base}/ai/stream`, {
@@ -150,6 +155,7 @@ export async function apiAIStream(messages, resumeContext) {
       },
       body: JSON.stringify({ messages, resumeContext }),
       credentials: 'include',
+      signal,
     });
 
   const auth = readJSON(STORAGE_KEYS.auth, null);
@@ -165,16 +171,35 @@ export async function apiAIStream(messages, resumeContext) {
     if (response.status === 403 && json?.error?.code === 'ACCOUNT_SUSPENDED') {
       clearAuthSession();
     }
-    throw new Error(extractApiErrorMessage(json, response.statusText || 'AI stream failed'));
+    const err = new Error(extractApiErrorMessage(json, response.statusText || 'AI stream failed'));
+    err.status = response.status;
+    err.code = json?.error?.code || json?.code;
+    throw err;
   }
   return response.body;
 }
 
-export async function apiAIImprove(content, section, context) {
+export async function apiAIImprove(content, section = 'other', context = {}, mode = 'rewrite') {
   return apiRequest('/ai/improve', {
     method: 'POST',
     auth: true,
-    body: { content, section, context },
+    body: { content, section, mode, context },
+  });
+}
+
+export async function apiAISkills(resumeData, { targetRole = '', jobDescription = '' } = {}) {
+  return apiRequest('/ai/skills', {
+    method: 'POST',
+    auth: true,
+    body: { resumeData, targetRole, jobDescription },
+  });
+}
+
+export async function apiAITailor(resumeData, jobDescription, targetRole = '') {
+  return apiRequest('/ai/tailor', {
+    method: 'POST',
+    auth: true,
+    body: { resumeData, jobDescription, targetRole },
   });
 }
 
@@ -186,11 +211,57 @@ export async function apiAIATS(resumeData, jobDescription = '') {
   });
 }
 
+export async function apiAIDiagnostic(resumeData, jobDescription = '') {
+  return apiRequest('/ai/analyze', {
+    method: 'POST',
+    auth: true,
+    body: { section: 'ats', data: resumeData, jobDescription },
+  });
+}
+
 export async function apiAISummary(userProfile) {
   return apiRequest('/ai/summary', {
     method: 'POST',
     auth: true,
     body: { userProfile },
+  });
+}
+
+export async function apiAICoverLetter(payload) {
+  return apiRequest('/ai/cover-letter', {
+    method: 'POST',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function apiListCoverLetters() {
+  return apiRequest('/ai/cover-letters', {
+    method: 'GET',
+    auth: true,
+  });
+}
+
+export async function apiSaveCoverLetter(payload) {
+  return apiRequest('/ai/cover-letters', {
+    method: 'POST',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function apiUpdateCoverLetter(id, payload) {
+  return apiRequest(`/ai/cover-letters/${id}`, {
+    method: 'PUT',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function apiDeleteCoverLetter(id) {
+  return apiRequest(`/ai/cover-letters/${id}`, {
+    method: 'DELETE',
+    auth: true,
   });
 }
 

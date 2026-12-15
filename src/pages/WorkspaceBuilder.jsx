@@ -5,15 +5,23 @@ import {
   Palette, Sparkles, Save, Download, Printer, Plus, Trash2, Check,
   Loader2, Eye, Edit3, Cloud, Upload, ShieldCheck, Wand2, ChevronUp, ChevronDown,
   History, Share2, Undo2, Redo2, Copy, ArrowUpDown, FileText, FileUp,
-  RefreshCw, GripVertical, Link2,
+  RefreshCw, GripVertical, Link2, Mail, UserCheck,
 } from 'lucide-react';
 import ResumePrintable from '../components/resume/ResumePrintable.jsx';
 import TemplateSelector from '../components/TemplateSelector.jsx';
 import VersionHistoryModal from '../components/resume/VersionHistoryModal.jsx';
 import ShareResumeModal from '../components/resume/ShareResumeModal.jsx';
 import ImportResumeModal from '../components/resume/ImportResumeModal.jsx';
+import ImportCareerProfileModal from '../components/career/ImportCareerProfileModal.jsx';
+import { applyCareerProfileToResume } from '../lib/career/careerHelpers.js';
 import SectionOrderPanel from '../components/resume/SectionOrderPanel.jsx';
 import TagInput from '../components/resume/TagInput.jsx';
+import AISuggestionModal from '../components/ai/AISuggestionModal.jsx';
+import SkillsSuggestionModal from '../components/ai/SkillsSuggestionModal.jsx';
+import ATSAnalysisPanel from '../components/ai/ATSAnalysisPanel.jsx';
+import JobTailoringPanel from '../components/ai/JobTailoringPanel.jsx';
+import CoverLetterPanel from '../components/ai/CoverLetterPanel.jsx';
+import AIQuotaBadge from '../components/ai/AIQuotaBadge.jsx';
 import {
   DEFAULT_SECTION_ORDER,
   createEmptyResumeV2,
@@ -37,14 +45,15 @@ import {
   apiSaveResume,
   apiUpdateResume,
 } from '../lib/apiResume.js';
-import { apiAIImprove, apiAISummary, apiAIATS, apiUploadAvatar } from '../lib/api.js';
+import { apiAIImprove, apiAISummary, apiAISkills, apiAIUsage, apiUploadAvatar } from '../lib/api.js';
+import { applyApprovedSkillSuggestions, splitBulletLines } from '../lib/ai/tailorHelpers.js';
 import { MM_TO_PX, getPageDimensions } from '../lib/resumeConfig.js';
 import { isPremiumUser } from '../lib/premium.js';
 import { useUndoRedo } from '../lib/hooks/useUndoRedo.js';
 
 const SECTIONS = [
   { id: 'basics', label: 'Basics', icon: User },
-  { id: 'summary', label: 'Summary', icon: Target },
+  { id: 'summary', label: 'Summary', icon: FileText },
   { id: 'experience', label: 'Experience', icon: Briefcase },
   { id: 'education', label: 'Education', icon: GraduationCap },
   { id: 'projects', label: 'Projects', icon: Lightbulb },
@@ -52,7 +61,9 @@ const SECTIONS = [
   { id: 'extras', label: 'Extras', icon: Award },
   { id: 'order', label: 'Order', icon: ArrowUpDown },
   { id: 'design', label: 'Design', icon: Palette },
-  { id: 'ats', label: 'ATS & AI', icon: ShieldCheck },
+  { id: 'ats', label: 'ATS Check', icon: ShieldCheck },
+  { id: 'tailor', label: 'Job Tailor', icon: Target },
+  { id: 'coverLetter', label: 'Cover Letter', icon: Mail },
 ];
 
 const ACCENT_SWATCHES = ['#1e3a8a', '#0f172a', '#c5a059', '#2563eb', '#6d28d9', '#d97706', '#059669', '#be123c'];
@@ -155,12 +166,33 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const [docxBusy, setDocxBusy] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [aiBusyKey, setAiBusyKey] = useState('');
-  const [aiAtsReport, setAiAtsReport] = useState(null);
+  const [aiQuota, setAiQuota] = useState({ usage: null, available: null, loading: false, error: '' });
+  const [suggestionModal, setSuggestionModal] = useState({
+    open: false,
+    title: '',
+    subtitle: '',
+    originalText: '',
+    suggestedText: '',
+    explanation: '',
+    changes: [],
+    busy: false,
+    error: '',
+    onApprove: null,
+    onRegenerate: null,
+  });
+  const [skillsModal, setSkillsModal] = useState({
+    open: false,
+    groups: [],
+    note: '',
+    busy: false,
+    error: '',
+  });
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [careerProfileOpen, setCareerProfileOpen] = useState(false);
   const [shareMeta, setShareMeta] = useState({ isPublic: false, shareSlug: null });
 
   const previewContainerRef = useRef(null);
@@ -485,87 +517,282 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     }
   };
 
+  const refreshAiQuota = useCallback(async () => {
+    if (!token) return;
+    setAiQuota((prev) => ({ ...prev, loading: true, error: '' }));
+    try {
+      const res = await apiAIUsage();
+      setAiQuota({
+        usage: res?.usage || null,
+        available: res?.available ?? true,
+        loading: false,
+        error: '',
+      });
+    } catch (err) {
+      setAiQuota((prev) => ({
+        ...prev,
+        loading: false,
+        error: err?.message || 'Unable to load AI quota',
+      }));
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (token) {
+      refreshAiQuota();
+    }
+  }, [token, refreshAiQuota]);
+
+  const updateQuotaFromResponse = useCallback((aiUsage) => {
+    if (aiUsage) {
+      setAiQuota((prev) => ({ ...prev, usage: aiUsage, available: true, error: '' }));
+    }
+  }, []);
+
+  const requireAiAuth = useCallback(() => {
+    addToast('info', 'Sign in required', 'Please sign in to use AI features.');
+  }, [addToast]);
+
   const handleAiGenerateSummary = async () => {
     if (!token) {
-      addToast('info', 'Sign in required', 'Please sign in to use AI features.');
+      requireAiAuth();
       return;
     }
     setAiBusyKey('summary');
+    setSuggestionModal({
+      open: true,
+      title: 'Review Generated Summary',
+      subtitle: 'Grounded in your existing experience and skills. Edit or approve before applying.',
+      originalText: data.summary.content || '',
+      suggestedText: '',
+      explanation: '',
+      changes: [],
+      busy: true,
+      error: '',
+      onRegenerate: handleAiGenerateSummary,
+      onApprove: (approvedText) => {
+        setData((prev) => ({ ...prev, summary: { content: approvedText } }), true);
+        setSuggestionModal((prev) => ({ ...prev, open: false }));
+        addToast('success', 'Summary Applied', 'AI summary saved to your draft.');
+      },
+    });
     try {
       const res = await apiAISummary({
         name: data.basics.fullName,
         headline: data.basics.headline,
         experience: data.experience.slice(0, 3),
-        skills: data.skills.flatMap((g) => g.items).slice(0, 15),
+        projects: data.projects.slice(0, 2),
+        skills: data.skills.flatMap((g) => g.items).slice(0, 18),
         targetRole: data.meta.targetRole,
       });
-      if (res?.summary) {
-        setData((prev) => ({ ...prev, summary: { content: res.summary } }), true);
-        addToast('success', 'Summary Generated', 'AI summary applied.');
-      }
+      updateQuotaFromResponse(res?.aiUsage);
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        suggestedText: res?.summary || '',
+        explanation: res?.rationale || '',
+      }));
     } catch (err) {
-      addToast('error', 'AI Error', err?.message || 'Could not generate summary.');
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        error: err?.message || 'Could not generate summary.',
+      }));
     } finally {
       setAiBusyKey('');
     }
   };
 
-  const handleAiRewriteSummary = async () => {
-    if (!token || !data.summary.content.trim()) return;
-    setAiBusyKey('improve-summary');
+  const handleAiImproveSummary = async (mode = 'rewrite') => {
+    if (!token) {
+      requireAiAuth();
+      return;
+    }
+    const original = data.summary.content.trim();
+    if (!original) {
+      addToast('info', 'Add a summary first', 'Write a draft summary or use Generate with AI.');
+      return;
+    }
+    setAiBusyKey(`improve-summary-${mode}`);
+    setSuggestionModal({
+      open: true,
+      title: mode === 'grammar' ? 'Review Grammar & Clarity Fixes' : 'Review Summary Rewrite',
+      subtitle: 'Your current summary is preserved until you click Approve & Apply.',
+      originalText: original,
+      suggestedText: '',
+      explanation: '',
+      changes: [],
+      busy: true,
+      error: '',
+      onRegenerate: () => handleAiImproveSummary(mode),
+      onApprove: (approvedText) => {
+        setData((prev) => ({ ...prev, summary: { content: approvedText } }), true);
+        setSuggestionModal((prev) => ({ ...prev, open: false }));
+        addToast('success', 'Summary Updated', 'Approved AI changes applied.');
+      },
+    });
     try {
-      const res = await apiAIImprove(data.summary.content, 'summary', { targetRole: data.meta.targetRole });
-      if (res?.improved) {
-        setData((prev) => ({ ...prev, summary: { content: res.improved } }), true);
-        addToast('success', 'Summary Improved', 'AI rewrite applied.');
-      }
+      const res = await apiAIImprove(original, 'summary', { targetRole: data.meta.targetRole }, mode);
+      updateQuotaFromResponse(res?.aiUsage);
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        suggestedText: res?.improved || '',
+        explanation: res?.explanation || '',
+        changes: res?.changes || [],
+      }));
     } catch (err) {
-      addToast('error', 'AI Error', err?.message || 'Unable to rewrite summary.');
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        error: err?.message || 'Unable to improve summary.',
+      }));
     } finally {
       setAiBusyKey('');
     }
   };
 
-  const handleAiRewriteExperience = async (index) => {
+  const handleAiImproveExperience = async (index, mode = 'rewrite') => {
+    if (!token) {
+      requireAiAuth();
+      return;
+    }
     const item = data.experience[index];
     const text = (item?.bullets || []).filter(Boolean).join('\n') || item?.summary;
-    if (!token || !text) {
-      addToast('info', 'Add bullets first', 'Enter a draft description or bullets to rewrite with AI.');
+    if (!text) {
+      addToast('info', 'Add bullets first', 'Enter a draft description or bullets to improve with AI.');
       return;
     }
-    setAiBusyKey(`exp-${index}`);
-    try {
-      const res = await apiAIImprove(text, 'experience', { role: item.role, company: item.company });
-      if (res?.improved) {
-        const nextBullets = res.improved
-          .split(/\r?\n/)
-          .map((l) => l.replace(/^[•\-*]\s*/, '').trim())
-          .filter(Boolean);
+    setAiBusyKey(`exp-${index}-${mode}`);
+    setSuggestionModal({
+      open: true,
+      title: mode === 'grammar' ? `Grammar Check — ${item.role || `Role #${index + 1}`}` : `Review AI Rewrite — ${item.role || `Role #${index + 1}`}`,
+      subtitle: 'One bullet per line. Original bullets stay untouched until you approve.',
+      originalText: text,
+      suggestedText: '',
+      explanation: '',
+      changes: [],
+      busy: true,
+      error: '',
+      onRegenerate: () => handleAiImproveExperience(index, mode),
+      onApprove: (approvedText) => {
+        const nextBullets = splitBulletLines(approvedText);
         setData((prev) => {
           const copy = [...prev.experience];
-          copy[index] = { ...copy[index], bullets: nextBullets.length ? nextBullets : [res.improved] };
+          copy[index] = { ...copy[index], bullets: nextBullets.length ? nextBullets : [approvedText] };
           return { ...prev, experience: copy };
         }, true);
-        addToast('success', 'Bullets Rewritten', 'AI achievement phrasing applied.');
-      }
+        setSuggestionModal((prev) => ({ ...prev, open: false }));
+        addToast('success', 'Experience Updated', 'Approved bullet improvements applied.');
+      },
+    });
+    try {
+      const res = await apiAIImprove(text, 'experience', { role: item.role, company: item.company }, mode);
+      updateQuotaFromResponse(res?.aiUsage);
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        suggestedText: res?.improved || '',
+        explanation: res?.explanation || '',
+        changes: res?.changes || [],
+      }));
     } catch (err) {
-      addToast('error', 'AI Error', err?.message || 'Unable to improve experience.');
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        error: err?.message || 'Unable to improve experience.',
+      }));
     } finally {
       setAiBusyKey('');
     }
   };
 
-  const handleRunAiAts = async () => {
+  const handleAiImproveProject = async (index, mode = 'rewrite') => {
     if (!token) {
-      addToast('info', 'Sign in required', 'Sign in to run AI job-description ATS matching.');
+      requireAiAuth();
       return;
     }
-    setAiBusyKey('ats');
+    const proj = data.projects[index];
+    const bulletText = (proj?.bullets || []).filter(Boolean).join('\n');
+    const text = bulletText || proj?.description || '';
+    if (!text.trim()) {
+      addToast('info', 'Add project details first', 'Write a brief description or bullets before running AI improve.');
+      return;
+    }
+    setAiBusyKey(`proj-${index}-${mode}`);
+    setSuggestionModal({
+      open: true,
+      title: mode === 'grammar' ? `Grammar Check — ${proj.name || `Project #${index + 1}`}` : `Review Project Rewrite — ${proj.name || `Project #${index + 1}`}`,
+      subtitle: 'Review changes before applying to your project.',
+      originalText: text,
+      suggestedText: '',
+      explanation: '',
+      changes: [],
+      busy: true,
+      error: '',
+      onRegenerate: () => handleAiImproveProject(index, mode),
+      onApprove: (approvedText) => {
+        const lines = splitBulletLines(approvedText);
+        setData((prev) => {
+          const copy = [...prev.projects];
+          if (bulletText || lines.length > 1) {
+            copy[index] = { ...copy[index], bullets: lines.length ? lines : [approvedText] };
+          } else {
+            copy[index] = { ...copy[index], description: approvedText };
+          }
+          return { ...prev, projects: copy };
+        }, true);
+        setSuggestionModal((prev) => ({ ...prev, open: false }));
+        addToast('success', 'Project Updated', 'Approved project improvements applied.');
+      },
+    });
     try {
-      const res = await apiAIATS(data, data.meta.targetJobDescription || '');
-      setAiAtsReport(res);
+      const res = await apiAIImprove(text, 'projects', { projectName: proj.name, techStack: proj.techStack }, mode);
+      updateQuotaFromResponse(res?.aiUsage);
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        suggestedText: res?.improved || '',
+        explanation: res?.explanation || '',
+        changes: res?.changes || [],
+      }));
     } catch (err) {
-      addToast('error', 'ATS Analysis Failed', err?.message || 'Unable to analyze resume.');
+      setSuggestionModal((prev) => ({
+        ...prev,
+        busy: false,
+        error: err?.message || 'Unable to improve project.',
+      }));
+    } finally {
+      setAiBusyKey('');
+    }
+  };
+
+  const handleAiSuggestSkills = async () => {
+    if (!token) {
+      requireAiAuth();
+      return;
+    }
+    setAiBusyKey('skills');
+    setSkillsModal({ open: true, groups: [], note: '', busy: true, error: '' });
+    try {
+      const res = await apiAISkills(data, {
+        targetRole: data.meta?.targetRole || data.basics?.headline || '',
+        jobDescription: data.meta?.targetJobDescription || '',
+      });
+      updateQuotaFromResponse(res?.aiUsage);
+      setSkillsModal({
+        open: true,
+        groups: res?.groups || [],
+        note: res?.note || '',
+        busy: false,
+        error: '',
+      });
+    } catch (err) {
+      setSkillsModal((prev) => ({
+        ...prev,
+        busy: false,
+        error: err?.message || 'Unable to suggest skills.',
+      }));
     } finally {
       setAiBusyKey('');
     }
@@ -702,6 +929,16 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             >
               ATS {ats.total}% ({ats.grade})
             </span>
+            {token && (
+              <AIQuotaBadge
+                usage={aiQuota.usage}
+                available={aiQuota.available}
+                loading={aiQuota.loading}
+                error={aiQuota.error}
+                onRefresh={refreshAiQuota}
+                compact
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -760,6 +997,18 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
               <FileUp className="h-3.5 w-3.5 text-primary" />
               <span className="hidden sm:inline">Import</span>
             </button>
+
+            {token && (
+              <button
+                type="button"
+                onClick={() => setCareerProfileOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+                title="Pull verified details from your Career Profile"
+              >
+                <UserCheck className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden xl:inline">From Profile</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1020,7 +1269,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                     <h2 className="text-lg font-bold text-foreground">Professional Summary</h2>
                     <p className="text-xs text-muted">2–4 crisp sentences highlighting experience and measurable impact.</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={handleAiGenerateSummary}
@@ -1031,15 +1280,26 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                       Generate with AI
                     </button>
                     {data.summary.content.trim() && (
-                      <button
-                        type="button"
-                        onClick={handleAiRewriteSummary}
-                        disabled={Boolean(aiBusyKey)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-50"
-                      >
-                        {aiBusyKey === 'improve-summary' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                        Rewrite
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleAiImproveSummary('rewrite')}
+                          disabled={Boolean(aiBusyKey)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-50"
+                        >
+                          {aiBusyKey === 'improve-summary-rewrite' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                          Rewrite
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAiImproveSummary('grammar')}
+                          disabled={Boolean(aiBusyKey)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-50"
+                        >
+                          {aiBusyKey === 'improve-summary-grammar' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 text-primary" />}
+                          Fix Grammar
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -1104,12 +1364,21 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                             <button type="button" onClick={() => moveItem('experience', idx, 1)} disabled={idx === data.experience.length - 1} className="p-1 text-muted hover:text-foreground disabled:opacity-30" title="Move down" aria-label="Move role down"><ChevronDown className="h-4 w-4" /></button>
                             <button
                               type="button"
-                              onClick={() => handleAiRewriteExperience(idx)}
+                              onClick={() => handleAiImproveExperience(idx, 'rewrite')}
                               disabled={Boolean(aiBusyKey)}
                               className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-surface-hover"
                             >
-                              {aiBusyKey === `exp-${idx}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                              {aiBusyKey === `exp-${idx}-rewrite` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                               AI Rewrite
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAiImproveExperience(idx, 'grammar')}
+                              disabled={Boolean(aiBusyKey)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-surface-hover"
+                            >
+                              {aiBusyKey === `exp-${idx}-grammar` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-primary" />}
+                              Grammar
                             </button>
                             <button
                               type="button"
@@ -1440,6 +1709,24 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                             <button type="button" onClick={() => moveItem('projects', idx, 1)} disabled={idx === data.projects.length - 1} className="p-1 text-muted hover:text-foreground disabled:opacity-30" aria-label="Move project down"><ChevronDown className="h-4 w-4" /></button>
                             <button
                               type="button"
+                              onClick={() => handleAiImproveProject(idx, 'rewrite')}
+                              disabled={Boolean(aiBusyKey)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-surface-hover"
+                            >
+                              {aiBusyKey === `proj-${idx}-rewrite` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                              AI Rewrite
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAiImproveProject(idx, 'grammar')}
+                              disabled={Boolean(aiBusyKey)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-surface-hover"
+                            >
+                              {aiBusyKey === `proj-${idx}-grammar` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-primary" />}
+                              Grammar
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => setData((p) => ({ ...p, projects: p.projects.filter((_, i) => i !== idx) }), true)}
                               className="p-1 text-rose-500 hover:bg-rose-500/10 rounded-lg"
                               aria-label="Remove project"
@@ -1534,26 +1821,37 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
             {activeSection === 'skills' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <h2 className="text-lg font-bold text-foreground">Skills</h2>
                     <p className="text-xs text-muted">Press Enter or comma to add skill chips cleanly in each category.</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setData(
-                        (p) => ({
-                          ...p,
-                          skills: [...p.skills, { id: makeId(), category: 'Other Skills', items: [] }],
-                        }),
-                        true
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Group
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAiSuggestSkills}
+                      disabled={Boolean(aiBusyKey)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-primary hover:bg-surface-hover disabled:opacity-50"
+                    >
+                      {aiBusyKey === 'skills' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                      Suggest Skills
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setData(
+                          (p) => ({
+                            ...p,
+                            skills: [...p.skills, { id: makeId(), category: 'Other Skills', items: [] }],
+                          }),
+                          true
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Group
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -2109,105 +2407,49 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             )}
 
             {activeSection === 'ats' && (
-              <div className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-bold text-foreground">ATS Readiness &amp; Job Tailoring</h2>
-                    <p className="text-xs text-muted">Instant structural score plus AI-powered job description matching.</p>
-                  </div>
-                  <span
-                    className="text-xl font-black px-3 py-1 rounded-xl"
-                    style={{ color: getScoreColor(ats.total), backgroundColor: `${getScoreColor(ats.total)}15` }}
-                  >
-                    {ats.total}% ({ats.grade})
-                  </span>
-                </div>
+              <ATSAnalysisPanel
+                data={data}
+                ats={ats}
+                user={user}
+                token={token}
+                aiQuota={aiQuota}
+                onUpdateTargetMeta={(patch) =>
+                  setData((p) => ({ ...p, meta: { ...p.meta, ...patch } }))
+                }
+                onQuotaUpdate={updateQuotaFromResponse}
+                onRequireAuth={requireAiAuth}
+              />
+            )}
 
-                {/* Breakdown Bars */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {Object.entries(ats.breakdown || {}).map(([key, item]) => (
-                    <div key={key} className="rounded-xl border border-border bg-surface-elevated p-2.5 text-xs">
-                      <div className="font-semibold text-muted capitalize">{key}</div>
-                      <div className="font-black text-foreground mt-0.5">
-                        {item.score}/{item.max}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            {activeSection === 'tailor' && (
+              <JobTailoringPanel
+                data={data}
+                user={user}
+                token={token}
+                aiQuota={aiQuota}
+                onUpdateTargetMeta={(patch) =>
+                  setData((p) => ({ ...p, meta: { ...p.meta, ...patch } }))
+                }
+                onApplyTailoredResume={(updatedResume, count) => {
+                  setData(updatedResume, true);
+                  addToast('success', 'Tailoring Applied', `Applied ${count} approved change(s) to your resume.`);
+                }}
+                onQuotaUpdate={updateQuotaFromResponse}
+                onRequireAuth={requireAiAuth}
+              />
+            )}
 
-                {ats.tips?.length > 0 && (
-                  <div className="rounded-xl border border-border bg-surface-elevated p-4 space-y-2">
-                    <div className="text-xs font-bold text-foreground uppercase tracking-wider">Quick Improvements</div>
-                    <ul className="space-y-1 text-xs text-muted">
-                      {ats.tips.map((tip, i) => (
-                        <li key={i} className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                          <span>{tip}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-1">
-                      Target Role (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={data.meta?.targetRole || ''}
-                      onChange={(e) =>
-                        setData((p) => ({ ...p, meta: { ...p.meta, targetRole: e.target.value } }))
-                      }
-                      placeholder="e.g. Senior Backend Engineer"
-                      className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-                    />
-                  </div>
-                  <label className="block text-xs font-bold text-muted uppercase tracking-wider">
-                    Target Job Description (Optional)
-                  </label>
-                  <textarea
-                    rows={5}
-                    value={data.meta?.targetJobDescription || ''}
-                    onChange={(e) =>
-                      setData((p) => ({ ...p, meta: { ...p.meta, targetJobDescription: e.target.value } }))
-                    }
-                    placeholder="Paste the job description to identify missing keywords and ATS match gaps..."
-                    className="w-full rounded-xl bg-background border border-border p-3 text-sm text-foreground outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleRunAiAts}
-                    disabled={aiBusyKey === 'ats'}
-                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 transition disabled:opacity-50"
-                  >
-                    {aiBusyKey === 'ats' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    {user ? 'Run AI ATS Analysis' : 'Sign In for AI Analysis'}
-                  </button>
-                </div>
-
-                {aiAtsReport && (
-                  <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3 text-xs">
-                    <div className="font-bold text-foreground text-sm">
-                      AI Match Score: {aiAtsReport.atsScore}% • Readability: {aiAtsReport.readabilityScore}%
-                    </div>
-                    {aiAtsReport.missingKeywords?.length > 0 && (
-                      <div>
-                        <span className="font-bold text-foreground">Missing Keywords: </span>
-                        <span className="text-muted">{aiAtsReport.missingKeywords.join(', ')}</span>
-                      </div>
-                    )}
-                    {aiAtsReport.suggestions?.length > 0 && (
-                      <ul className="list-disc pl-4 space-y-1 text-muted">
-                        {aiAtsReport.suggestions.map((s, i) => (
-                          <li key={i}>{s}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
+            {activeSection === 'coverLetter' && (
+              <CoverLetterPanel
+                data={data}
+                resumeId={resumeId}
+                user={user}
+                token={token}
+                aiQuota={aiQuota}
+                onQuotaUpdate={updateQuotaFromResponse}
+                onRequireAuth={requireAiAuth}
+                addToast={addToast}
+              />
             )}
           </div>
         </div>
@@ -2301,6 +2543,46 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
         onClose={() => setImportOpen(false)}
         onImported={handleImportedPayload}
         token={token}
+      />
+
+      <ImportCareerProfileModal
+        open={careerProfileOpen}
+        onClose={() => setCareerProfileOpen(false)}
+        token={token}
+        onApply={(profile, opts) => {
+          setData((prev) => applyCareerProfileToResume(prev, profile, { ...opts, user }), true);
+          addToast('success', 'Applied Career Profile', 'Verified profile entries added to your resume.');
+        }}
+      />
+
+      <AISuggestionModal
+        open={suggestionModal.open}
+        title={suggestionModal.title}
+        subtitle={suggestionModal.subtitle}
+        originalText={suggestionModal.originalText}
+        suggestedText={suggestionModal.suggestedText}
+        explanation={suggestionModal.explanation}
+        changes={suggestionModal.changes}
+        busy={suggestionModal.busy}
+        error={suggestionModal.error}
+        onRegenerate={suggestionModal.onRegenerate}
+        onApprove={suggestionModal.onApprove}
+        onClose={() => setSuggestionModal((prev) => ({ ...prev, open: false }))}
+      />
+
+      <SkillsSuggestionModal
+        open={skillsModal.open}
+        groups={skillsModal.groups}
+        note={skillsModal.note}
+        busy={skillsModal.busy}
+        error={skillsModal.error}
+        onRetry={handleAiSuggestSkills}
+        onApply={(approvedByCategory) => {
+          setData((prev) => applyApprovedSkillSuggestions(prev, approvedByCategory), true);
+          setSkillsModal((prev) => ({ ...prev, open: false }));
+          addToast('success', 'Skills Added', 'Approved skills added to your resume.');
+        }}
+        onClose={() => setSkillsModal((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

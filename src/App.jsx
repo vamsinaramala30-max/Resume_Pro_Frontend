@@ -49,6 +49,12 @@ const MyResumes = lazy(() => import('./pages/MyResumes.jsx'))
 const WorkspaceBuilder = lazy(() => import('./pages/WorkspaceBuilder.jsx'))
 const PublicResume = lazy(() => import('./pages/PublicResume.jsx'))
 const ChatBotAIAssistant = lazy(() => import('./components/ai/ChatBotAIAssistant.jsx'))
+const CareerDashboard = lazy(() => import('./pages/career/CareerDashboard.jsx'))
+const CareerDocuments = lazy(() => import('./pages/career/CareerDocuments.jsx'))
+const JobTracker = lazy(() => import('./pages/career/JobTracker.jsx'))
+const InterviewManager = lazy(() => import('./pages/career/InterviewManager.jsx'))
+const JobAssistance = lazy(() => import('./pages/career/JobAssistance.jsx'))
+const CareerProfile = lazy(() => import('./pages/career/CareerProfile.jsx'))
 
 function AppShell() {
   const location = useLocation()
@@ -226,6 +232,14 @@ function AppShell() {
                         </AuthGuard>
                       }
                     />
+
+                    {/* Phase 5 Career Workspace */}
+                    <Route path="/career" element={<AuthGuard><CareerDashboard /></AuthGuard>} />
+                    <Route path="/career/documents" element={<AuthGuard><CareerDocuments /></AuthGuard>} />
+                    <Route path="/career/jobs" element={<AuthGuard><JobTracker /></AuthGuard>} />
+                    <Route path="/career/interviews" element={<AuthGuard><InterviewManager /></AuthGuard>} />
+                    <Route path="/career/assistant" element={<AuthGuard><JobAssistance /></AuthGuard>} />
+                    <Route path="/career/profile" element={<AuthGuard><CareerProfile /></AuthGuard>} />
 
                     {/* Public routes */}
                     <Route path="/r/:slug" element={<PublicResume />} />

@@ -582,6 +582,22 @@ export default function Profile() {
 
           <div className="grid gap-2 sm:grid-cols-2">
             <Link
+              to="/career"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+            >
+              <TrendingUp className="h-5 w-5 text-primary" />
+              <span className="font-semibold text-foreground">Career Dashboard</span>
+            </Link>
+
+            <Link
+              to="/career/profile"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+            >
+              <Briefcase className="h-5 w-5 text-primary" />
+              <span className="font-semibold text-foreground">Career Profile</span>
+            </Link>
+
+            <Link
               to="/resumes"
               className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >

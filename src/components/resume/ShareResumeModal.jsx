@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share2, Copy, RefreshCw, ExternalLink, Loader2, X, Globe, Lock } from 'lucide-react';
 import { apiUpdateResumeShare } from '../../lib/apiResume.js';
 import { useToasts } from '../../lib/toastStore.js';
@@ -14,6 +14,15 @@ export default function ShareResumeModal({
 }) {
   const { addToast } = useToasts();
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 

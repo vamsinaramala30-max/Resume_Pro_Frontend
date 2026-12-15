@@ -220,6 +220,13 @@ export default function MyResumes() {
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              onClick={() => navigate('/career/documents')}
+              className="flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-4 py-3 font-bold text-sm transition-all"
+            >
+              Folders &amp; Docs
+            </button>
+            <button
+              type="button"
               onClick={() => setImportOpen(true)}
               className="flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-4 py-3 font-bold text-sm transition-all"
             >

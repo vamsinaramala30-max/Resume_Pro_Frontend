@@ -3,7 +3,7 @@ import { useSeo, injectJsonLd } from '../lib/seo.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { TEMPLATE_LIST, TEMPLATE_SAMPLES, SAMPLE_RESUME_DATA } from '../lib/templateSamples.js';
-import { readJSON, STORAGE_KEYS } from '../lib/storage.js';
+import { useAuth } from '../lib/authStore.js';
 import { isPremiumUser as hasPremiumAccess } from '../lib/premium.js';
 import ResumePrintable from '../components/resume/ResumePrintable.jsx';
 import { Layout, Zap, Lock, Eye, X, Crown, Check } from 'lucide-react';
@@ -25,8 +25,8 @@ export default function Templates() {
     name: 'Resume PRO templates',
   });
 
-  const auth = readJSON(STORAGE_KEYS.auth, null);
-  const isPremium = hasPremiumAccess(auth?.user);
+  const { user } = useAuth();
+  const isPremium = hasPremiumAccess(user);
 
   const templatesToShow = useMemo(
     () =>

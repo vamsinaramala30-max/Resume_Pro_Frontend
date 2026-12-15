@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, memo } from 'react'
+import { useEffect, useRef, useState, memo, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Sparkles,
@@ -12,27 +12,19 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
-import { apiAIChat } from '../../lib/api.js'
+import { apiAIChat, apiAIUsage } from '../../lib/api.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
+import { useAuth } from '../../lib/authStore.js'
+import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
+import AIQuotaBadge from './AIQuotaBadge.jsx'
 
 const STORAGE_KEY = 'resumepro_ai_chat_v1'
 
-async function sendToAI(messages) {
-  const auth = readJSON(STORAGE_KEYS.auth, null)
-  if (!auth?.token) {
-    throw new Error('Please sign in to chat with ResumeCopilot.')
-  }
-  const storedDraft = readJSON(STORAGE_KEYS.resumeDraftWorkspace, null)
-  const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
-  const data = await apiAIChat(messages, resumeDraft || {})
-  return data.message || 'No response received'
-}
-
 const QUICK_ACTIONS = [
-  { text: 'Write a professional career objective for a software developer', label: 'Objective' },
-  { text: 'How can I improve my ATS score? Give specific keywords.', label: 'ATS Score' },
-  { text: 'Write a professional summary for my resume', label: 'Summary' },
-  { text: 'What skills should I include for a developer position?', label: 'Skills' },
+  { text: 'Review my current resume profile and tell me the top 3 improvements and why each matters.', label: 'Review Profile' },
+  { text: 'What ATS keywords should I add based on my current skills and target role?', label: 'ATS Keywords' },
+  { text: 'Help me strengthen my experience bullets without inventing metrics.', label: 'Strengthen Bullets' },
+  { text: 'Suggest next career steps or projects based on my background.', label: 'Career Advice' },
 ]
 
 const buttonVariants = {
@@ -58,11 +50,12 @@ const pulseVariants = {
 const DEFAULT_WELCOME = {
   id: 'welcome',
   role: 'assistant',
-  text: "Hi! I'm ResumeCopilot, your AI resume assistant.\n\nI can help you with:\n• Resume writing & optimization\n• ATS score improvements\n• Career objectives & summaries\n• Skills & project descriptions\n• Cover letters & interview prep\n\n**Try a quick action below or ask your question!**",
+  text: "Hi! I'm ResumeCopilot, your AI career and resume assistant.\n\nI read your active resume draft and profile to give tailored guidance on:\n• Resume impact & clarity\n• ATS optimization & keyword strategy\n• Career positioning & interview prep\n• Explaining why each improvement helps\n\nAsk a question or pick a quick action below!",
   timestamp: Date.now(),
 }
 
 const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
+  const { user, token } = useAuth()
   const abortControllerRef = useRef(null)
   const listRef = useRef(null)
   const inputRef = useRef(null)
@@ -94,11 +87,39 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const [input, setInput] = useState('')
   const [isThinking, setIsThinking] = useState(false)
   const [error, setError] = useState(null)
+  const [lastFailedText, setLastFailedText] = useState('')
+  const [quotaInfo, setQuotaInfo] = useState({ usage: null, available: null, loading: false, error: '' })
+
+  const fetchQuota = useCallback(async () => {
+    if (!token) return
+    setQuotaInfo((prev) => ({ ...prev, loading: true, error: '' }))
+    try {
+      const res = await apiAIUsage()
+      setQuotaInfo({
+        usage: res?.usage || null,
+        available: res?.available ?? true,
+        loading: false,
+        error: '',
+      })
+    } catch (err) {
+      setQuotaInfo((prev) => ({
+        ...prev,
+        loading: false,
+        error: err?.message || 'Unable to fetch quota',
+      }))
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (open && token) {
+      fetchQuota()
+    }
+  }, [open, token, fetchQuota])
 
   // Persist conversation
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, messages }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, messages: messages.slice(-40) }))
     } catch {
       // ignore
     }
@@ -129,45 +150,47 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     return () => abortControllerRef.current?.abort()
   }, [])
 
-  const send = async (text) => {
+  const send = async (text, { isRetry = false } = {}) => {
     const trimmed = String(text || '').trim()
     if (!trimmed || isThinking) return
+
+    if (!token) {
+      setError('Please sign in to chat with ResumeCopilot.')
+      return
+    }
 
     if (abortControllerRef.current) abortControllerRef.current.abort()
     abortControllerRef.current = new AbortController()
 
-    const userMsg = { id: 'u_' + Date.now(), role: 'user', text: trimmed, timestamp: Date.now() }
-    setMessages((m) => [...m, userMsg])
-    setInput('')
+    const chatMessages = buildChatPayloadMessages(messages, isRetry ? '' : trimmed, 20)
+    if (!isRetry) {
+      const userMsg = { id: 'u_' + Date.now(), role: 'user', text: trimmed, timestamp: Date.now() }
+      setMessages((m) => [...m, userMsg])
+      setInput('')
+    }
+
     setIsThinking(true)
     setError(null)
+    setLastFailedText('')
 
     try {
-      const chatMessages = messages
-        .filter((m) => m.id !== 'welcome')
-        .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text }))
-      chatMessages.push({ role: 'user', content: trimmed })
+      const storedDraft = readJSON(STORAGE_KEYS.resumeDraftWorkspace, null)
+      const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
+      const resumeContext = buildAiProfileContext(resumeDraft, user)
 
-      const reply = await sendToAI(chatMessages)
+      const data = await apiAIChat(chatMessages, resumeContext, {
+        signal: abortControllerRef.current.signal,
+      })
+      if (data?.aiUsage) {
+        setQuotaInfo((prev) => ({ ...prev, usage: data.aiUsage, available: true, error: '' }))
+      }
+      const reply = data?.message || 'No response received.'
       setMessages((m) => [...m, { id: 'a_' + Date.now(), role: 'assistant', text: reply, timestamp: Date.now() }])
     } catch (err) {
       if (err?.name === 'AbortError') return
-
-      console.error('AI Error:', err)
-      const userMessage = err?.message?.includes('unavailable')
-        ? 'AI service is temporarily unavailable. Please try again later.'
-        : err?.message || 'Failed to connect to AI service'
-
+      const userMessage = err?.message || 'Failed to connect to AI service. No usage was deducted.'
       setError(userMessage)
-      setMessages((m) => [
-        ...m,
-        {
-          id: 'a_' + Date.now() + '_error',
-          role: 'assistant',
-          text: 'Sorry, I encountered an error. Please try again.',
-          timestamp: Date.now(),
-        },
-      ])
+      setLastFailedText(trimmed)
     } finally {
       setIsThinking(false)
       abortControllerRef.current = null
@@ -179,24 +202,37 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     send(input)
   }
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      send(input)
+    }
+  }
+
   const copyMessage = (text) => {
     navigator.clipboard.writeText(text)
   }
 
   const clearConversation = () => {
+    setError(null)
+    setLastFailedText('')
     setMessages([
       {
         id: 'welcome',
         role: 'assistant',
-        text: 'Conversation cleared. How can I help you with your resume?',
+        text: 'Conversation cleared. How can I help you with your resume or career goals?',
         timestamp: Date.now(),
       },
     ])
   }
 
   const retryLastMessage = () => {
+    if (lastFailedText) {
+      send(lastFailedText, { isRetry: true })
+      return
+    }
     const lastUserMessage = messages.filter((m) => m.role === 'user').pop()
-    if (lastUserMessage) send(lastUserMessage.text)
+    if (lastUserMessage) send(lastUserMessage.text, { isRetry: true })
   }
 
   return (
@@ -208,8 +244,8 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-16 right-0 w-[380px] max-w-[92vw] rounded-3xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
-            style={{ height: '550px' }}
+            className="absolute bottom-16 right-0 w-[390px] max-w-[92vw] max-h-[calc(100vh-7rem)] rounded-3xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
+            style={{ height: '570px' }}
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border flex-shrink-0">
               <div className="flex items-center gap-3">
@@ -218,7 +254,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                 </div>
                 <div>
                   <div className="text-sm font-bold text-foreground">ResumeCopilot</div>
-                  <div className="text-xs text-muted-foreground">AI Resume Assistant</div>
+                  <div className="text-xs text-muted-foreground">AI Career &amp; Resume Coach</div>
                 </div>
               </div>
               <div className="flex gap-1">
@@ -239,13 +275,26 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
               </div>
             </div>
 
+            {token && (
+              <div className="px-4 py-2 border-b border-border bg-surface-elevated/40 flex items-center justify-between gap-2">
+                <AIQuotaBadge
+                  usage={quotaInfo.usage}
+                  available={quotaInfo.available}
+                  loading={quotaInfo.loading}
+                  error={quotaInfo.error}
+                  onRefresh={fetchQuota}
+                  compact
+                />
+              </div>
+            )}
+
             <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3 custom-scrollbar">
               {messages.map((m) => (
                 <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
-                  {!m.role.startsWith('a_') && m.role !== 'user' && (
+                  {m.role === 'assistant' && m.id !== 'welcome' && (
                     <button
                       onClick={() => copyMessage(m.text)}
-                      className="self-end mb-1 mr-2 p-1 text-slate-400 hover:text-white"
+                      className="self-end mb-1 mr-1.5 p-1 text-muted hover:text-foreground"
                       title="Copy"
                     >
                       <Copy className="h-3 w-3" />
@@ -268,31 +317,36 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                 <div className="flex justify-start">
                   <div className="max-w-[85%] rounded-2xl px-4 py-2 bg-surface-elevated border border-border text-sm text-muted-foreground flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Thinking...</span>
+                    <span>Analyzing your profile...</span>
                   </div>
                 </div>
               )}
 
               {error && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-                  <AlertCircle className="h-4 w-4" />
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="flex-1">{error}</span>
-                  <button onClick={retryLastMessage} className="p-1 hover:bg-red-500/20 rounded transition">
-                    <RefreshCw className="h-3 w-3" />
-                  </button>
+                  {token && (
+                    <button
+                      onClick={retryLastMessage}
+                      className="inline-flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 rounded font-bold shrink-0"
+                    >
+                      <RefreshCw className="h-3 w-3" /> Retry
+                    </button>
+                  )}
                 </div>
               )}
             </div>
 
             {messages.length <= 1 && !isThinking && (
               <div className="px-4 pb-2 flex-shrink-0">
-                <div className="flex flex-wrap gap-2">
-                  {QUICK_ACTIONS.slice(0, 2).map((p, i) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_ACTIONS.map((p, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => send(p.text)}
-                      className="rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary/30 hover:bg-surface-hover"
+                      className="rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-[11px] font-medium text-foreground transition hover:border-primary/30 hover:bg-surface-hover"
                     >
                       {p.label}
                     </button>
@@ -307,8 +361,9 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                   ref={inputRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
                   rows={1}
-                  placeholder="Ask me anything about your resume..."
+                  placeholder="Ask about your resume, ATS, or career..."
                   disabled={isThinking}
                   className="flex-1 resize-none rounded-2xl border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
                 />
@@ -341,4 +396,3 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
 })
 
 export default ChatBotAIAssistant
-

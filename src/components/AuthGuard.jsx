@@ -33,6 +33,22 @@ export default function AuthGuard({ children }) {
         return;
       }
 
+      // Reuse recently verified session (within 60s) to avoid redundant /auth/me calls on every route change
+      const recentlyVerified =
+        Boolean(auth?.user) &&
+        auth?.token === activeToken &&
+        typeof auth?.updatedAt === 'number' &&
+        Date.now() - auth.updatedAt < 60_000;
+
+      if (recentlyVerified) {
+        if (mounted) {
+          setVerified(true);
+          setError(null);
+          setChecking(false);
+        }
+        return;
+      }
+
       try {
         const response = await apiMe(activeToken);
         if (!mounted) return;

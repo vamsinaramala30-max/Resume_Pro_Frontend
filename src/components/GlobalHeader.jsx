@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { isPremiumUser } from '../lib/premium.js'
+import { apiListApplications, apiListInterviews } from '../lib/apiCareer.js'
+import { getDueReminders } from '../lib/career/careerHelpers.js'
 import {
   Home,
   User,
@@ -19,6 +21,9 @@ import {
   Zap,
   Sun,
   Moon,
+  Briefcase,
+  LayoutDashboard,
+  UserCheck,
 } from 'lucide-react'
 
 const dropdownVariants = {
@@ -42,7 +47,7 @@ const mobileMenuVariants = {
   exit: { height: 0, opacity: 0, transition: { height: { duration: 0.2 }, opacity: { duration: 0.15 } } }
 }
 
-function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead }) {
+function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSelectNotification }) {
   const unreadCount = notifications.filter(n => !n.read).length
 
   return (
@@ -72,10 +77,14 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead }) {
           </div>
         ) : (
           notifications.map((notif) => (
-            <div
+            <button
+              type="button"
               key={notif.id}
-              onClick={() => onMarkRead?.(notif.id)}
-              className={`p-4 hover:bg-surface-hover cursor-pointer transition-colors relative ${!notif.read ? 'bg-primary/5' : ''}`}
+              onClick={() => {
+                onMarkRead?.(notif.id)
+                if (notif.link) onSelectNotification?.(notif.link)
+              }}
+              className={`w-full text-left p-4 hover:bg-surface-hover cursor-pointer transition-colors relative ${!notif.read ? 'bg-primary/5' : ''}`}
             >
               <div className="flex items-start gap-3">
                 {!notif.read && (
@@ -89,7 +98,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead }) {
                   <p className="text-[10px] text-muted/80 mt-1.5 font-medium">{notif.time}</p>
                 </div>
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>
@@ -99,8 +108,12 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead }) {
 
 function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
   const menuItems = [
-    { to: '/profile', label: 'Profile', icon: User },
+    { to: '/career', label: 'Career Hub', icon: LayoutDashboard },
+    { to: '/career/profile', label: 'Career Profile', icon: UserCheck },
+    { to: '/career/jobs', label: 'Job Tracker', icon: Briefcase },
     { to: '/resumes', label: 'My Resumes', icon: FileSignature },
+    { to: '/profile', label: 'Account Profile', icon: User },
+    { to: '/settings', label: 'Settings', icon: Settings },
   ]
 
   if (isPremium) {
@@ -184,6 +197,8 @@ function UserAvatar({ user, onClick, active }) {
 
 export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const userId = user?.id || null
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -196,24 +211,56 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const isPremium = isPremiumUser(user)
 
   useEffect(() => {
+    let active = true
     const NOTIF_KEY = 'royalNotifications'
     try {
       const stored = localStorage.getItem(NOTIF_KEY)
       if (stored) {
         setNotifications(JSON.parse(stored))
       } else {
-        const defaults = [
-          { id: 1, title: 'Welcome to Resume PRO', message: 'Start building your professional resume today!', time: 'Just now', read: false },
-          { id: 2, title: 'Template Update', message: 'New premium templates available', time: '2 hours ago', read: false },
-          { id: 3, title: 'Premium Feature', message: 'Unlock AI-powered suggestions', time: '1 day ago', read: true },
-        ]
-        localStorage.setItem(NOTIF_KEY, JSON.stringify(defaults))
-        setNotifications(defaults)
+        setNotifications([])
       }
-    } catch (e) {
-      console.error('Failed to load notifications:', e)
+    } catch {
+      setNotifications([])
     }
-  }, [])
+
+    if (!userId) return () => { active = false }
+
+    const loadReminders = () => {
+      Promise.all([
+        apiListInterviews().catch(() => ({ interviews: [] })),
+        apiListApplications().catch(() => ({ applications: [] })),
+      ]).then(([ivRes, appRes]) => {
+        if (!active) return
+        const reminders = getDueReminders(ivRes?.interviews || [], appRes?.applications || [])
+        setNotifications((prev) => {
+          const readIds = new Set(prev.filter((n) => n.read).map((n) => n.id))
+          const next = reminders.map((r) => ({
+            id: r.id,
+            title: r.title,
+            message: r.subtitle,
+            time: new Date(r.at).toLocaleString(),
+            read: readIds.has(r.id),
+            link: r.link,
+          }))
+          try {
+            localStorage.setItem(NOTIF_KEY, JSON.stringify(next))
+          } catch {
+            // ignore storage quota errors
+          }
+          return next
+        })
+      })
+    }
+
+    loadReminders()
+    const intervalId = window.setInterval(loadReminders, 5 * 60 * 1000)
+
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [userId])
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -258,6 +305,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
   const navLinks = user
     ? [
+      { to: '/career', label: 'Career Hub', icon: LayoutDashboard, matchPrefix: '/career' },
       { to: '/resumes', label: 'My Resumes', icon: FileSignature },
       { to: '/builder', label: 'Workspace', icon: Sparkles },
       { to: '/templates', label: 'Templates', icon: Layout },
@@ -285,7 +333,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
         <nav className="hidden items-center gap-1 md:flex">
           {navLinks.map((link) => {
-            const isActive = location.pathname === link.to
+            const isActive = link.matchPrefix
+              ? location.pathname.startsWith(link.matchPrefix)
+              : location.pathname === link.to
             return (
               <Link
                 key={link.to}
@@ -364,6 +414,10 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                   notifications={notifications}
                   onMarkRead={handleMarkRead}
                   onMarkAllRead={handleMarkAllRead}
+                  onSelectNotification={(link) => {
+                    setNotifPanelOpen(false)
+                    navigate(link)
+                  }}
                 />
               )}
             </AnimatePresence>
@@ -424,7 +478,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           >
             <nav className="flex flex-col p-4 gap-1">
               {navLinks.map((link) => {
-                const isActive = location.pathname === link.to
+                const isActive = link.matchPrefix
+                  ? location.pathname.startsWith(link.matchPrefix)
+                  : location.pathname === link.to
                 return (
                   <Link
                     key={link.to}
