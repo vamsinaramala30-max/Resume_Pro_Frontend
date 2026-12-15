@@ -6,6 +6,15 @@ import {
   buildProfileCompletionSummary,
   mergeLegacyDefaultsIntoProfile,
 } from '../src/lib/career/careerHelpers.js'
+import {
+  newExperienceItem,
+  newCertificationItem,
+  newSkillGroup,
+  createEmptyResumeV2,
+  normalizeResumePayload,
+  syncSkillGroupEntries,
+} from '../src/lib/resume/schemaV2.js'
+import { applyApprovedSkillSuggestions } from '../src/lib/ai/tailorHelpers.js'
 import { collectSavedSkills } from '../src/lib/skills/skillsHelpers.js'
 
 test('buildProfileCompletionSummary reports accurate section completion without fake scores', () => {
@@ -154,4 +163,91 @@ test('applyCareerProfileToResume preserves skill entries in merge mode and isola
   resumeA.skills[0].items.push('Terraform')
   assert.equal(careerProfile.skills[0].items.includes('Terraform'), false)
   assert.equal(resumeB.skills[0].items.includes('Terraform'), false)
+})
+
+test('frontend resume factories and normalizeResumePayload preserve achievements, skill entries, and credentialId with legacy compatibility', () => {
+  const emptyExp = newExperienceItem()
+  assert.deepEqual(emptyExp.achievements, [])
+
+  const emptyCert = newCertificationItem()
+  assert.equal(emptyCert.credentialId, '')
+
+  const emptyGroup = newSkillGroup('Cloud')
+  assert.deepEqual(emptyGroup.entries, [])
+
+  const emptyResume = createEmptyResumeV2()
+  assert.ok(emptyResume.skills.every((g) => Array.isArray(g.entries) && g.entries.length === 0))
+
+  const careerProfile = {
+    experience: [
+      {
+        id: 'exp-1',
+        role: 'Lead Engineer',
+        company: 'FinCloud',
+        bullets: ['Built ledger API'],
+        achievements: ['Reduced AWS spend by 30%'],
+      },
+    ],
+    skills: [
+      {
+        id: 'sk-1',
+        category: 'Technical Skills',
+        items: ['Node.js', 'Go'],
+        entries: [
+          { name: 'Node.js', level: 'expert', yearsOfExperience: 6 },
+          { name: 'Go', level: 'advanced', yearsOfExperience: 3 },
+        ],
+      },
+    ],
+    certifications: [
+      {
+        id: 'cert-1',
+        name: 'AWS SA Pro',
+        issuer: 'AWS',
+        issueDate: '2025-02',
+        credentialId: 'AWS-PRO-7788',
+        credentialUrl: 'https://aws.amazon.com/verify/7788',
+      },
+    ],
+  }
+
+  const fromProfile = createResumeFromCareerProfile(careerProfile, { name: 'Riya', email: 'riya@example.com' })
+  assert.deepEqual(fromProfile.experience[0].achievements, ['Reduced AWS spend by 30%'])
+  assert.equal(fromProfile.certifications[0].credentialId, 'AWS-PRO-7788')
+  assert.equal(fromProfile.skills[0].entries[0].level, 'expert')
+
+  // Editing skill chips removes stale deleted entries and keeps untouched metadata
+  const removedGo = syncSkillGroupEntries(fromProfile.skills[0], ['Node.js', 'Rust'])
+  assert.deepEqual(removedGo.items, ['Node.js', 'Rust'])
+  assert.deepEqual(removedGo.entries, [
+    { name: 'Node.js', level: 'expert', yearsOfExperience: 6 },
+    { name: 'Rust', level: '', yearsOfExperience: null },
+  ])
+
+  const withAiSkills = applyApprovedSkillSuggestions(
+    { ...fromProfile, skills: [removedGo] },
+    { 'Technical Skills': ['PostgreSQL'] },
+  )
+  assert.equal(withAiSkills.skills[0].entries.find((e) => e.name === 'Node.js')?.level, 'expert')
+  assert.equal(withAiSkills.skills[0].entries.find((e) => e.name === 'PostgreSQL')?.name, 'PostgreSQL')
+
+  // Entries-only v2 skill group gets items populated cleanly
+  const normalizedEntriesOnly = normalizeResumePayload({
+    schemaVersion: 2,
+    basics: { fullName: 'Riya' },
+    skills: [{ id: 's1', category: 'Core', entries: [{ name: 'TypeScript', level: 'expert', yearsOfExperience: 5 }] }],
+  })
+  assert.deepEqual(normalizedEntriesOnly.skills[0].items, ['TypeScript'])
+  assert.equal(normalizedEntriesOnly.skills[0].entries[0].level, 'expert')
+
+  // Legacy v1 payload migrates with default achievements, entries, and credentialId
+  const legacyV1 = normalizeResumePayload({
+    fullName: 'Legacy User',
+    experienceRole: 'Developer',
+    skillsTechnical: 'Java, SQL',
+    personalCertifications: 'OCP Java',
+  })
+  assert.deepEqual(legacyV1.experience[0].achievements, [])
+  assert.deepEqual(legacyV1.skills[0].entries, [])
+  assert.equal(legacyV1.certifications[0].credentialId, '')
 })

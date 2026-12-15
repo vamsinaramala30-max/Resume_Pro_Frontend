@@ -57,6 +57,7 @@ export function newExperienceItem() {
     current: false,
     summary: '',
     bullets: [''],
+    achievements: [],
   };
 }
 
@@ -98,7 +99,54 @@ export function newCertificationItem() {
     issuer: '',
     issueDate: '',
     expiryDate: '',
+    credentialId: '',
     credentialUrl: '',
+  };
+}
+
+export function newSkillGroup(category = 'Skills', id = makeId()) {
+  return {
+    id,
+    category,
+    items: [],
+    entries: [],
+  };
+}
+
+export function syncSkillGroupEntries(group = {}, nextItems = []) {
+  const cleanItems = Array.isArray(nextItems) ? nextItems : [];
+  const existingEntries = Array.isArray(group?.entries) ? group.entries : [];
+  if (existingEntries.length === 0) {
+    return {
+      ...group,
+      items: cleanItems,
+      ...(Array.isArray(group?.entries) ? { entries: [] } : {}),
+    };
+  }
+  const byKey = new Map(
+    existingEntries
+      .filter((e) => e?.name)
+      .map((e) => [String(e.name).trim().toLowerCase(), e])
+  );
+  const syncedEntries = [];
+  const seen = new Set();
+  for (const rawName of cleanItems) {
+    const name = String(rawName || '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const prev = byKey.get(key);
+    syncedEntries.push(
+      prev
+        ? { ...prev, name }
+        : { name, level: '', yearsOfExperience: null }
+    );
+  }
+  return {
+    ...group,
+    items: cleanItems,
+    entries: syncedEntries,
   };
 }
 
@@ -161,9 +209,9 @@ export function createEmptyResumeV2(templateId = 'ats') {
     education: [],
     projects: [],
     skills: [
-      { id: 'technical', category: 'Technical Skills', items: [] },
-      { id: 'tools', category: 'Tools & Platforms', items: [] },
-      { id: 'soft', category: 'Soft Skills', items: [] },
+      newSkillGroup('Technical Skills', 'technical'),
+      newSkillGroup('Tools & Platforms', 'tools'),
+      newSkillGroup('Soft Skills', 'soft'),
     ],
     certifications: [],
     achievements: [],
@@ -222,7 +270,18 @@ export function normalizeResumePayload(raw, fallbackTemplateId = 'ats') {
       experience: Array.isArray(raw.experience) ? raw.experience : [],
       education: Array.isArray(raw.education) ? raw.education : [],
       projects: Array.isArray(raw.projects) ? raw.projects : [],
-      skills: Array.isArray(raw.skills) && raw.skills.length > 0 ? raw.skills : base.skills,
+      skills:
+        Array.isArray(raw.skills) && raw.skills.length > 0
+          ? raw.skills.map((g) => {
+              if (g && !Array.isArray(g.items) && Array.isArray(g.entries)) {
+                return {
+                  ...g,
+                  items: g.entries.map((e) => cleanText(e?.name, 100)).filter(Boolean),
+                };
+              }
+              return g;
+            })
+          : base.skills,
       certifications: Array.isArray(raw.certifications) ? raw.certifications : [],
       achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
       languages: Array.isArray(raw.languages) ? raw.languages : [],
@@ -262,6 +321,7 @@ export function normalizeResumePayload(raw, fallbackTemplateId = 'ats') {
       current: false,
       summary: '',
       bullets: splitBullets(expDetails),
+      achievements: [],
     });
   }
 
@@ -347,9 +407,9 @@ export function normalizeResumePayload(raw, fallbackTemplateId = 'ats') {
     .filter(Boolean);
 
   const skills = [
-    { id: 'technical', category: 'Technical Skills', items: splitSkillString(cleanText(raw.skillsTechnical)) },
-    { id: 'tools', category: 'Tools & Platforms', items: splitSkillString(cleanText(raw.skillsTools)) },
-    { id: 'soft', category: 'Soft Skills', items: splitSkillString(cleanText(raw.skillsSoft)) },
+    { id: 'technical', category: 'Technical Skills', items: splitSkillString(cleanText(raw.skillsTechnical)), entries: [] },
+    { id: 'tools', category: 'Tools & Platforms', items: splitSkillString(cleanText(raw.skillsTools)), entries: [] },
+    { id: 'soft', category: 'Soft Skills', items: splitSkillString(cleanText(raw.skillsSoft)), entries: [] },
   ];
 
   const certifications = splitLinesToBullets(cleanText(raw.personalCertifications)).map((name) => ({

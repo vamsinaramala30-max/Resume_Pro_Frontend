@@ -370,7 +370,7 @@ export default function Home({ user }) {
         {/* ==========================================
             HERO MAIN HERO SECTION 
            ========================================== */}
-        <section id="hero" aria-labelledby="hero-heading" className="pt-6 pb-20 px-4 sm:px-6 lg:px-8">
+        <section id="hero" style={{ scrollMarginTop: "6rem" }} aria-labelledby="hero-heading" className="pt-6 pb-20 px-4 sm:px-6 lg:px-8">
           <div className="w-[90%] max-w-none mx-auto grid gap-16 lg:grid-cols-[1.1fr_0.9fr] items-center relative z-10">
 
             {/* Left Column Text Block Elements Wrapper */}
@@ -387,14 +387,14 @@ export default function Home({ user }) {
                   id="hero-heading"
                   className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[1.05] text-foreground"
                 >
-                  Create premium resumes with a <br className="hidden sm:inline" />
-                  <AnimatedGoldText>future–forward</AnimatedGoldText> workflow.
+                  Build a professional resume <br className="hidden sm:inline" />
+                  <AnimatedGoldText>step by step</AnimatedGoldText>, in minutes.
                 </h1>
               </Reveal>
 
               <Reveal delay={0.25}>
                 <p className="max-w-xl text-sm sm:text-base md:text-lg leading-relaxed text-muted">
-                  Launch your career with polished resume templates, smart content suggestions, and instant preview — all in a modern app experience built for ambitious professionals.
+                  Choose a template, fill in your details and see your resume update as you type. Download it as a PDF when you are ready.
                 </p>
               </Reveal>
 
@@ -600,16 +600,16 @@ export default function Home({ user }) {
         {/* ==========================================
             CORPORATE BRAND SECTION PARTNERS 
            ========================================== */}
-        <section id="trusted" aria-label="Corporate Deployment Partners Validation Framework" className="px-4 pb-20 sm:px-6 lg:px-8">
+        <section id="trusted" style={{ scrollMarginTop: "6rem" }} aria-label="Corporate Deployment Partners Validation Framework" className="px-4 pb-20 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto border-t border-border pt-16">
             <Reveal>
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
                 <div className="space-y-2">
-                  <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Trusted corporate conduits</div>
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Built for technical and executive ledger updates.</h2>
+                  <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Used by professionals</div>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Built for every kind of job seeker.</h2>
                 </div>
                 <p className="max-w-xl text-xs sm:text-sm text-muted leading-relaxed">
-                  Utilized globally across competitive vectors to bypass validation filters, generate premium document payloads, and optimize callback frequency vectors.
+                  Resume PRO is made for students, first-time applicants and experienced professionals.
                 </p>
               </div>
             </Reveal>
@@ -636,12 +636,12 @@ export default function Home({ user }) {
         {/* ==========================================
             FEATURES DISCOVERY CAPABILITIES HUB 
            ========================================== */}
-        <section id="features" aria-label="Advanced System Configurations Ecosystem Showcase" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="features" style={{ scrollMarginTop: "6rem" }} aria-label="Advanced System Configurations Ecosystem Showcase" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <SectionHeader
-              eyebrow="Ecosystem Architectural Integrity"
-              title="Everything required to ship market-leading vectors."
-              desc="Glassmorphic interface panels, high-performance compilation architecture, and decentralized localized deployment configurations."
+              eyebrow="Features"
+              title="Everything you need to create your resume."
+              desc="Templates, live preview, resume checks and PDF download in one place."
             />
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -654,8 +654,8 @@ export default function Home({ user }) {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.45, delay: idx * 0.04 }}
-                    whileHover={{ y: -5, borderColor: 'color-mix(in srgb, var(--primary) 35%, transparent)' }}
-                    className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
+                    whileHover={{ y: -5 }}
+                    className="group relative overflow-hidden rounded-2xl border border-border hover:border-primary/35 bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
                   >
                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.04),transparent_40%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.08),transparent_40%)] pointer-events-none" />
 
@@ -690,15 +690,15 @@ export default function Home({ user }) {
         {/* ==========================================
             PLATFORM DEEP DIVE INTERACTION LAYER 
            ========================================== */}
-        <section id="builder" aria-label="Deep Technical Operation Panels" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="builder" style={{ scrollMarginTop: "6rem" }} aria-label="Deep Technical Operation Panels" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] items-center">
 
               <div className="space-y-6">
                 <SectionHeader
-                  eyebrow="Recruiter Semantic Parser Platform Engine"
-                  title="Formulate profiles that clear modern screening systems."
-                  desc="Intelligent structural suggestion loops transform unstructured drafts into precise, quantifiable statements designed for rapid shortlist processing parameters."
+                  eyebrow="Resume Builder"
+                  title="Write a resume that screening software can read."
+                  desc="Get suggestions that help you describe your work clearly, with specific results where you have them."
                   alignment="left"
                 />
 
@@ -818,12 +818,12 @@ export default function Home({ user }) {
         {/* ==========================================
             LAYOUT GALLERY SHOWCASE GRID 
            ========================================== */}
-        <section id="templates" aria-label="Typographic Layout Profiles Portfolio" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="templates" style={{ scrollMarginTop: "6rem" }} aria-label="Typographic Layout Profiles Portfolio" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <SectionHeader
-              eyebrow="Luxury Canvas Templates Showcase"
-              title="Mathematical grid consistency for modern displays."
-              desc="Flawless font geometries, rigid alignment boundaries, and isolated PDF reliability frameworks—built to present data cleanly."
+              eyebrow="Templates"
+              title="Clean templates with consistent spacing."
+              desc="Every template keeps fonts, alignment and margins tidy, so your resume looks the same in the PDF."
             />
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -841,8 +841,8 @@ export default function Home({ user }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.45, delay: idx * 0.03 }}
-                  whileHover={{ y: -4, borderColor: 'color-mix(in srgb, var(--primary) 35%, transparent)' }}
-                  className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
+                  whileHover={{ y: -4 }}
+                  className="group relative overflow-hidden rounded-2xl border border-border hover:border-primary/35 bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
                 >
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.03),transparent_40%)] dark:bg-[radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.05),transparent_40%)] pointer-events-none" />
 
@@ -880,15 +880,15 @@ export default function Home({ user }) {
         {/* ==========================================
             ATS COMPLIANCE DATA MATRIX SYSTEM 
            ========================================== */}
-        <section id="ats" aria-label="ATS Parser Calibration Matrix View" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="ats" style={{ scrollMarginTop: "6rem" }} aria-label="ATS Parser Calibration Matrix View" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="grid gap-12 lg:grid-cols-2 items-start">
 
               <div className="space-y-6">
                 <SectionHeader
-                  eyebrow="ATS Standardization Optimization Engine"
-                  title="Eliminate layout processing errors before rendering."
-                  desc="Unpredictable structures trigger parsing drop-offs. Ensure absolute pass indexes across major recruitment portals with verified data blocks."
+                  eyebrow="ATS check"
+                  title="Find formatting problems before you apply."
+                  desc="Applicant tracking systems (ATS) read resumes automatically. Check your structure and keywords so your details are read correctly."
                   alignment="left"
                 />
 
@@ -1025,12 +1025,12 @@ export default function Home({ user }) {
         {/* ==========================================
             TESTIMONIALS ARCHIVE SECTION 
            ========================================== */}
-        <section id="testimonials" aria-label="Verified Performance Testimonials Ledger" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="testimonials" style={{ scrollMarginTop: "6rem" }} aria-label="Verified Performance Testimonials Ledger" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <SectionHeader
-              eyebrow="Global User Logs Validation"
-              title="Built to accelerate structural callback yields."
-              desc="Ambitious operators utilize the platform matrix configuration rules to secure interviews across hyper-competitive deployment channels."
+              eyebrow="What users say"
+              title="Feedback from people who used Resume PRO."
+              desc="Experiences shared by our users."
             />
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1041,8 +1041,8 @@ export default function Home({ user }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.45, delay: idx * 0.04 }}
-                  whileHover={{ y: -4, borderColor: 'color-mix(in srgb, var(--primary) 20%, transparent)' }}
-                  className="rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover flex flex-col justify-between space-y-4 transition-all"
+                  whileHover={{ y: -4 }}
+                  className="rounded-2xl border border-border hover:border-primary/20 bg-card p-5 shadow-card hover:shadow-card-hover flex flex-col justify-between space-y-4 transition-all"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
@@ -1073,12 +1073,12 @@ export default function Home({ user }) {
         {/* ==========================================
             PRICING SELECTION SYSTEM MATRIX 
            ========================================== */}
-        <section id="pricing" aria-label="Platform Tier Options Ledger Grid" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="pricing" style={{ scrollMarginTop: "6rem" }} aria-label="Platform Tier Options Ledger Grid" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <SectionHeader
-              eyebrow="Deployment Pricing Matrix"
-              title="Premium output loops. Isolated processing power."
-              desc="Initialize profiles with zero friction, then scale into full multi-tier layout validation endpoints when targeting high-tier pipelines."
+              eyebrow="Plans"
+              title="Start free. Upgrade when you need more."
+              desc="Create your first resume at no cost, then choose a plan if you want more features."
             />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
@@ -1126,17 +1126,17 @@ export default function Home({ user }) {
                       </div>
                     </div>
 
-                     <div className="pt-6">
-                       <Link
-                         to={tier.highlight ? '/plans' : '/builder'}
-                         className={`w-full inline-flex items-center justify-center rounded-xl px-5 py-3.5 text-xs font-black transition-all ${tier.highlight
-                           ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10 hover:brightness-110'
-                           : 'border border-border bg-card text-foreground hover:bg-surface-hover hover:border-primary/50'
-                           }`}
-                       >
-                         {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
-                       </Link>
-                     </div>
+                    <div className="pt-6">
+                      <Link
+                        to={tier.highlight ? '/plans' : '/builder'}
+                        className={`w-full inline-flex items-center justify-center rounded-xl px-5 py-3.5 text-xs font-black transition-all ${tier.highlight
+                          ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10 hover:brightness-110'
+                          : 'border border-border bg-card text-foreground hover:bg-surface-hover hover:border-primary/50'
+                          }`}
+                      >
+                        {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
+                      </Link>
+                    </div>
                   </motion.div>
                 )
               })}
@@ -1147,12 +1147,12 @@ export default function Home({ user }) {
         {/* ==========================================
             FAQ DETAILED ACCORDION MATRIX 
            ========================================== */}
-        <section id="faq" aria-label="System Knowledge Base Index Archive" className="px-4 pb-24 sm:px-6 lg:px-8">
+        <section id="faq" style={{ scrollMarginTop: "6rem" }} aria-label="System Knowledge Base Index Archive" className="px-4 pb-24 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <SectionHeader
-              eyebrow="Platform Knowledge Base Index"
-              title="Technical operational answers for quick evaluation."
-              desc="Review direct structural parameters detailing document compilation paths, localized data boundaries, and processing expectations."
+              eyebrow="FAQ"
+              title="Common questions"
+              desc="Short answers about exports, your data and how the builder works."
             />
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2">
@@ -1177,30 +1177,30 @@ export default function Home({ user }) {
         {/* ==========================================
             PRIMARY BOTTOM CLOSING CTA REGION 
            ========================================== */}
-        <section id="cta" aria-label="Primary Platform Initialization Banner" className="px-4 pb-12 sm:px-6 lg:px-8">
+        <section id="cta" style={{ scrollMarginTop: "6rem" }} aria-label="Primary Platform Initialization Banner" className="px-4 pb-12 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto rounded-3xl border border-border bg-gradient-to-br from-card via-surface-elevated to-card dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 sm:p-10 shadow-card hover:shadow-card-hover backdrop-blur-xl relative overflow-hidden group">
             <div className="absolute inset-0 opacity-20 dark:opacity-40 bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.06),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.04),transparent_40%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.15),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.1),transparent_40%)] pointer-events-none" />
 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div className="space-y-3">
-                <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Instant Node Initialization</div>
+                <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Get started</div>
                 <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground leading-tight">
-                  Ready to deploy a premium, high-yield professional ledger profile?
+                  Ready to build your resume?
                 </h2>
                 <p className="max-w-xl text-xs sm:text-sm text-muted leading-relaxed font-medium">
-                  Harness modern visual grids, advanced parser calibration tools, and zero cloud lock-in constraints. Run your deployment track now.
+                  Pick a template and start in a minute. You can edit and download your resume at any time.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 shrink-0 self-start lg:self-center w-full sm:w-auto">
-                 <Link
-                   to={user ? "/select" : "/auth"}
-                   className="group relative inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 overflow-hidden"
-                 >
-                   <span className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-[linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.25)_40%,transparent_60%)] transition-opacity duration-500 pointer-events-none" />
-                   <span>{user ? "Go to Dashboard" : "Initialize Profile Construction"}</span>
-                   <ArrowRight className="h-4 w-4 stroke-[2.5]" />
-                 </Link>
+                <Link
+                  to={user ? "/select" : "/auth"}
+                  className="group relative inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 overflow-hidden"
+                >
+                  <span className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-[linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.25)_40%,transparent_60%)] transition-opacity duration-500 pointer-events-none" />
+                  <span>{user ? "Go to Dashboard" : "Initialize Profile Construction"}</span>
+                  <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                </Link>
 
                 <Link
                   to="/select"

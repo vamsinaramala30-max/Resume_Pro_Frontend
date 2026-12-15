@@ -1,4 +1,5 @@
 import { readJSON, writeJSON, removeKey, STORAGE_KEYS } from './storage.js';
+import { isJwtExpired } from './jwt.js';
 
 const metaEnv = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
 const isDev = Boolean(metaEnv.DEV);
@@ -27,6 +28,7 @@ export async function getApiBase() {
 }
 
 let refreshPromise = null;
+let lastProactiveRefreshAt = 0;
 
 async function attemptRefreshSession() {
   if (!refreshPromise) {
@@ -96,8 +98,21 @@ export async function apiRequest(path, options = {}) {
   } = options;
 
   const storedAuth = readJSON(STORAGE_KEYS.auth, null);
-  const token = explicitToken || (auth ? storedAuth?.token : null);
+  let token = explicitToken || (auth ? storedAuth?.token : null);
 
+  const isAuthEndpoint = path.includes('/auth/refresh') || path.includes('/auth/login');
+  if (token && retryOn401 && !isAuthEndpoint && isJwtExpired(token) && Date.now() - lastProactiveRefreshAt > 20_000) {
+    lastProactiveRefreshAt = Date.now();
+    const refreshed = await attemptRefreshSession();
+    if (refreshed?.token) {
+      token = refreshed.token;
+    } else if (refreshed?.rejected) {
+      const err = new Error(refreshed.message || 'Session expired');
+      err.status = refreshed.status;
+      err.code = refreshed.code;
+      throw err;
+    }
+  }
   const finalHeaders = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...headers,

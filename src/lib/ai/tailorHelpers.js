@@ -1,4 +1,4 @@
-import { makeId, normalizeResumePayload } from '../resume/schemaV2.js';
+import { makeId, newSkillGroup, normalizeResumePayload, syncSkillGroupEntries } from '../resume/schemaV2.js';
 
 export function splitBulletLines(text) {
   return String(text || '')
@@ -21,7 +21,11 @@ export function applyApprovedTailoringChanges(resumeData, suggestedChanges = [],
     summary: { ...base.summary },
     experience: base.experience.map((e) => ({ ...e, bullets: [...(e.bullets || [])] })),
     projects: base.projects.map((p) => ({ ...p, bullets: [...(p.bullets || [])], techStack: [...(p.techStack || [])] })),
-    skills: base.skills.map((g) => ({ ...g, items: [...(g.items || [])] })),
+    skills: base.skills.map((g) => ({
+      ...g,
+      items: [...(g.items || [])],
+      ...(Array.isArray(g.entries) ? { entries: g.entries.map((e) => ({ ...e })) } : {}),
+    })),
   };
 
   for (const change of suggestedChanges) {
@@ -63,12 +67,12 @@ export function applyApprovedTailoringChanges(resumeData, suggestedChanges = [],
         const toAdd = incoming.filter((item) => item && !existingLower.has(item.toLowerCase()));
         if (toAdd.length > 0) {
           if (next.skills.length === 0) {
-            next.skills.push({ id: makeId(), category: 'Technical Skills', items: toAdd });
+            next.skills.push(syncSkillGroupEntries(newSkillGroup('Technical Skills'), toAdd));
           } else {
-            next.skills[0] = {
-              ...next.skills[0],
-              items: [...(next.skills[0].items || []), ...toAdd],
-            };
+            next.skills[0] = syncSkillGroupEntries(next.skills[0], [
+              ...(next.skills[0].items || []),
+              ...toAdd,
+            ]);
           }
         }
       }
@@ -83,7 +87,11 @@ export function applyApprovedTailoringChanges(resumeData, suggestedChanges = [],
  */
 export function applyApprovedSkillSuggestions(resumeData, approvedByCategory = {}) {
   const base = normalizeResumePayload(resumeData);
-  const nextSkills = base.skills.map((g) => ({ ...g, items: [...(g.items || [])] }));
+  const nextSkills = base.skills.map((g) => ({
+    ...g,
+    items: [...(g.items || [])],
+    ...(Array.isArray(g.entries) ? { entries: g.entries.map((e) => ({ ...e })) } : {}),
+  }));
   const existingLower = new Set(
     nextSkills.flatMap((g) => g.items.map((i) => i.toLowerCase()))
   );
@@ -96,16 +104,20 @@ export function applyApprovedSkillSuggestions(resumeData, approvedByCategory = {
     if (cleanNames.length === 0) continue;
     cleanNames.forEach((n) => existingLower.add(n.toLowerCase()));
 
-    const targetGroup = nextSkills.find(
+    const targetIdx = nextSkills.findIndex(
       (g) => g.category.toLowerCase() === String(category).trim().toLowerCase()
     );
-    if (targetGroup) {
-      targetGroup.items.push(...cleanNames);
+    if (targetIdx !== -1) {
+      nextSkills[targetIdx] = syncSkillGroupEntries(nextSkills[targetIdx], [
+        ...(nextSkills[targetIdx].items || []),
+        ...cleanNames,
+      ]);
     } else {
       nextSkills.push({
         id: makeId(),
         category: String(category).trim() || 'Additional Skills',
         items: cleanNames,
+        entries: [],
       });
     }
   }

@@ -33,6 +33,8 @@ import {
   newAchievementItem,
   newLanguageItem,
   newCustomSection,
+  newSkillGroup,
+  syncSkillGroupEntries,
   makeId,
 } from '../lib/resume/schemaV2.js';
 import { calculateATSScore, getScoreColor } from '../lib/atsScore.js';
@@ -1842,7 +1844,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                         setData(
                           (p) => ({
                             ...p,
-                            skills: [...p.skills, { id: makeId(), category: 'Other Skills', items: [] }],
+                            skills: [...p.skills, newSkillGroup('Other Skills')],
                           }),
                           true
                         )
@@ -1887,7 +1889,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                         values={group.items || []}
                         onChange={(items) => {
                           const next = [...data.skills];
-                          next[idx] = { ...group, items };
+                          next[idx] = syncSkillGroupEntries(group, items);
                           setData((p) => ({ ...p, skills: next }), true);
                         }}
                         placeholder="Add skills (React, TypeScript, Node.js...)"
