@@ -460,3 +460,45 @@ export function buildInterviewIcs(interview) {
 
   return lines.join('\r\n');
 }
+
+export const PREVIEWABLE_DOCUMENT_MIME_TYPES = Object.freeze([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'text/plain',
+  'text/markdown',
+]);
+
+const PREVIEWABLE_EXT_MIME_MAP = Object.freeze({
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  markdown: 'text/markdown',
+});
+
+export function getPreviewKind(mimeType = '', fileName = '') {
+  const cleanMime = String(mimeType || '').split(';')[0].trim().toLowerCase();
+  if (cleanMime === 'image/jpg') return 'image';
+  if (cleanMime) {
+    if (cleanMime === 'application/pdf') return 'pdf';
+    if (cleanMime === 'image/jpeg' || cleanMime === 'image/png' || cleanMime === 'image/webp') return 'image';
+    if (cleanMime === 'text/plain' || cleanMime === 'text/markdown') return 'text';
+    if (cleanMime !== 'application/octet-stream') return null;
+  }
+
+  const ext = String(fileName || '').split('.').pop()?.trim().toLowerCase() || '';
+  const inferredMime = PREVIEWABLE_EXT_MIME_MAP[ext];
+  if (!inferredMime) return null;
+  if (inferredMime === 'application/pdf') return 'pdf';
+  if (inferredMime.startsWith('image/')) return 'image';
+  return 'text';
+}
+
+export function isPreviewableDocument(mimeType = '', fileName = '') {
+  return getPreviewKind(mimeType, fileName) !== null;
+}

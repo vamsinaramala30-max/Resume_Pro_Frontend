@@ -15,6 +15,7 @@ import {
   FolderInput,
   History,
   Download,
+  Eye,
   ExternalLink,
   RefreshCw,
   ChevronRight,
@@ -28,6 +29,7 @@ import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
 import TagInput from '../../components/resume/TagInput.jsx';
 import VersionHistoryModal from '../../components/resume/VersionHistoryModal.jsx';
 import ImportResumeModal from '../../components/resume/ImportResumeModal.jsx';
+import DocumentPreviewModal from '../../components/career/DocumentPreviewModal.jsx';
 import {
   apiGetDocumentsOverview,
   apiCreateFolder,
@@ -58,6 +60,7 @@ import {
   DOC_TYPE_LABELS,
   buildFolderBreadcrumbs,
   filterAndSortUnifiedDocuments,
+  isPreviewableDocument,
 } from '../../lib/career/careerHelpers.js';
 import { useAuth } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
@@ -108,6 +111,7 @@ export default function CareerDocuments() {
   const [tagItem, setTagItem] = useState(null);
   const [tagValues, setTagValues] = useState([]);
   const [confirmDelete, setConfirmDelete] = useState(null); // { kind: 'folder'|'item', target }
+  const [previewTarget, setPreviewTarget] = useState(null);
 
   // Versions
   const [resumeVersionTarget, setResumeVersionTarget] = useState(null);
@@ -465,6 +469,46 @@ export default function CareerDocuments() {
     }
   };
 
+  const handlePreviewDoc = (item) => {
+    setPreviewTarget({
+      title: item.title,
+      fileName: item.fileName || item.raw?.fileName || 'document',
+      mimeType: item.raw?.mimeType || '',
+      previewPath: `/career/documents/${item.id}/preview`,
+      downloadPath: `/career/documents/${item.id}/download`,
+    });
+  };
+
+  const handlePreviewDocVersion = (docItem, version) => {
+    setPreviewTarget({
+      title: `${docItem.title || 'Document'} (v${version.versionNumber})`,
+      fileName: version.snapshot?.fileName || docItem.fileName || 'document',
+      mimeType: version.snapshot?.mimeType || docItem.raw?.mimeType || '',
+      previewPath: `/career/documents/${docItem.id}/versions/${version.id}/preview`,
+      downloadPath: `/career/documents/${docItem.id}/versions/${version.id}/download`,
+    });
+  };
+
+  const handleDownloadPreviewTarget = async (target) => {
+    if (!target?.downloadPath) return;
+    try {
+      await apiDownloadProtectedFile(target.downloadPath, target.fileName || 'document');
+    } catch (err) {
+      addToast('error', 'Download Failed', err?.message || 'Unable to download file.');
+    }
+  };
+
+  const handleDownloadDocVersion = async (docItem, version) => {
+    try {
+      await apiDownloadProtectedFile(
+        `/career/documents/${docItem.id}/versions/${version.id}/download`,
+        version.snapshot?.fileName || docItem.fileName || 'document'
+      );
+    } catch (err) {
+      addToast('error', 'Download Failed', err?.message || 'Unable to download file version.');
+    }
+  };
+
   return (
     <div className="w-full min-h-[75vh] py-4 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -805,13 +849,24 @@ export default function CareerDocuments() {
                             <ExternalLink className="h-3 w-3" /> Open
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadDoc(item)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:brightness-110"
-                          >
-                            <Download className="h-3 w-3" /> Download
-                          </button>
+                          <>
+                            {isPreviewableDocument(item.raw?.mimeType, item.fileName) && (
+                              <button
+                                type="button"
+                                onClick={() => handlePreviewDoc(item)}
+                                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary/40 hover:text-primary"
+                              >
+                                <Eye className="h-3 w-3" /> Preview
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadDoc(item)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:brightness-110"
+                            >
+                              <Download className="h-3 w-3" /> Download
+                            </button>
+                          </>
                         )}
 
                         <button
@@ -1164,18 +1219,29 @@ export default function CareerDocuments() {
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {docVersionTarget.kind === 'career_document' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              apiDownloadProtectedFile(
-                                `/career/documents/${docVersionTarget.id}/versions/${v.id}/download`,
-                                v.snapshot?.fileName || 'document'
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground"
-                          >
-                            <Download className="h-3 w-3" />
-                          </button>
+                          <>
+                            {isPreviewableDocument(
+                              v.snapshot?.mimeType || docVersionTarget.raw?.mimeType,
+                              v.snapshot?.fileName || docVersionTarget.fileName
+                            ) && (
+                              <button
+                                type="button"
+                                aria-label={`Preview version ${v.versionNumber}`}
+                                onClick={() => handlePreviewDocVersion(docVersionTarget, v)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground hover:border-primary/40 hover:text-primary"
+                              >
+                                <Eye className="h-3 w-3" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Download version ${v.versionNumber}`}
+                              onClick={() => handleDownloadDocVersion(docVersionTarget, v)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground"
+                            >
+                              <Download className="h-3 w-3" />
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"
@@ -1194,6 +1260,13 @@ export default function CareerDocuments() {
           </div>
         </div>
       )}
+
+      {/* Protected Inline Document Preview Modal */}
+      <DocumentPreviewModal
+        target={previewTarget}
+        onClose={() => setPreviewTarget(null)}
+        onDownload={handleDownloadPreviewTarget}
+      />
 
       {/* Import Resume Modal (reused from Phase 3) */}
       <ImportResumeModal

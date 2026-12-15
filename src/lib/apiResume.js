@@ -87,7 +87,7 @@ export async function apiImportResumeFile({ file, token } = {}) {
   return apiRequest('/resume/import', {
     method: 'POST',
     token,
-    auth: false,
+    auth: true,
     body: formData,
     isFormData: true,
   });

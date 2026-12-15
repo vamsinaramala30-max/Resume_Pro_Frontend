@@ -4,7 +4,22 @@ import {
   getApiBaseSync,
   refreshAccessToken,
 } from './apiClient.js';
-import { readJSON, STORAGE_KEYS } from './storage.js';
+import { readJSON, removeKey, STORAGE_KEYS } from './storage.js';
+import { isJwtExpired } from './jwt.js';
+
+function createAuthRequiredError(message = 'Authentication required. Please sign in.', code = 'NO_TOKEN', status = 401) {
+  const err = new Error(message);
+  err.status = status;
+  err.code = code;
+  return err;
+}
+
+function clearStoredAuthSession() {
+  removeKey(STORAGE_KEYS.auth);
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+    window.dispatchEvent(new Event('royal-auth-updated'));
+  }
+}
 
 export async function apiGetCareerDashboard() {
   return apiRequest('/career/dashboard', { method: 'GET', auth: true });
@@ -226,29 +241,50 @@ export async function apiRestoreCareerDocumentVersion(id, versionId) {
   });
 }
 
-export async function apiDownloadProtectedFile(path, fallbackFilename = 'document') {
+async function fetchProtectedBlob(path, { fallbackFilename = 'document', fallbackError = 'Unable to download document.' } = {}) {
   const base = getApiBaseSync();
   const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;
   const stored = readJSON(STORAGE_KEYS.auth, null);
+  let token = stored?.token || null;
 
-  const doFetch = (token) =>
+  if (!token) {
+    throw createAuthRequiredError('Please sign in to access this protected document.', 'NO_TOKEN', 401);
+  }
+
+  if (isJwtExpired(token)) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      token = refreshed;
+    } else if (!readJSON(STORAGE_KEYS.auth, null)?.token) {
+      throw createAuthRequiredError('Your session has expired. Please sign in again.', 'SESSION_EXPIRED', 401);
+    }
+  }
+
+  const doFetch = (activeToken) =>
     fetch(url, {
       method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: activeToken ? { Authorization: `Bearer ${activeToken}` } : {},
       credentials: 'include',
     });
 
-  let res = await doFetch(stored?.token);
-  if (res.status === 401 && stored?.token) {
+  let res = await doFetch(token);
+  if (res.status === 401 && token) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) res = await doFetch(refreshed);
+    if (refreshed) {
+      token = refreshed;
+      res = await doFetch(token);
+    }
   }
 
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    const err = new Error(extractApiErrorMessage(json, 'Unable to download document.'));
+    const errCode = json?.error?.code || json?.code;
+    if (res.status === 403 && errCode === 'ACCOUNT_SUSPENDED') {
+      clearStoredAuthSession();
+    }
+    const err = new Error(extractApiErrorMessage(json, fallbackError));
     err.status = res.status;
-    err.code = json?.error?.code || json?.code;
+    err.code = errCode;
     throw err;
   }
 
@@ -256,6 +292,17 @@ export async function apiDownloadProtectedFile(path, fallbackFilename = 'documen
   const disp = res.headers.get('content-disposition') || '';
   const match = disp.match(/filename="?([^"]+)"?/i);
   const fileName = match?.[1] || fallbackFilename;
+  // Trust only the server's Content-Type header; never fall back to client-guessed MIME types.
+  const rawType = res.headers.get('content-type') || '';
+  const mimeType = rawType.split(';')[0].trim().toLowerCase();
+  return { blob, fileName, mimeType };
+}
+
+export async function apiDownloadProtectedFile(path, fallbackFilename = 'document') {
+  const { blob, fileName } = await fetchProtectedBlob(path, {
+    fallbackFilename,
+    fallbackError: 'Unable to download document.',
+  });
 
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -265,6 +312,14 @@ export async function apiDownloadProtectedFile(path, fallbackFilename = 'documen
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  return fileName;
+}
+
+export async function apiFetchProtectedPreview(path, fallbackFilename = 'document') {
+  return fetchProtectedBlob(path, {
+    fallbackFilename,
+    fallbackError: 'Unable to load document preview.',
+  });
 }
 
 // Job Applications

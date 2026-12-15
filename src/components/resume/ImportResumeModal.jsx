@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Upload, FileText, Loader2, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Upload, FileText, Loader2, X, CheckCircle2, AlertCircle, LogIn } from 'lucide-react';
 import { apiImportResumeFile } from '../../lib/apiResume.js';
+import { useAuth } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export default function ImportResumeModal({ open, onClose, onImported, token }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { token: storedToken } = useAuth();
+  const effectiveToken = token || storedToken;
   const { addToast } = useToasts();
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -33,6 +39,10 @@ export default function ImportResumeModal({ open, onClose, onImported, token }) 
 
   const processFile = async (file) => {
     if (!file) return;
+    if (!effectiveToken) {
+      setError('Sign in required to upload and parse a resume file.');
+      return;
+    }
     setError('');
     setResult(null);
     const lower = (file.name || '').toLowerCase();
@@ -48,7 +58,7 @@ export default function ImportResumeModal({ open, onClose, onImported, token }) 
     setFileName(file.name);
     setBusy(true);
     try {
-      const res = await apiImportResumeFile({ file, token });
+      const res = await apiImportResumeFile({ file, token: effectiveToken });
       if (!res?.payload) {
         throw new Error('Could not extract resume content from this file.');
       }
@@ -98,8 +108,29 @@ export default function ImportResumeModal({ open, onClose, onImported, token }) 
         </div>
 
         <div className="p-6 space-y-4">
-          <div
-            onDragOver={(e) => {
+          {!effectiveToken ? (
+            <div className="rounded-2xl border border-border bg-surface-elevated p-6 text-center space-y-3">
+              <LogIn className="h-8 w-8 text-primary mx-auto" />
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-foreground">Sign in required to import</p>
+                <p className="text-xs text-muted">
+                  Please sign in to upload and parse PDF or DOCX resumes securely.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  navigate('/auth', { state: { from: location.pathname } });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110"
+              >
+                <LogIn className="h-3.5 w-3.5" /> Sign In to Import
+              </button>
+            </div>
+          ) : (
+            <div
+              onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
             }}
@@ -150,6 +181,7 @@ export default function ImportResumeModal({ open, onClose, onImported, token }) 
               </div>
             )}
           </div>
+          )}
 
           {error && (
             <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 flex items-start gap-2.5 text-xs text-rose-500">
