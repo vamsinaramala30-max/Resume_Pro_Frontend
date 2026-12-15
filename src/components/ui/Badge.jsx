@@ -17,11 +17,12 @@ export function Badge({
 }) {
   const variants = {
     default: 'bg-surface-elevated text-foreground border-border',
-    gold: 'bg-primary/10 text-primary border-primary/20',
-    blue: 'bg-sky-500/15 text-sky-200 border-sky-400/30',
-    purple: 'bg-purple-500/15 text-purple-200 border-purple-400/30',
-    emerald: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30',
-    red: 'bg-red-500/15 text-red-200 border-red-400/30',
+    gold: 'bg-primary/15 text-primary-text border-primary/30',
+    blue: 'bg-info/10 text-info border-info/25',
+    purple: 'bg-purple-500/12 text-purple-700 dark:text-purple-200 border-purple-500/25',
+    emerald: 'bg-success/10 text-success border-success/25',
+    amber: 'bg-warning/10 text-warning border-warning/25',
+    red: 'bg-error/10 text-error border-error/25',
     outline: 'bg-transparent text-muted border-border',
   }
 

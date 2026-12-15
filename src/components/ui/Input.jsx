@@ -1,13 +1,20 @@
 import * as React from "react"
 import { cn } from "./Button"
 
-const Input = React.forwardRef(({ className, type, error, ...props }, ref) => {
+const Input = React.forwardRef(({ className, type, error, id, ...props }, ref) => {
+  const generatedId = React.useId()
+  const inputId = id || generatedId
+  const errorId = error ? `${inputId}-error` : undefined
+
   return (
-    <div className="relative w-full">
+    <div className="w-full space-y-1.5">
       <input
+        id={inputId}
         type={type}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={errorId}
         className={cn(
-          "flex h-11 w-full rounded-xl border border-input bg-surface/50 px-4 py-2.5 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-foreground/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200",
+          "flex h-11 w-full rounded-xl border border-input bg-surface px-4 py-2.5 text-sm text-foreground ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150",
           error && "border-error focus-visible:ring-error",
           className
         )}
@@ -15,9 +22,9 @@ const Input = React.forwardRef(({ className, type, error, ...props }, ref) => {
         {...props}
       />
       {error && (
-        <span className="absolute -bottom-5 left-0 text-xs text-error transition-all duration-200">
+        <p id={errorId} role="alert" className="text-xs font-medium text-error">
           {error}
-        </span>
+        </p>
       )}
     </div>
   )

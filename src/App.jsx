@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { cn } from './components/ui/Button'
+import { lazyWithRetry } from './lib/lazyWithRetry.js'
 
 import Footer from './components/Footer.jsx'
 import AuthGuard from './components/AuthGuard.jsx'
@@ -10,6 +11,8 @@ import ToastLayer from './components/ToastLayer.jsx'
 import { ErrorBoundary } from './components/ErrorBoundary.jsx'
 import NotFound from './pages/NotFound.jsx'
 import GlobalHeader from './components/GlobalHeader.jsx'
+import SkipNavigation from './components/ui/SkipNavigation.jsx'
+import RouteLoading from './components/RouteLoading.jsx'
 
 import { readJSON, STORAGE_KEYS } from './lib/storage.js'
 import { setAuthSession, clearAuthSession, clearSessionArtifacts, useAuth } from './lib/authStore.js'
@@ -23,38 +26,39 @@ const routerFuture = {
   v7_relativeSplatPath: true,
 }
 
-const Auth = lazy(() => import('./pages/Auth.jsx'))
-const OtpVerify = lazy(() => import('./pages/OtpVerify.jsx'))
-const SelectPlan = lazy(() => import('./pages/SelectPlan.jsx'))
-const Home = lazy(() => import('./pages/Home.jsx'))
-const About = lazy(() => import('./pages/About.jsx'))
-const Contact = lazy(() => import('./pages/Contact.jsx'))
-const BlogIndex = lazy(() => import('./pages/blog/BlogIndex.jsx'))
-const BlogPost = lazy(() => import('./pages/BlogPost.jsx'))
-const Careers = lazy(() => import('./pages/Careers.jsx'))
-const Plans = lazy(() => import('./pages/Plans.jsx'))
-const Templates = lazy(() => import('./pages/Templates.jsx'))
-const Profile = lazy(() => import('./pages/Profile.jsx'))
-const Settings = lazy(() => import('./pages/Settings.jsx'))
-const HelpCenter = lazy(() => import('./pages/HelpCenter.jsx'))
-const Documentation = lazy(() => import('./pages/Documentation.jsx'))
-const FAQ = lazy(() => import('./pages/FAQ.jsx'))
-const PrivacyPolicy = lazy(() => import('./pages/policies/PrivacyPolicy.jsx'))
-const TermsOfService = lazy(() => import('./pages/policies/TermsOfService.jsx'))
-const CookiePolicy = lazy(() => import('./pages/policies/CookiePolicy.jsx'))
-const RefundPolicy = lazy(() => import('./pages/policies/RefundPolicy.jsx'))
-const SecurityPolicy = lazy(() => import('./pages/policies/SecurityPolicy.jsx'))
-const PremiumDashboard = lazy(() => import('./pages/premium/PremiumDashboard.jsx'))
-const MyResumes = lazy(() => import('./pages/MyResumes.jsx'))
-const WorkspaceBuilder = lazy(() => import('./pages/WorkspaceBuilder.jsx'))
-const PublicResume = lazy(() => import('./pages/PublicResume.jsx'))
-const ChatBotAIAssistant = lazy(() => import('./components/ai/ChatBotAIAssistant.jsx'))
-const CareerDashboard = lazy(() => import('./pages/career/CareerDashboard.jsx'))
-const CareerDocuments = lazy(() => import('./pages/career/CareerDocuments.jsx'))
-const JobTracker = lazy(() => import('./pages/career/JobTracker.jsx'))
-const InterviewManager = lazy(() => import('./pages/career/InterviewManager.jsx'))
-const JobAssistance = lazy(() => import('./pages/career/JobAssistance.jsx'))
-const CareerProfile = lazy(() => import('./pages/career/CareerProfile.jsx'))
+const Auth = lazyWithRetry(() => import('./pages/Auth.jsx'))
+const OtpVerify = lazyWithRetry(() => import('./pages/OtpVerify.jsx'))
+const SelectPlan = lazyWithRetry(() => import('./pages/SelectPlan.jsx'))
+const Home = lazyWithRetry(() => import('./pages/Home.jsx'))
+const About = lazyWithRetry(() => import('./pages/About.jsx'))
+const Contact = lazyWithRetry(() => import('./pages/Contact.jsx'))
+const BlogIndex = lazyWithRetry(() => import('./pages/blog/BlogIndex.jsx'))
+const BlogPost = lazyWithRetry(() => import('./pages/BlogPost.jsx'))
+const Careers = lazyWithRetry(() => import('./pages/Careers.jsx'))
+const Plans = lazyWithRetry(() => import('./pages/Plans.jsx'))
+const Templates = lazyWithRetry(() => import('./pages/Templates.jsx'))
+const Profile = lazyWithRetry(() => import('./pages/Profile.jsx'))
+const Settings = lazyWithRetry(() => import('./pages/Settings.jsx'))
+const HelpCenter = lazyWithRetry(() => import('./pages/HelpCenter.jsx'))
+const Documentation = lazyWithRetry(() => import('./pages/Documentation.jsx'))
+const FAQ = lazyWithRetry(() => import('./pages/FAQ.jsx'))
+const PrivacyPolicy = lazyWithRetry(() => import('./pages/policies/PrivacyPolicy.jsx'))
+const TermsOfService = lazyWithRetry(() => import('./pages/policies/TermsOfService.jsx'))
+const CookiePolicy = lazyWithRetry(() => import('./pages/policies/CookiePolicy.jsx'))
+const RefundPolicy = lazyWithRetry(() => import('./pages/policies/RefundPolicy.jsx'))
+const SecurityPolicy = lazyWithRetry(() => import('./pages/policies/SecurityPolicy.jsx'))
+const PremiumDashboard = lazyWithRetry(() => import('./pages/premium/PremiumDashboard.jsx'))
+const MyResumes = lazyWithRetry(() => import('./pages/MyResumes.jsx'))
+const WorkspaceBuilder = lazyWithRetry(() => import('./pages/WorkspaceBuilder.jsx'))
+const PublicResume = lazyWithRetry(() => import('./pages/PublicResume.jsx'))
+const ChatBotAIAssistant = lazyWithRetry(() => import('./components/ai/ChatBotAIAssistant.jsx'))
+const CareerDashboard = lazyWithRetry(() => import('./pages/career/CareerDashboard.jsx'))
+const CareerDocuments = lazyWithRetry(() => import('./pages/career/CareerDocuments.jsx'))
+const JobTracker = lazyWithRetry(() => import('./pages/career/JobTracker.jsx'))
+const InterviewManager = lazyWithRetry(() => import('./pages/career/InterviewManager.jsx'))
+const JobAssistance = lazyWithRetry(() => import('./pages/career/JobAssistance.jsx'))
+const CareerProfile = lazyWithRetry(() => import('./pages/career/CareerProfile.jsx'))
+const Skills = lazyWithRetry(() => import('./pages/Skills.jsx'))
 
 function AppShell() {
   const location = useLocation()
@@ -152,12 +156,13 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-background text-foreground">
+      <SkipNavigation />
       <div className="relative z-10 flex flex-col min-h-screen">
         {!isAuthRoute ? (
           <GlobalHeader user={auth?.user} onLogout={onLogout} theme={resolvedTheme} toggleTheme={toggleTheme} />
         ) : null}
 
-        <main className={cn('relative flex-1 layout-container', isAuthRoute ? 'py-0' : 'pt-24 pb-10')}>
+        <main id="main-content" tabIndex={-1} className={cn('relative flex-1 layout-container outline-none', isAuthRoute ? 'py-0' : 'pt-24 pb-10')}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
@@ -167,13 +172,7 @@ function AppShell() {
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className={cn('relative w-full', isAuthRoute && 'flex-1 flex flex-col')}
             >
-              <Suspense
-                fallback={
-                  <div className="min-h-[60vh] flex items-center justify-center text-muted">
-                    Loading page...
-                  </div>
-                }
-              >
+              <Suspense fallback={<RouteLoading />}>
                 <ErrorBoundary>
                   <Routes location={location}>
                     <Route path="/" element={<Home user={auth?.user} />} />
@@ -240,6 +239,7 @@ function AppShell() {
                     <Route path="/career/interviews" element={<AuthGuard><InterviewManager /></AuthGuard>} />
                     <Route path="/career/assistant" element={<AuthGuard><JobAssistance /></AuthGuard>} />
                     <Route path="/career/profile" element={<AuthGuard><CareerProfile /></AuthGuard>} />
+                    <Route path="/skills" element={<AuthGuard><Skills /></AuthGuard>} />
 
                     {/* Public routes */}
                     <Route path="/r/:slug" element={<PublicResume />} />
@@ -280,7 +280,11 @@ function AppShell() {
 
       <ToastLayer toasts={toasts} onRemove={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
 
-      {!isAuthRoute ? <ChatBotAIAssistant /> : null}
+      {!isAuthRoute ? (
+        <Suspense fallback={null}>
+          <ChatBotAIAssistant />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

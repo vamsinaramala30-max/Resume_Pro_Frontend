@@ -2551,7 +2551,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
         token={token}
         onApply={(profile, opts) => {
           setData((prev) => applyCareerProfileToResume(prev, profile, { ...opts, user }), true);
-          addToast('success', 'Applied Career Profile', 'Verified profile entries added to your resume.');
+          addToast('success', 'Applied Career Profile', 'Selected Career Profile entries added to this resume snapshot.');
         }}
       />
 

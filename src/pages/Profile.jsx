@@ -114,7 +114,12 @@ export default function Profile() {
               profession: auth.user.profession || '',
             })
           }
-        } catch {
+        } catch (err) {
+          if (err?.status === 401 || err?.status === 403) {
+            clearSessionArtifacts()
+            navigate('/auth')
+            return
+          }
           setUser(auth.user)
           setFormData({
             name: auth.user.name || '',
@@ -180,6 +185,10 @@ export default function Profile() {
     setSaving(true)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const payload = {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
@@ -214,6 +223,10 @@ export default function Profile() {
     setUploadingAvatar(true)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const uploaded = await apiUploadAvatar(file, auth.token)
       if (!uploaded?.url) throw new Error('Upload succeeded without a public URL.')
       const updated = await apiUpdateProfile(auth.token, { avatar: uploaded.url })
@@ -234,6 +247,10 @@ export default function Profile() {
     setUploadingAvatar(true)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const updated = await apiUpdateProfile(auth.token, { avatar: null })
       const nextUser = updated?.user || { ...user, avatar: null }
       setUser(nextUser)
@@ -287,6 +304,21 @@ export default function Profile() {
         )}
 
         {/* Header */}
+        <div className="mb-6 rounded-2xl border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-card">
+          <div>
+            <p className="text-sm font-bold text-foreground">Account Identity &amp; Career Profile</p>
+            <p className="text-xs text-muted">
+              Manage your account name, email, and avatar here. Manage experience, education, skills, and projects in your Unified Career Profile.
+            </p>
+          </div>
+          <Link
+            to="/career/profile"
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition shrink-0"
+          >
+            Open Career Profile
+          </Link>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
             {/* Avatar */}

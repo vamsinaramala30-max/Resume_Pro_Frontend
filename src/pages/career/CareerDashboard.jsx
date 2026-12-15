@@ -15,9 +15,9 @@ import {
   Bell,
   Plus,
   CheckCircle2,
-  AlertCircle,
 } from 'lucide-react';
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
+import { PageSkeleton, ErrorState } from '../../components/ui/index.jsx';
 import { apiGetCareerDashboard } from '../../lib/apiCareer.js';
 import { APPLICATION_STATUS_META, INTERVIEW_STAGE_LABELS } from '../../lib/career/careerHelpers.js';
 import { useAuth } from '../../lib/authStore.js';
@@ -75,37 +75,20 @@ export default function CareerDashboard() {
         <CareerWorkspaceNav migrationRequired={Boolean(data?.migrationRequired)} />
 
         {loading ? (
-          <div className="space-y-6 animate-pulse">
-            <div className="h-36 rounded-3xl border border-border bg-card" />
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-28 rounded-2xl border border-border bg-card" />
-              ))}
-            </div>
-            <div className="grid lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 h-72 rounded-3xl border border-border bg-card" />
-              <div className="h-72 rounded-3xl border border-border bg-card" />
-            </div>
-          </div>
+          <PageSkeleton cards={4} rows={2} />
         ) : error ? (
-          <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center space-y-3">
-            <AlertCircle className="h-8 w-8 text-rose-400 mx-auto" />
-            <p className="text-sm font-medium text-rose-300">{error}</p>
-            <button
-              type="button"
-              onClick={loadDashboard}
-              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
-            >
-              <RefreshCw className="h-3.5 w-3.5" /> Retry
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load Career Dashboard"
+            message={error}
+            onRetry={loadDashboard}
+          />
         ) : (
           <div className="space-y-6">
             {/* Hero Career Overview & Quick Actions */}
             <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/15 px-3 py-1 text-[11px] font-bold text-primary-text">
                     <UserCheck className="h-3.5 w-3.5" />
                     Personal Career Overview
                   </div>
@@ -135,8 +118,10 @@ export default function CareerDashboard() {
                 <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
                   <div className="w-full sm:w-64 rounded-2xl border border-border bg-surface-elevated p-4">
                     <div className="flex items-center justify-between text-xs font-bold mb-2">
-                      <span className="text-muted">Career Profile Strength</span>
-                      <span className="text-primary">{completeness.percent}%</span>
+                      <span className="text-muted">Profile Completion</span>
+                      <span className="text-primary-text">
+                        {completeness.completed ?? 0} / {completeness.total ?? 7} sections
+                      </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-background overflow-hidden">
                       <div
@@ -146,9 +131,9 @@ export default function CareerDashboard() {
                     </div>
                     <Link
                       to="/career/profile"
-                      className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+                      className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-primary-text hover:underline"
                     >
-                      {completeness.percent < 100 ? 'Complete missing sections' : 'Manage Career Profile'}
+                      {(completeness.missing?.length || 0) > 0 ? 'Complete missing sections' : 'Manage Career Profile'}
                       <ArrowRight className="h-3 w-3" />
                     </Link>
                   </div>
@@ -211,11 +196,11 @@ export default function CareerDashboard() {
                   to: '/career/interviews',
                 },
                 {
-                  label: 'Verified Skills',
+                  label: 'Saved Skills',
                   value: skillsOverview.totalSkills ?? 0,
                   sub: `${stats.experienceCount ?? 0} roles • ${stats.projectsCount ?? 0} projects`,
                   icon: Sparkles,
-                  to: '/career/profile',
+                  to: '/skills',
                 },
               ].map((stat) => {
                 const Icon = stat.icon;
@@ -229,7 +214,7 @@ export default function CareerDashboard() {
                       <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
                         {stat.label}
                       </span>
-                      <Icon className="h-4 w-4 text-primary" />
+                      <Icon className="h-4 w-4 text-primary-text" />
                     </div>
                     <div className="text-2xl font-black text-foreground">{stat.value}</div>
                     <div className="text-[11px] text-muted mt-1 truncate">{stat.sub}</div>

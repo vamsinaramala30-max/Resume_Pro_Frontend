@@ -20,7 +20,7 @@ const buttonVariants = cva(
         outline: "border border-input bg-surface hover:bg-surface-elevated hover:text-foreground shadow-elevation-1",
         secondary: "bg-secondary text-secondary-foreground hover:brightness-110 shadow-elevation-1 hover:shadow-elevation-2",
         ghost: "hover:bg-surface-elevated hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary-text underline-offset-4 hover:underline",
         glass: "bg-white/5 border border-white/10 backdrop-blur-md hover:bg-white/10 text-foreground",
         premium: "bg-gradient-to-r from-royal-gold via-yellow-400 to-royal-gold text-slate-950 font-semibold shadow-elevation-3 hover:brightness-115 hover:shadow-elevation-4",
       },

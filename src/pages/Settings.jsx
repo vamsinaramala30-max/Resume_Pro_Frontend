@@ -125,7 +125,12 @@ export default function Settings() {
         } catch {
           // Ignore if no payments yet
         }
-      } catch {
+      } catch (err) {
+        if (err?.status === 401 || err?.status === 403) {
+          clearSessionArtifacts()
+          navigate('/auth')
+          return
+        }
         const auth = readJSON(STORAGE_KEYS.auth, null)
         if (auth?.user) {
           setUser(auth.user)
@@ -173,6 +178,10 @@ export default function Settings() {
     setSuccess(null)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const res = await apiUpdateProfile(auth.token, profileForm)
       const nextUser = res?.user || { ...user, ...profileForm }
       setUser(nextUser)
@@ -192,6 +201,10 @@ export default function Settings() {
     setSuccess(null)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const res = await apiUpdateProfile(auth.token, {
         preferences: { notifications, privacy },
       })
@@ -221,6 +234,10 @@ export default function Settings() {
     setSaving(true)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const res = await apiChangePassword(auth.token, {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
@@ -249,6 +266,10 @@ export default function Settings() {
     setError(null)
     try {
       const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
       const resumes = await apiGetMyResumes({ token: auth.token }).catch(() => [])
       const bundle = {
         exportedAt: new Date().toISOString(),

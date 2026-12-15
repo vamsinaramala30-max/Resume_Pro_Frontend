@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
 export default function TagInput({
-  values = [],
+  values,
+  tags,
   onChange,
   placeholder = 'Type item and press Enter...',
   ariaLabel = 'Add tags',
 }) {
   const [draft, setDraft] = useState('');
+  const resolvedValues = Array.isArray(values) ? values : Array.isArray(tags) ? tags : [];
 
   const addTokens = (raw) => {
     const tokens = String(raw || '')
@@ -15,8 +17,8 @@ export default function TagInput({
       .map((s) => s.trim())
       .filter(Boolean);
     if (tokens.length === 0) return;
-    const existing = new Set(values.map((v) => v.toLowerCase()));
-    const next = [...values];
+    const existing = new Set(resolvedValues.map((v) => v.toLowerCase()));
+    const next = [...resolvedValues];
     for (const token of tokens) {
       if (!existing.has(token.toLowerCase())) {
         existing.add(token.toLowerCase());
@@ -28,23 +30,23 @@ export default function TagInput({
   };
 
   const removeAt = (idx) => {
-    onChange?.(values.filter((_, i) => i !== idx));
+    onChange?.(resolvedValues.filter((_, i) => i !== idx));
   };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       if (draft.trim()) addTokens(draft);
-    } else if (e.key === 'Backspace' && !draft && values.length > 0) {
-      removeAt(values.length - 1);
+    } else if (e.key === 'Backspace' && !draft && resolvedValues.length > 0) {
+      removeAt(resolvedValues.length - 1);
     }
   };
 
   return (
     <div className="rounded-xl border border-border bg-background p-2 focus-within:border-primary transition">
-      {values.length > 0 && (
+      {resolvedValues.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-2">
-          {values.map((tag, idx) => (
+          {resolvedValues.map((tag, idx) => (
             <span
               key={`${tag}-${idx}`}
               className="inline-flex items-center gap-1 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-foreground"

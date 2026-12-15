@@ -18,11 +18,70 @@ export async function apiSaveCareerProfile(profile) {
   return apiRequest('/career/profile', { method: 'PUT', auth: true, body: profile });
 }
 
-export async function apiSeedCareerProfileFromResume(resumeId, mode = 'merge') {
+export async function apiSeedCareerProfileFromResume(resumeId, options = 'merge') {
+  const body =
+    typeof options === 'string'
+      ? { mode: options }
+      : {
+          mode: options?.mode === 'replace' ? 'replace' : 'merge',
+          ...(Array.isArray(options?.sections) ? { sections: options.sections } : {}),
+          ...(options?.previewOnly !== undefined ? { previewOnly: Boolean(options.previewOnly) } : {}),
+        };
   return apiRequest(`/career/profile/import-from-resume/${resumeId}`, {
     method: 'POST',
     auth: true,
-    body: { mode },
+    body,
+  });
+}
+
+export async function apiPreviewProfileImport({ payload, mode = 'merge', sections } = {}) {
+  return apiRequest('/career/profile/import-preview', {
+    method: 'POST',
+    auth: true,
+    body: {
+      payload,
+      mode: mode === 'replace' ? 'replace' : 'merge',
+      ...(Array.isArray(sections) ? { sections } : {}),
+    },
+  });
+}
+
+export async function apiUpdateCareerPreferences(preferences) {
+  return apiRequest('/career/profile/preferences', {
+    method: 'PATCH',
+    auth: true,
+    body: preferences,
+  });
+}
+
+export async function apiUpdateCareerSkills(skills) {
+  return apiRequest('/career/profile/skills', {
+    method: 'PUT',
+    auth: true,
+    body: { skills },
+  });
+}
+
+export async function apiAddProfileSectionItem(section, item) {
+  return apiRequest(`/career/profile/sections/${encodeURIComponent(section)}`, {
+    method: 'POST',
+    auth: true,
+    body: item,
+  });
+}
+
+export async function apiUpdateProfileSectionItem(section, itemId, item) {
+  return apiRequest(`/career/profile/sections/${encodeURIComponent(section)}/${encodeURIComponent(itemId)}`, {
+    method: 'PUT',
+    auth: true,
+    body: item,
+  });
+}
+
+export async function apiDeleteProfileSectionItem(section, itemId) {
+  return apiRequest(`/career/profile/sections/${encodeURIComponent(section)}/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+    auth: true,
   });
 }
 

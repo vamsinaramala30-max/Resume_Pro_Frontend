@@ -1,9 +1,11 @@
 import { useLocation, Link } from 'react-router-dom'
+import { isChunkLoadError } from '../lib/lazyWithRetry.js'
 
 export default function ErrorFallback({ error, errorInfo, onRetry }) {
   const location = useLocation()
 
   const message = error?.message || 'Something went wrong.'
+  const chunkError = isChunkLoadError(error)
   const hasRetry = typeof onRetry === 'function'
 
   return (
@@ -16,12 +18,18 @@ export default function ErrorFallback({ error, errorInfo, onRetry }) {
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-black text-foreground">Something went wrong</h1>
-            <p className="text-sm text-muted-foreground">We encountered an unexpected error</p>
+            <h1 className="text-2xl font-black text-foreground">
+              {chunkError ? 'Page update needed' : 'Something went wrong'}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {chunkError
+                ? 'A newer version of Resume PRO may have been deployed or a page module failed to load.'
+                : 'We encountered an unexpected error'}
+            </p>
           </div>
         </div>
 
-        <p className="mt-4 text-foreground/80 leading-7">{message}</p>
+        <p className="mt-4 text-foreground/80 leading-7 break-all">{message}</p>
 
         {errorInfo?.componentStack && (
           <details className="mt-4 text-xs text-muted-foreground">
@@ -35,7 +43,15 @@ export default function ErrorFallback({ error, errorInfo, onRetry }) {
         <p className="mt-4 text-muted-foreground text-sm break-all">Location: {location.pathname}</p>
 
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
-          {hasRetry ? (
+          {chunkError ? (
+            <button
+              type="button"
+              className="rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground shadow-elevation-2 hover:brightness-110 transition"
+              onClick={() => window.location.reload()}
+            >
+              Reload Page
+            </button>
+          ) : hasRetry ? (
             <button
               type="button"
               className="rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground shadow-elevation-2 hover:brightness-110 transition"

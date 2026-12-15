@@ -32,6 +32,7 @@ export default {
           DEFAULT: withOpacity('--primary'),
           foreground: withOpacity('--primary-foreground'),
           hover: withOpacity('--primary-hover'),
+          text: withOpacity('--primary-text'),
         },
         secondary: {
           DEFAULT: withOpacity('--secondary'),

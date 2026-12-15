@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import ErrorFallback from './ErrorFallback.jsx'
+import { isChunkLoadError } from '../lib/lazyWithRetry.js'
 
 export class ErrorBoundary extends Component {
   state = { hasError: false, error: null, errorInfo: null }
@@ -17,6 +18,10 @@ export class ErrorBoundary extends Component {
   }
 
   handleRetry = () => {
+    if (isChunkLoadError(this.state.error)) {
+      window.location.reload()
+      return
+    }
     this.setState({ hasError: false, error: null, errorInfo: null })
   }
 

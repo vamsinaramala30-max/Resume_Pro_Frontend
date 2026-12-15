@@ -641,13 +641,13 @@ export default function CareerDocuments() {
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center space-y-3">
-            <AlertCircle className="h-8 w-8 text-rose-400 mx-auto" />
-            <p className="text-sm text-rose-300">{error}</p>
+          <div role="alert" className="rounded-3xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
+            <AlertCircle className="h-8 w-8 text-error mx-auto" />
+            <p className="text-sm font-medium text-error">{error}</p>
             <button
               type="button"
               onClick={loadOverview}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-card px-4 py-2 text-xs font-bold text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-error/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>

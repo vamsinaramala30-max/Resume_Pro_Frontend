@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Crown, FileText, Trash2, Edit, Calendar, Plus, Copy, Search,
-  Pencil, Star, FileUp, ArrowUpDown, RefreshCw, X,
+  Pencil, Star, FileUp, ArrowUpDown,
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import { Button, Card, Modal, Input, ErrorState } from '../components/ui/index.jsx';
 import ImportResumeModal from '../components/resume/ImportResumeModal.jsx';
 import { useAuth } from '../lib/authStore.js';
 import { useToasts } from '../lib/toastStore.js';
@@ -62,17 +61,6 @@ export default function MyResumes() {
   useEffect(() => {
     loadResumes();
   }, [loadResumes]);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setConfirmDelete(null);
-        setRenameTarget(null);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const handleEdit = (resume) => {
     navigate(`/builder/${resume.id}`);
@@ -202,7 +190,7 @@ export default function MyResumes() {
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
           <div>
-            <div className="text-primary font-black text-sm uppercase tracking-wider flex items-center gap-2 mb-2">
+            <div className="text-primary-text font-black text-sm uppercase tracking-wider flex items-center gap-2 mb-2">
               <FileText className="h-4 w-4" />
               Document Vault
             </div>
@@ -230,7 +218,7 @@ export default function MyResumes() {
               onClick={() => setImportOpen(true)}
               className="flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-4 py-3 font-bold text-sm transition-all"
             >
-              <FileUp className="h-4 w-4 text-primary" />
+              <FileUp className="h-4 w-4 text-primary-text" />
               Import PDF / DOCX
             </button>
             <button
@@ -280,7 +268,7 @@ export default function MyResumes() {
               </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs">
-                <ArrowUpDown className="h-3.5 w-3.5 text-primary" />
+                <ArrowUpDown className="h-3.5 w-3.5 text-primary-text" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
@@ -303,16 +291,11 @@ export default function MyResumes() {
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-6 text-center text-rose-500 space-y-3">
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={loadResumes}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-card px-4 py-2 text-xs font-bold text-foreground"
-            >
-              <RefreshCw className="h-3.5 w-3.5" /> Retry
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load resumes"
+            message={error}
+            onRetry={loadResumes}
+          />
         ) : filtered.length === 0 ? (
           <Card className="bg-card border-border p-10 text-center rounded-3xl">
             <FileText className="h-14 w-14 text-muted mx-auto mb-4" />
@@ -356,7 +339,7 @@ export default function MyResumes() {
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                             resume.premium
-                              ? 'bg-primary/10 text-primary border border-primary/20'
+                              ? 'bg-primary/15 text-primary-text border border-primary/25'
                               : 'bg-surface-elevated text-muted border border-border'
                           }`}
                         >
@@ -400,7 +383,7 @@ export default function MyResumes() {
                         onClick={() => openRenameModal(resume)}
                         title="Rename resume"
                         aria-label={`Rename ${resume.title || 'resume'}`}
-                        className="p-1 text-muted hover:text-primary rounded-lg shrink-0"
+                        className="p-1 text-muted hover:text-primary-text rounded-lg shrink-0"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -454,91 +437,76 @@ export default function MyResumes() {
       </div>
 
       {/* Rename Modal */}
-      {renameTarget && (
-        <div
-          className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Rename Resume"
-        >
-          <form
-            onSubmit={executeRename}
-            className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-foreground">Rename Resume</h2>
-              <button
-                type="button"
-                onClick={() => setRenameTarget(null)}
-                aria-label="Close rename modal"
-                className="p-1 text-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <input
-              type="text"
-              autoFocus
-              maxLength={200}
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              placeholder="Resume title"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-            />
-            <div className="flex justify-end gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => setRenameTarget(null)}
-                className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={busyId === renameTarget.id}
-                className="rounded-xl bg-primary text-primary-foreground px-4 py-2 text-xs font-bold hover:brightness-110 disabled:opacity-50"
-              >
-                {busyId === renameTarget.id ? 'Saving...' : 'Save Name'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(renameTarget)}
+        onClose={() => setRenameTarget(null)}
+        title="Rename Resume"
+        description="Update the display title for this resume."
+        size="sm"
+      >
+        <form onSubmit={executeRename} className="space-y-4">
+          <Input
+            type="text"
+            autoFocus
+            maxLength={200}
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            placeholder="Resume title"
+            aria-label="Resume title"
+          />
+          <div className="flex justify-end gap-3 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRenameTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              isLoading={busyId === renameTarget?.id}
+            >
+              Save Name
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Accessible Delete Confirmation Dialog */}
-      {confirmDelete && (
-        <div
-          className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm Delete Resume"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4">
-            <h2 className="text-lg font-bold text-foreground">Delete Resume?</h2>
-            <p className="text-sm text-muted">
-              Are you sure you want to delete{' '}
-              <strong className="text-foreground">{confirmDelete.title || 'Untitled Resume'}</strong>?
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={executeDelete}
-                disabled={busyId === confirmDelete.id}
-                className="rounded-xl bg-rose-500 text-white px-4 py-2 text-xs font-bold hover:brightness-110 disabled:opacity-50"
-              >
-                {busyId === confirmDelete.id ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        title="Delete Resume?"
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={executeDelete}
+              isLoading={busyId === confirmDelete?.id}
+            >
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">
+          Are you sure you want to delete{' '}
+          <strong className="text-foreground">{confirmDelete?.title || 'Untitled Resume'}</strong>?
+        </p>
+      </Modal>
 
       <ImportResumeModal
         open={importOpen}

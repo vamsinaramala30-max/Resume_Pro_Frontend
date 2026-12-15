@@ -1,13 +1,13 @@
 import { createEmptyResumeV2, normalizeResumePayload, makeId } from '../resume/schemaV2.js';
 
 export const APPLICATION_STATUS_META = [
-  { id: 'saved', label: 'Saved', badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-500/30' },
-  { id: 'applied', label: 'Applied', badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
-  { id: 'screening', label: 'Screening', badgeClass: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30' },
-  { id: 'interview', label: 'Interview', badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-  { id: 'offer', label: 'Offer', badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-  { id: 'rejected', label: 'Rejected', badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
-  { id: 'withdrawn', label: 'Withdrawn', badgeClass: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30' },
+  { id: 'saved', label: 'Saved', badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30' },
+  { id: 'applied', label: 'Applied', badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30' },
+  { id: 'screening', label: 'Screening', badgeClass: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30' },
+  { id: 'interview', label: 'Interview', badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' },
+  { id: 'offer', label: 'Offer', badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
+  { id: 'rejected', label: 'Rejected', badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30' },
+  { id: 'withdrawn', label: 'Withdrawn', badgeClass: 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/30' },
 ];
 
 export const INTERVIEW_STAGE_LABELS = {
@@ -46,23 +46,46 @@ function mergeArrayByKey(existing = [], incoming = [], keyFn) {
 
 function mergeSkillGroups(existing = [], incoming = []) {
   const map = new Map();
+  const buildEntries = (g) => {
+    const rawEntries = Array.isArray(g?.entries) && g.entries.length > 0
+      ? g.entries
+      : (g?.items || []).map((name) => ({ name, level: '', yearsOfExperience: null }));
+    const result = [];
+    const seen = new Set();
+    for (const entry of rawEntries) {
+      const name = String(entry?.name || '').trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      result.push({
+        name,
+        level: entry?.level || '',
+        yearsOfExperience: entry?.yearsOfExperience ?? null,
+      });
+    }
+    return result;
+  };
+
   for (const g of existing || []) {
     const cat = g.category || 'Skills';
+    const entries = buildEntries(g);
     map.set(cat.toLowerCase(), {
       id: g.id || makeId(),
       category: cat,
-      items: [...(g.items || [])],
+      items: entries.map((e) => e.name),
+      entries,
     });
   }
   for (const g of incoming || []) {
     const cat = g.category || 'Skills';
     const key = cat.toLowerCase();
-    const target = map.get(key) || { id: g.id || makeId(), category: cat, items: [] };
+    const target = map.get(key) || { id: g.id || makeId(), category: cat, items: [], entries: [] };
     const seen = new Set(target.items.map((x) => x.toLowerCase()));
-    for (const skill of g.items || []) {
-      if (skill && !seen.has(skill.toLowerCase())) {
-        seen.add(skill.toLowerCase());
-        target.items.push(skill);
+    const incomingEntries = buildEntries(g);
+    for (const entry of incomingEntries) {
+      if (!seen.has(entry.name.toLowerCase())) {
+        seen.add(entry.name.toLowerCase());
+        target.items.push(entry.name);
+        target.entries.push(entry);
       }
     }
     map.set(key, target);
@@ -71,7 +94,7 @@ function mergeSkillGroups(existing = [], incoming = []) {
 }
 
 /**
- * Selectively applies verified Career Profile data into a resume payload without mutating
+ * Selectively applies saved Career Profile data into a resume payload without mutating
  * either input or altering unchosen sections.
  */
 export function applyCareerProfileToResume(
@@ -131,12 +154,21 @@ export function applyCareerProfileToResume(
   }
 
   if (chosen.has('experience') && Array.isArray(profile.experience)) {
+    const mappedExperience = profile.experience.map((e) => {
+      const mergedBullets = Array.from(
+        new Set([...(e.bullets || []), ...(e.achievements || [])].filter(Boolean))
+      );
+      return {
+        ...e,
+        bullets: mergedBullets,
+      };
+    });
     next.experience =
       mode === 'replace'
-        ? structuredClone(profile.experience)
+        ? structuredClone(mappedExperience)
         : mergeArrayByKey(
             next.experience,
-            profile.experience,
+            mappedExperience,
             (e) => `${e.role || ''}|${e.company || ''}|${e.startDate || ''}`.toLowerCase()
           );
   }
@@ -197,6 +229,52 @@ export function applyCareerProfileToResume(
 export function createResumeFromCareerProfile(careerProfile, user = null, templateId = 'ats') {
   const empty = createEmptyResumeV2(templateId);
   return applyCareerProfileToResume(empty, careerProfile, { mode: 'replace', user });
+}
+
+export function buildProfileCompletionSummary(profile = {}) {
+  const p = profile && typeof profile === 'object' ? profile : {};
+  const coreSections = [
+    { key: 'headline', label: 'Professional Headline', done: Boolean(String(p.headline || '').trim()), hint: 'Add your role title or focus.' },
+    { key: 'summary', label: 'Career Summary', done: Boolean(String(p.summary || '').trim().length >= 25), hint: 'Write a short summary (25+ characters).' },
+    { key: 'contact', label: 'Contact & Links', done: Boolean(p.phone || p.location || p.linkedin || p.github || p.website), hint: 'Add phone, location, LinkedIn, GitHub, or website.' },
+    { key: 'experience', label: 'Work Experience', done: Array.isArray(p.experience) && p.experience.length > 0, hint: 'Add a work or internship entry.' },
+    { key: 'education', label: 'Education', done: Array.isArray(p.education) && p.education.length > 0, hint: 'Add your academic qualification.' },
+    { key: 'skills', label: 'Skills', done: Array.isArray(p.skills) && p.skills.some((g) => (g.items || []).length > 0), hint: 'Add technical or non-technical skills.' },
+    { key: 'projects', label: 'Projects', done: Array.isArray(p.projects) && p.projects.length > 0, hint: 'Add a project showing practical work.' },
+  ];
+
+  const optionalSections = [
+    { key: 'certifications', label: 'Certifications', done: Array.isArray(p.certifications) && p.certifications.length > 0, optional: true, hint: 'Optional: add certifications or credentials.' },
+    { key: 'achievementsLanguages', label: 'Achievements & Languages', done: (Array.isArray(p.achievements) && p.achievements.length > 0) || (Array.isArray(p.languages) && p.languages.length > 0), optional: true, hint: 'Optional: add achievements or languages.' },
+    { key: 'preferences', label: 'Career Preferences', done: (Array.isArray(p.targetRoles) && p.targetRoles.length > 0) || (Array.isArray(p.careerInterests) && p.careerInterests.length > 0) || (Array.isArray(p.preferredLocations) && p.preferredLocations.length > 0) || (p.workMode && p.workMode !== 'unspecified'), optional: true, hint: 'Optional: add target roles, preferred locations, work mode, or interests.' },
+  ];
+
+  const sections = [...coreSections, ...optionalSections];
+  const completed = coreSections.filter((s) => s.done).length;
+  const completedAll = sections.filter((s) => s.done).length;
+  return {
+    completed,
+    total: coreSections.length,
+    percent: Math.round((completed / coreSections.length) * 100),
+    missing: coreSections.filter((s) => !s.done).map((s) => s.label),
+    completedAll,
+    totalAll: sections.length,
+    sections,
+  };
+}
+
+export function mergeLegacyDefaultsIntoProfile(profile = {}, legacyDefaults = {}, fields = ['headline', 'summary', 'phone', 'location'], overwrite = false) {
+  const next = structuredClone(profile || {});
+  const chosen = new Set(fields);
+  for (const field of ['headline', 'summary', 'phone', 'location']) {
+    if (!chosen.has(field)) continue;
+    const incoming = String(legacyDefaults?.[field] || '').trim();
+    if (!incoming) continue;
+    if (overwrite || !String(next[field] || '').trim()) {
+      next[field] = incoming;
+    }
+  }
+  return next;
 }
 
 export function buildFolderBreadcrumbs(folders = [], activeFolderId = null) {

@@ -1,4 +1,19 @@
 import { useEffect, useState } from 'react'
+import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from 'lucide-react'
+
+const TYPE_STYLES = {
+  success: 'border-l-4 border-l-success',
+  error: 'border-l-4 border-l-error',
+  warning: 'border-l-4 border-l-warning',
+  info: 'border-l-4 border-l-info',
+}
+
+const TYPE_ICONS = {
+  success: { Icon: CheckCircle2, className: 'text-success' },
+  error: { Icon: AlertCircle, className: 'text-error' },
+  warning: { Icon: AlertTriangle, className: 'text-warning' },
+  info: { Icon: Info, className: 'text-info' },
+}
 
 export default function Toast({ toasts, onRemove }) {
   const [mounted, setMounted] = useState(false)
@@ -7,49 +22,44 @@ export default function Toast({ toasts, onRemove }) {
     setMounted(true)
   }, [])
 
-  const typeStyles = {
-    success: 'border-l-4 border-l-green-500',
-    error: 'border-l-4 border-l-red-500',
-    warning: 'border-l-4 border-l-amber-500',
-    info: 'border-l-4 border-l-blue-500',
-  }
-
-  const typeIcons = {
-    success: '✅',
-    error: '⚠️',
-    warning: '⚠️',
-    info: 'ℹ️',
-  }
-
   return (
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed top-20 right-4 z-[2000] flex flex-col gap-3 max-w-sm w-full"
+      className="fixed top-20 right-4 z-[2000] flex flex-col gap-3 max-w-sm w-[calc(100vw-2rem)] sm:w-full pointer-events-none"
     >
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className={
-            'rounded-2xl border border-border bg-card shadow-card-hover px-4 py-3 text-sm text-foreground flex items-start gap-3 transition-all duration-300 ' +
-            (typeStyles[t.type] || '') + ' ' +
-            (mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2')
-          }
-        >
-          <div className="mt-0.5 shrink-0">{typeIcons[t.type] || 'ℹ️'}</div>
-          <div className="flex-1 min-w-0">
-            <div className="font-bold text-foreground">{t.title}</div>
-            {t.message ? <div className="text-muted-foreground text-xs mt-0.5">{t.message}</div> : null}
-          </div>
-          <button
-            onClick={() => onRemove(t.id)}
-            className="text-muted-foreground hover:text-foreground transition shrink-0 p-1 rounded-lg hover:bg-surface-elevated"
-            aria-label="Dismiss"
+      {toasts.map((t) => {
+        const iconEntry = TYPE_ICONS[t.type] || TYPE_ICONS.info
+        const Icon = iconEntry.Icon
+        const role = t.type === 'error' ? 'alert' : 'status'
+
+        return (
+          <div
+            key={t.id}
+            role={role}
+            className={
+              'pointer-events-auto rounded-2xl border border-border bg-card shadow-card-hover px-4 py-3 text-sm text-foreground flex items-start gap-3 transition-all duration-300 ' +
+              (TYPE_STYLES[t.type] || TYPE_STYLES.info) +
+              ' ' +
+              (mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2')
+            }
           >
-            ✕
-          </button>
-        </div>
-      ))}
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconEntry.className}`} aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-foreground">{t.title}</div>
+              {t.message ? <div className="text-muted text-xs mt-0.5 leading-relaxed">{t.message}</div> : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => onRemove(t.id)}
+              className="text-muted hover:text-foreground transition shrink-0 p-1 rounded-lg hover:bg-surface-hover"
+              aria-label="Dismiss notification"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )
+      })}
     </div>
   )
 }

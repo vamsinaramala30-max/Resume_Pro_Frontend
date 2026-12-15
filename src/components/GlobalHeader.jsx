@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { isPremiumUser } from '../lib/premium.js'
 import { apiListApplications, apiListInterviews } from '../lib/apiCareer.js'
 import { getDueReminders } from '../lib/career/careerHelpers.js'
+import { MAIN_NAV_ITEMS, GUEST_NAV_ITEMS, isNavItemActive } from '../lib/navigation.js'
 import {
   Home,
   User,
@@ -13,7 +14,6 @@ import {
   Bell,
   Menu,
   X,
-  Sparkles,
   ChevronDown,
   Layout,
   Star,
@@ -24,6 +24,7 @@ import {
   Briefcase,
   LayoutDashboard,
   UserCheck,
+  FolderOpen,
 } from 'lucide-react'
 
 const dropdownVariants = {
@@ -62,8 +63,9 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
         <h3 className="font-semibold text-sm text-foreground">Notifications</h3>
         {unreadCount > 0 && onMarkAllRead && (
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onMarkAllRead(); }}
-            className="text-xs font-medium text-primary hover:text-primary-hover transition-colors cursor-pointer"
+            className="text-xs font-medium text-primary-text hover:underline transition-colors cursor-pointer"
           >
             Mark all read
           </button>
@@ -108,12 +110,14 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
 
 function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
   const menuItems = [
-    { to: '/career', label: 'Career Hub', icon: LayoutDashboard },
+    { to: '/career', label: 'Home Dashboard', icon: LayoutDashboard },
     { to: '/career/profile', label: 'Career Profile', icon: UserCheck },
+    { to: '/career/documents', label: 'Documents', icon: FolderOpen },
     { to: '/career/jobs', label: 'Job Tracker', icon: Briefcase },
     { to: '/resumes', label: 'My Resumes', icon: FileSignature },
     { to: '/profile', label: 'Account Profile', icon: User },
     { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/plans', label: 'Plans & Pricing', icon: Zap },
   ]
 
   if (isPremium) {
@@ -132,8 +136,8 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
         <div className="text-sm font-semibold text-foreground truncate">{user?.name || 'User Profile'}</div>
         <div className="text-xs text-muted truncate mt-0.5">{user?.email}</div>
         {isPremium && (
-          <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-primary/10 border border-primary/20 px-2 py-1 text-[11px] font-semibold text-primary w-fit">
-            <Star className="h-3 w-3 fill-primary" />
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-primary/15 border border-primary/25 px-2 py-1 text-[11px] font-semibold text-primary-text w-fit">
+            <Star className="h-3 w-3 fill-primary text-primary" />
             Premium Member
           </div>
         )}
@@ -155,8 +159,9 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
 
       <div className="border-t border-border mt-1 pt-1">
         <button
+          type="button"
           onClick={() => { onClose(); onLogout(); }}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-error hover:bg-error/10 transition-all cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
           Logout
@@ -294,56 +299,60 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const handleMarkRead = (id) => {
     const updated = notifications.map(n => n.id === id ? { ...n, read: true } : n)
     setNotifications(updated)
-    localStorage.setItem('royalNotifications', JSON.stringify(updated))
+    try {
+      localStorage.setItem('royalNotifications', JSON.stringify(updated))
+    } catch {
+      // ignore storage quota errors
+    }
   }
 
   const handleMarkAllRead = () => {
     const updated = notifications.map(n => ({ ...n, read: true }))
     setNotifications(updated)
-    localStorage.setItem('royalNotifications', JSON.stringify(updated))
+    try {
+      localStorage.setItem('royalNotifications', JSON.stringify(updated))
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  const guestIcons = {
+    'guest-home': Home,
+    'guest-templates': Layout,
+    'guest-plans': Zap,
   }
 
   const navLinks = user
-    ? [
-      { to: '/career', label: 'Career Hub', icon: LayoutDashboard, matchPrefix: '/career' },
-      { to: '/resumes', label: 'My Resumes', icon: FileSignature },
-      { to: '/builder', label: 'Workspace', icon: Sparkles },
-      { to: '/templates', label: 'Templates', icon: Layout },
-      { to: '/plans', label: 'Plans', icon: Zap },
-    ]
-    : [
-      { to: '/', label: 'Home', icon: Home },
-      { to: '/templates', label: 'Templates', icon: Layout },
-      { to: '/plans', label: 'Plans', icon: Zap },
-    ]
+    ? MAIN_NAV_ITEMS
+    : GUEST_NAV_ITEMS.map((item) => ({ ...item, icon: guestIcons[item.id] || Home }))
 
   const hasUnread = notifications.some(n => !n.read)
 
   return (
-    <header className="fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-[1400px] z-50 rounded-2xl border border-border bg-card/75 backdrop-blur-xl shadow-2xl transition-all duration-300">
-      <div className="mx-auto flex h-16 w-full items-center justify-between px-6">
-        <Link to={user ? '/select' : '/'} className="flex items-center gap-2.5 group focus:outline-none">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl text-amber-400 transition-all group-hover:bg-amber-500/20 group-hover:scale-105 ring-1 ring-amber-500/20 overflow-hidden p-1">
+    <header className="fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-[1360px] z-50 rounded-2xl border border-border bg-card/85 backdrop-blur-xl shadow-card-hover transition-all duration-300">
+      <div className="mx-auto flex h-16 w-full items-center justify-between px-3 sm:px-6 gap-2">
+        <Link to={user ? '/career' : '/'} className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none min-w-0">
+          <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all group-hover:bg-primary/15 group-hover:scale-105 ring-1 ring-primary/25 overflow-hidden p-1">
             <img src="/resumePro.png" alt="Resume PRO Icon" className="h-full w-full object-contain" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-foreground">
-            Resume <span className="bg-gradient-to-r from-amber-400 to-yellow-200 bg-clip-text text-transparent">PRO</span>
+          <span className="text-base sm:text-lg font-bold tracking-tight text-foreground truncate">
+            Resume <span className="text-primary-text">PRO</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
           {navLinks.map((link) => {
-            const isActive = link.matchPrefix
-              ? location.pathname.startsWith(link.matchPrefix)
-              : location.pathname === link.to
+            const isActive = isNavItemActive(link, location.pathname)
+            const Icon = link.icon
             return (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`group relative rounded-xl px-4 py-2 text-sm font-medium transition-all focus:outline-none flex items-center gap-2 ${isActive ? 'text-foreground font-semibold' : 'text-muted hover:text-foreground'
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative rounded-xl px-3.5 py-2 text-sm font-medium transition-all focus:outline-none flex items-center gap-2 ${isActive ? 'text-foreground font-semibold' : 'text-muted hover:text-foreground'
                   }`}
               >
-                <link.icon className={`h-4 w-4 transition-colors ${isActive ? 'text-primary' : 'text-muted group-hover:text-foreground'}`} />
+                <Icon className={`h-4 w-4 transition-colors ${isActive ? 'text-primary-text' : 'text-muted group-hover:text-foreground'}`} aria-hidden="true" />
                 <span className="relative z-10">{link.label}</span>
                 <span className={`absolute bottom-0 left-1/2 h-[2px] -translate-x-1/2 bg-primary transition-all duration-300 rounded-full ${isActive ? 'w-1/2' : 'w-0 group-hover:w-1/2'
                   }`} />
@@ -355,7 +364,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {isPremium && (
             <Link
               to="/premium/dashboard"
@@ -385,9 +394,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           {!isPremium && user && (
             <Link
               to="/plans"
-              className="hidden items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 px-3 py-1.5 text-xs font-bold text-primary transition-all sm:flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/15 hover:bg-primary/25 px-3 py-1.5 text-xs font-bold text-primary-text transition-all sm:flex"
             >
-              <Zap className="h-3 w-3 fill-primary/20 animate-pulse text-primary" />
+              <Zap className="h-3 w-3 text-primary-text" />
               Upgrade to PRO
             </Link>
           )}
@@ -476,27 +485,55 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             exit="exit"
             className="border-t border-border bg-card/95 backdrop-blur-2xl md:hidden overflow-hidden"
           >
-            <nav className="flex flex-col p-4 gap-1">
+            <nav aria-label="Mobile navigation" className="flex flex-col p-4 gap-1">
               {navLinks.map((link) => {
-                const isActive = link.matchPrefix
-                  ? location.pathname.startsWith(link.matchPrefix)
-                  : location.pathname === link.to
+                const isActive = isNavItemActive(link, location.pathname)
+                const Icon = link.icon
                 return (
                   <Link
                     key={link.to}
                     to={link.to}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${isActive
                       ? 'bg-surface-hover text-foreground font-semibold'
                       : 'text-muted hover:bg-surface-hover hover:text-foreground'
                       }`}
                   >
-                    <link.icon className={`h-4 w-4 ${isActive ? 'text-primary' : 'text-muted'}`} />
+                    <Icon className={`h-4 w-4 ${isActive ? 'text-primary-text' : 'text-muted'}`} aria-hidden="true" />
                     <span>{link.label}</span>
                   </Link>
                 )
               })}
 
-              {!user && (
+              {user ? (
+                <div className="mt-2 pt-2 border-t border-border/70 flex flex-col gap-1">
+                  <Link
+                    to="/career/documents"
+                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-all"
+                  >
+                    <FolderOpen className="h-4 w-4 text-muted" aria-hidden="true" />
+                    <span>Documents</span>
+                  </Link>
+                  <Link
+                    to="/settings"
+                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-all"
+                  >
+                    <Settings className="h-4 w-4 text-muted" aria-hidden="true" />
+                    <span>Settings</span>
+                  </Link>
+                  <Link
+                    to={isPremium ? '/premium/dashboard' : '/plans'}
+                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-primary-text hover:bg-primary/10 transition-all"
+                  >
+                    {isPremium ? (
+                      <Crown className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                    ) : (
+                      <Zap className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                    )}
+                    <span>{isPremium ? 'Subscription Status' : 'Upgrade & Plans'}</span>
+                  </Link>
+                </div>
+              ) : (
                 <Link
                   to="/auth"
                   className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-md"
