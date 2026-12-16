@@ -42,6 +42,15 @@
   --muted: #6f665a;
   --muted-foreground: #5e554a;
 
+  /* Copilot AI Accent — Deep Verdigris Spruce */
+  --copilot: #0f766e;
+  --copilot-hover: #0d5e58;
+  --copilot-foreground: #ffffff;
+  --copilot-text: #0f766e;
+  --copilot-surface: #f2f8f7;
+  --copilot-tint: rgba(15, 118, 110, 0.085);
+  --copilot-border: rgba(15, 118, 110, 0.24);
+
   --shadow-card: 0 1px 2px rgba(31, 27, 22, 0.05);
   --shadow-card-hover: 0 8px 24px rgba(31, 27, 22, 0.06);
 
@@ -93,6 +102,15 @@
   --ring: #d4ad5a;
   --muted: #9b9387;
   --muted-foreground: #aaa398;
+
+  /* Copilot AI Accent — Illuminated Sea-Jade (Dark) */
+  --copilot: #0d9488;
+  --copilot-hover: #14b8a6;
+  --copilot-foreground: #ffffff;
+  --copilot-text: #5eead4;
+  --copilot-surface: #121f1e;
+  --copilot-tint: rgba(20, 184, 166, 0.14);
+  --copilot-border: rgba(45, 212, 191, 0.28);
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.35);

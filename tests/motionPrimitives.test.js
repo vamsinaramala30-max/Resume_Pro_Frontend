@@ -322,6 +322,14 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
 
     const settingsSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/pages/Settings.jsx'), 'utf8')
     assert.match(settingsSrc, /flex-nowrap overflow-x-auto no-scrollbar/)
+
+    const chatMod = await vite.ssrLoadModule('/src/components/ai/ChatBotAIAssistant.jsx')
+    const chatHtml = renderToStaticMarkup(
+      React.createElement(MemoryRouter, null, React.createElement(chatMod.default)),
+    )
+    assert.match(chatHtml, /Open AI assistant/)
+    assert.match(chatHtml, /Copilot/)
+    assert.match(chatHtml, /--copilot/)
   } finally {
     await vite.close()
   }
