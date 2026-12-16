@@ -69,6 +69,7 @@ import {
 import { useAuth } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
 import { useSeo } from '../../lib/seo.js';
+import { isValidOptionalWebUrl } from '../../lib/validators.js';
 
 const PROFILE_SUBTABS = [
   { to: '/career/profile', label: 'Career Profile', icon: UserCheck, exact: true },
@@ -102,25 +103,6 @@ const WORK_MODE_OPTIONS = [
   { value: 'onsite', label: 'On-site' },
   { value: 'flexible', label: 'Flexible' },
 ];
-
-function isValidOptionalWebUrl(val) {
-  const s = String(val ?? '').trim();
-  if (!s) return true;
-  if (/[\s\u0000-\u001F\u007F]/.test(s)) return false;
-  if (/^(javascript|data|vbscript|file):/i.test(s)) return false;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^https?:\/\//i.test(s)) {
-    return false;
-  }
-  const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
-  try {
-    const parsed = new URL(withScheme);
-    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) return false;
-    if (!/^https?:\/\//i.test(s) && !parsed.hostname.includes('.')) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function validateProfileBeforeSave(profile) {
   const errors = {};
@@ -1085,7 +1067,7 @@ export default function CareerProfile() {
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>{sk.name}</span>
                           {sk.bestScorePercent !== null && (
-                            <span className="font-black">({sk.bestScorePercent}% • {sk.proficiencyBand || 'Assessed'})</span>
+                            <span className="font-mono font-medium tabular-nums">({sk.bestScorePercent}% • {sk.proficiencyBand || 'Assessed'})</span>
                           )}
                         </Link>
                       ))}

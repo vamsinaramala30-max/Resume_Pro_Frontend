@@ -4,6 +4,11 @@ import { ArrowRight, BookOpen, Clock, Search, Tag, X } from 'lucide-react';
 import Breadcrumbs from '../../components/Breadcrumbs.jsx';
 import { useSeo, injectJsonLd } from '../../lib/seo.js';
 import {
+  SpatialTiltSurface,
+  RegistrationCorners,
+  ScrollHairlineRule,
+} from '../../components/ui/MotionPrimitives.jsx';
+import {
   blogCategories,
   blogPosts,
   blogTags,
@@ -62,18 +67,18 @@ export default function BlogIndex() {
           ]}
         />
 
-        <header className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary-text">
+        <header className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-card space-y-5">
+          <div className="font-mono text-xs text-primary-text flex items-center gap-2">
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            Career &amp; Resume Playbook
+            <span>Career &amp; Resume Playbook</span>
           </div>
 
           <div className="space-y-2 max-w-2xl">
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground">
+            <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
               Practical strategies for modern job searches
             </h1>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Research-backed advice on passing ATS parsers, quantifying achievements, aligning LinkedIn profiles, and using AI thoughtfully.
+              Guidance on passing ATS parsers, quantifying achievements, aligning LinkedIn profiles, and editing cleanly with AI.
             </p>
           </div>
 
@@ -160,76 +165,135 @@ export default function BlogIndex() {
         </header>
 
         {filteredPosts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center space-y-3">
-            <h2 className="text-lg font-bold text-foreground">No matching articles found</h2>
+          <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center space-y-3">
+            <h2 className="text-lg font-medium text-foreground">No matching articles found</h2>
             <p className="text-sm text-muted max-w-md mx-auto">
               Try clearing active filters or searching a broader term like &ldquo;ATS&rdquo; or &ldquo;LinkedIn&rdquo;.
             </p>
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-xs font-medium text-primary-foreground"
             >
               Show All Articles
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2">
-            {filteredPosts.map((post) => (
-              <article
-                key={post.slug}
-                className="group rounded-3xl border border-border bg-card p-6 shadow-card hover:shadow-card-hover hover:border-primary/40 transition flex flex-col justify-between space-y-5"
-              >
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 font-bold text-primary-text">
-                      {post.category}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-muted">
-                      <Clock className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
-                      {post.readingTimeMinutes} min read
-                    </span>
-                  </div>
+          (() => {
+            const [leadPost, ...restPosts] = filteredPosts;
+            return (
+              <div className="space-y-10">
+                {leadPost && (
+                  <SpatialTiltSurface maxTilt={1.2}>
+                    <article className="relative rounded-2xl border border-border border-t-4 border-t-primary bg-card p-6 sm:p-8 shadow-card-hover grid gap-6 lg:grid-cols-12 items-center overflow-hidden">
+                      <RegistrationCorners className="hidden sm:block" />
+                      <div className="lg:col-span-8 space-y-3">
+                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-primary-text">
+                            01 · Featured Dispatch
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-medium text-primary-text">
+                            {leadPost.category}
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-mono text-muted tabular-nums">
+                            <Clock className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                            {leadPost.readingTimeMinutes} min read
+                          </span>
+                        </div>
 
-                  <h2 className="text-xl font-black text-foreground group-hover:text-primary-text transition-colors">
-                    <Link to={`/blog/${post.slug}`} className="hover:underline">
-                      {post.title}
-                    </Link>
-                  </h2>
+                        <h2 className="font-display text-2xl sm:text-3xl font-normal text-foreground">
+                          <Link to={`/blog/${leadPost.slug}`} className="hover:text-primary-text transition-colors">
+                            {leadPost.title}
+                          </Link>
+                        </h2>
 
-                  <p className="text-sm text-muted leading-relaxed">
-                    {post.excerpt}
-                  </p>
+                        <p className="text-sm sm:text-base text-muted leading-relaxed max-w-2xl">
+                          {leadPost.excerpt}
+                        </p>
+                      </div>
 
-                  {post.tags?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {post.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-lg border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted"
+                      <div className="lg:col-span-4 rounded-xl border border-border bg-surface/75 p-5 flex flex-col justify-between gap-4">
+                        <div className="space-y-2 text-xs text-muted">
+                          <div>{leadPost.author || 'Resume PRO Team'}</div>
+                          <div className="font-mono tabular-nums">
+                            {new Date(leadPost.publishedAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <Link
+                          to={`/blog/${leadPost.slug}`}
+                          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
                         >
-                          #{tag}
-                        </span>
+                          Read Featured Guide <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </article>
+                  </SpatialTiltSurface>
+                )}
+
+                {restPosts.length > 0 && (
+                  <div className="space-y-4">
+                    <ScrollHairlineRule label="ALL PLAYBOOK GUIDES" meta={`${restPosts.length} MORE`} />
+                    <div className="border-y border-border divide-y divide-border">
+                      {restPosts.map((post, idx) => (
+                        <article
+                          key={post.slug}
+                          className="group py-5 sm:py-6 flex flex-col md:flex-row md:items-start justify-between gap-4 hover:bg-surface-hover/30 px-2 sm:px-3 transition-colors"
+                        >
+                          <div className="space-y-2 max-w-2xl min-w-0">
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                              <span className="font-mono text-[11px] tabular-nums text-primary-text">
+                                {String(idx + 2).padStart(2, '0')}
+                              </span>
+                              <span className="rounded-md border border-border bg-card px-2 py-0.5 font-medium text-foreground">
+                                {post.category}
+                              </span>
+                              <span className="inline-flex items-center gap-1 font-mono text-muted tabular-nums">
+                                <Clock className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                                {post.readingTimeMinutes} min
+                              </span>
+                            </div>
+
+                            <h2 className="font-display text-xl font-normal text-foreground group-hover:text-primary-text transition-colors">
+                              <Link to={`/blog/${post.slug}`} className="hover:underline">
+                                {post.title}
+                              </Link>
+                            </h2>
+
+                            <p className="text-sm text-muted leading-relaxed">{post.excerpt}</p>
+
+                            {post.tags?.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {post.tags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="font-mono text-[11px] text-muted"
+                                  >
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex md:flex-col md:items-end justify-between gap-3 shrink-0 pt-1 text-xs">
+                            <span className="font-mono text-[11px] text-muted tabular-nums">
+                              {new Date(post.publishedAt).toLocaleDateString()}
+                            </span>
+                            <Link
+                              to={`/blog/${post.slug}`}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 font-medium text-primary-text hover:underline"
+                            >
+                              Read article <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </article>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-4 border-t border-border/80 text-xs">
-                  <span className="text-muted">
-                    {post.author || 'Resume PRO Team'} •{' '}
-                    {new Date(post.publishedAt).toLocaleDateString()}
-                  </span>
-                  <Link
-                    to={`/blog/${post.slug}`}
-                    className="inline-flex min-h-[36px] items-center gap-1 font-bold text-primary-text hover:underline shrink-0"
-                  >
-                    Read article <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()
         )}
       </div>
     </div>

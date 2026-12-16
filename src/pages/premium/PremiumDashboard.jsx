@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { Crown, Sparkles, ShieldCheck, Target, Wand2, Settings, BarChart3, LayoutGrid } from 'lucide-react'
 import { TEMPLATE_LIST, TEMPLATE_SAMPLES } from '../../lib/templateSamples.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
@@ -11,16 +10,16 @@ import { calculateATSScore } from '../../lib/atsScore.js'
 
 function Meter({ label, value, hint }) {
   return (
-    <div className="rounded-3xl border border-border bg-card shadow-card p-5">
+    <div className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-sm font-bold text-foreground">{label}</div>
-          {hint && <div className="text-xs text-muted-foreground mt-1 font-medium">{hint}</div>}
+          <div className="text-sm font-medium text-foreground">{label}</div>
+          {hint && <div className="text-xs text-muted mt-1">{hint}</div>}
         </div>
-        <div className="text-primary font-black text-xl">{value}%</div>
+        <div className="text-primary-text font-mono font-medium tabular-nums text-xl">{value}%</div>
       </div>
-      <div className="mt-4 h-2 bg-surface-elevated rounded-full overflow-hidden">
-        <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${value}%` }} />
+      <div className="mt-4 h-1.5 bg-background border border-border rounded-full overflow-hidden">
+        <div className="h-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${value}%` }} />
       </div>
     </div>
   )
@@ -28,15 +27,15 @@ function Meter({ label, value, hint }) {
 
 function InfoCard({ icon: Icon, title, subtitle, children }) {
   return (
-    <div className="rounded-3xl border border-border bg-card shadow-card p-5">
+    <div className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center gap-3">
-        <Icon className="w-5 h-5 text-primary" />
+        <Icon className="w-4 h-4 text-primary-text" />
         <div>
-          <div className="text-sm font-bold text-foreground">{title}</div>
-          {subtitle && <div className="text-xs text-muted-foreground mt-1">{subtitle}</div>}
+          <div className="text-sm font-medium text-foreground">{title}</div>
+          {subtitle && <div className="text-xs text-muted mt-0.5">{subtitle}</div>}
         </div>
       </div>
-      {children && <div className="mt-4">{children}</div>}
+      {children && <div className="mt-3.5">{children}</div>}
     </div>
   )
 }
@@ -127,25 +126,24 @@ export default function PremiumDashboard() {
 
   return (
     <div className="relative z-10 w-full">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-card p-8 lg:p-12"
+      <div
+        className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-card p-6 sm:p-8 lg:p-10"
       >
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
           <div className="flex-1">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-elevated border border-border">
-              <Crown className="w-4 h-4 text-primary" />
-              <span className="text-xs font-bold tracking-widest uppercase text-foreground/80">Premium Dashboard</span>
+            <div className="inline-flex items-center gap-2 font-mono text-xs text-primary-text">
+              <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Pro Workspace Overview</span>
             </div>
-            <h1 className="mt-6 text-h2 md:text-h1 font-black tracking-tight text-foreground">Luxury tools for your next resume</h1>
-            <p className="mt-4 text-body-large text-muted-foreground max-w-2xl">
-              AI scoring, ATS optimization, premium templates, and version snapshots for every application.
+            <h1 className="mt-3 font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
+              Pro tools for your resume library
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-muted max-w-2xl leading-relaxed">
+              AI scoring, ATS diagnostics, full template access, and version snapshots across your cloud workspace.
               {cloudResumes.length > 0 ? ` Tracking ${cloudResumes.length} cloud resume${cloudResumes.length === 1 ? '' : 's'}.` : ''}
             </p>
 
-            <div className="mt-10 grid sm:grid-cols-2 gap-4">
+            <div className="mt-8 grid sm:grid-cols-2 gap-4">
               <Meter
                 label="Section Completion"
                 value={completion}
@@ -162,28 +160,28 @@ export default function PremiumDashboard() {
           {/* Right sidebar info cards */}
           <div className="md:w-[320px]">
             <div className="grid gap-4">
-              <InfoCard icon={LayoutGrid} title="Premium Templates" subtitle="Multiple design styles">
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Modern, Royal, Luxury, Creative, Executive, and Sleek layouts with richer typography and visual hierarchy.
+              <InfoCard icon={LayoutGrid} title="All Templates" subtitle="9 A4 layouts unlocked">
+                <p className="text-xs text-muted leading-relaxed">
+                  Executive, Modern, Classic, Technical, Product, and Academic layouts ready for print and PDF export.
                 </p>
               </InfoCard>
 
               <InfoCard icon={Sparkles} title="AI Resume Scoring" subtitle="Quality and clarity">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="text-xs rounded-2xl bg-surface-elevated border border-border p-3">
-                    <div className="font-black text-primary">{clarityScore}%</div>
-                    <div className="mt-1 text-muted-foreground">Clarity score</div>
+                  <div className="text-xs rounded-xl bg-surface border border-border p-3">
+                    <div className="font-mono font-medium text-primary-text tabular-nums">{clarityScore}%</div>
+                    <div className="mt-1 text-muted">Clarity score</div>
                   </div>
-                  <div className="text-xs rounded-2xl bg-surface-elevated border border-border p-3">
-                    <div className="font-black text-primary">{impactScore}%</div>
-                    <div className="mt-1 text-muted-foreground">Impact score</div>
+                  <div className="text-xs rounded-xl bg-surface border border-border p-3">
+                    <div className="font-mono font-medium text-primary-text tabular-nums">{impactScore}%</div>
+                    <div className="mt-1 text-muted">Impact score</div>
                   </div>
                 </div>
               </InfoCard>
 
               <InfoCard icon={ShieldCheck} title="ATS Optimization" subtitle="Keyword readiness">
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Learn which sections are strongest and where to improve for a higher application pass rate.
+                <p className="text-xs text-muted leading-relaxed">
+                  Review matched skills and repair formatting issues before submitting applications.
                 </p>
               </InfoCard>
             </div>
@@ -191,81 +189,80 @@ export default function PremiumDashboard() {
         </div>
 
         {/* Feature grid */}
-        <div className="mt-10 grid md:grid-cols-3 gap-4">
+        <div className="mt-8 grid md:grid-cols-3 gap-4">
           {[
-            { icon: Target, title: 'AI ATS Checker', subtitle: 'Actionable fixes for hiring systems' },
-            { icon: Wand2, title: 'Grammar Improvement', subtitle: 'Sharper sentences, stronger impact' },
-            { icon: Settings, title: 'Customization', subtitle: 'Colors, fonts, and section layout' },
+            { icon: Target, title: 'ATS Diagnostics', subtitle: 'Actionable checks for automated screening' },
+            { icon: Wand2, title: 'Bullet Coaching', subtitle: 'Tighter phrasing with your real metrics' },
+            { icon: Settings, title: 'Typography Controls', subtitle: 'Margins, density, accents, and order' },
           ].map(({ icon: Icon, title, subtitle }) => (
-            <motion.div
+            <div
               key={title}
-              whileHover={{ y: -4 }}
-              className="rounded-3xl border border-border bg-surface-elevated shadow-card p-5 hover:border-primary/30 hover:shadow-card-hover transition-all"
+              className="rounded-xl border border-border bg-surface p-5"
             >
-              <Icon className="w-6 h-6 text-primary-text" aria-hidden="true" />
-              <div className="text-sm font-bold mt-3 text-foreground">{title}</div>
-              <div className="text-xs text-muted-foreground mt-2">{subtitle}</div>
-            </motion.div>
+              <Icon className="w-5 h-5 text-primary-text" aria-hidden="true" />
+              <div className="text-sm font-medium mt-3 text-foreground">{title}</div>
+              <div className="text-xs text-muted mt-1">{subtitle}</div>
+            </div>
           ))}
         </div>
 
         {/* Resume Snapshot + AI Assist */}
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-surface-elevated p-5">
-            <div className="text-sm font-bold text-foreground uppercase tracking-[0.18em]">Resume Snapshot</div>
-            <div className="mt-4 text-sm text-muted-foreground leading-relaxed">
-              Explore premium template previews, polished spacing, and live output for every application.
+          <div className="rounded-xl border border-border bg-surface p-5">
+            <div className="font-mono text-xs text-foreground">Resume Snapshot</div>
+            <div className="mt-2.5 text-sm text-muted leading-relaxed">
+              Preview A4 templates side by side and switch styles without re-entering section content.
             </div>
-            <div className="mt-5 grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
               {TEMPLATE_LIST.filter((t) => t.premium).slice(0, 3).map((item) => (
-                <div key={item.id} className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+                <div key={item.id} className="overflow-hidden rounded-lg border border-border bg-card">
                   <div
                     className="h-24 bg-cover bg-center"
                     style={{ backgroundImage: `url(${TEMPLATE_SAMPLES[item.id]?.image || TEMPLATE_SAMPLES.modern?.bg})` }}
                   />
-                  <div className="p-2 text-xs text-muted-foreground truncate">{item.label}</div>
+                  <div className="p-2 text-xs text-muted truncate">{item.label}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-3xl border border-border bg-surface-elevated p-5">
-            <div className="text-sm font-bold text-foreground uppercase tracking-[0.18em]">AI Assist</div>
-            <div className="mt-4 text-sm text-muted-foreground leading-relaxed">
-              Use built-in AI suggestions to strengthen your career summary, sharpen project bullets, and refine keyword language for hiring managers.
+          <div className="rounded-xl border border-border bg-surface p-5">
+            <div className="font-mono text-xs text-foreground">AI Assistance</div>
+            <div className="mt-2.5 text-sm text-muted leading-relaxed">
+              Strengthen your summary, sharpen work bullets, and compare keywords against target roles.
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Personalization</div>
-                <div className="mt-2 text-sm text-foreground">Align sections to your target role with tailored wording.</div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-3.5">
+                <div className="font-mono text-xs text-muted">Role Alignment</div>
+                <div className="mt-1.5 text-xs text-foreground leading-relaxed">Align section wording to specific job descriptions.</div>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Impact</div>
-                <div className="mt-2 text-sm text-foreground">Add metrics-focused phrasing for stronger results.</div>
+              <div className="rounded-lg border border-border bg-card p-3.5">
+                <div className="font-mono text-xs text-muted">Impact</div>
+                <div className="mt-1.5 text-xs text-foreground leading-relaxed">Highlight verifiable outcomes clearly.</div>
               </div>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* CTA bar */}
-      <div className="mt-8 rounded-3xl border border-border bg-card shadow-card p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mt-6 rounded-2xl border border-border bg-card shadow-card p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="text-sm font-bold text-foreground flex items-center gap-2">
+            <div className="text-sm font-medium text-foreground flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-primary-text" aria-hidden="true" />
-              Premium Next Steps
+              Next Steps
             </div>
-            <div className="text-xs text-muted-foreground mt-2">
-              Continue editing your resume to boost your ATS score, create version snapshots, or share a public link.
+            <div className="text-xs text-muted mt-1.5">
+              Continue editing your resume to improve ATS coverage, save named snapshots, or share a public link.
             </div>
           </div>
           <button
             type="button"
             onClick={() => navigate(activeResume?.id ? `/builder/${activeResume.id}` : '/premium')}
-            className="inline-flex items-center justify-center rounded-2xl bg-primary px-5 py-3 text-sm font-black text-primary-foreground hover:brightness-110 transition shrink-0"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors shrink-0"
           >
-            {activeResume?.id ? 'Continue Latest Resume' : 'Open Premium Builder'}
+            {activeResume?.id ? 'Continue Latest Resume' : 'Open Pro Builder'}
           </button>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import { cn } from './components/ui/Button'
 import { lazyWithRetry } from './lib/lazyWithRetry.js'
 
@@ -174,18 +174,16 @@ function AppShell() {
             isAuthRoute ? 'w-full flex flex-col py-0' : 'layout-container pt-24 pb-10'
           )}
         >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              className={cn('relative w-full', isAuthRoute && 'flex-1 flex flex-col')}
-            >
-              <Suspense fallback={<RouteLoading />}>
-                <ErrorBoundary>
-                  <Routes location={location}>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className={cn('relative w-full', isAuthRoute && 'flex-1 flex flex-col')}
+          >
+            <Suspense fallback={<RouteLoading />}>
+              <ErrorBoundary>
+                <Routes location={location}>
                     <Route path="/" element={<Home user={auth?.user} />} />
                     <Route path="/verify" element={<OtpVerify />} />
 
@@ -299,7 +297,6 @@ function AppShell() {
                 </ErrorBoundary>
               </Suspense>
             </motion.div>
-          </AnimatePresence>
         </main>
 
         {!isAuthRoute ? <Footer /> : null}

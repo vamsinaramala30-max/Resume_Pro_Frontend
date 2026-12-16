@@ -109,34 +109,35 @@ export default function AIAssistantModal({ onClose }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       <motion.div
-        className="relative w-full max-w-2xl rounded-3xl border border-white/15 bg-black/80 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col"
-        style={{ height: '650px' }}
-        initial={{ y: 14, scale: 0.98 }}
-        animate={{ y: 0, scale: 1 }}
-        transition={{ duration: 0.2 }}
+        className="relative w-full max-w-2xl rounded-2xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
+        style={{ height: '640px' }}
+        initial={{ y: 8, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <Sparkles className="w-5 h-5 text-slate-900" />
+            <div className="w-9 h-9 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-primary-text">
+              <Sparkles className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div>
-              <div className="font-black text-lg text-white">{headerTitle}</div>
-              <div className="text-xs text-slate-400">Context-aware career &amp; resume assistant</div>
+              <div className="font-medium text-base text-foreground">{headerTitle}</div>
+              <div className="text-xs text-muted">Context-aware career and resume assistant</div>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-400/50 transition flex items-center justify-center text-slate-400 hover:text-white"
+            className="w-9 h-9 rounded-lg border border-border bg-surface-elevated hover:bg-surface-hover transition-colors flex items-center justify-center text-muted hover:text-foreground"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -146,8 +147,8 @@ export default function AIAssistantModal({ onClose }) {
               <div
                 className={
                   m.role === 'user'
-                    ? 'max-w-[85%] rounded-2xl px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-900 font-semibold'
-                    : 'max-w-[85%] rounded-2xl px-4 py-3 bg-white/5 border border-white/10 text-slate-100'
+                    ? 'max-w-[85%] rounded-xl px-4 py-2.5 bg-primary text-primary-foreground font-medium'
+                    : 'max-w-[85%] rounded-xl px-4 py-2.5 bg-surface-elevated border border-border text-foreground'
                 }
               >
                 <div className="text-sm leading-relaxed whitespace-pre-wrap">{m.text}</div>
@@ -157,10 +158,10 @@ export default function AIAssistantModal({ onClose }) {
 
           {busy && (
             <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-white/5 border border-white/10">
-                <div className="flex items-center gap-2 text-slate-400">
+              <div className="max-w-[85%] rounded-xl px-4 py-2.5 bg-surface-elevated border border-border">
+                <div className="flex items-center gap-2 text-muted">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Thinking...</span>
+                  <span className="text-sm">Thinking</span>
                 </div>
               </div>
             </div>
@@ -168,16 +169,16 @@ export default function AIAssistantModal({ onClose }) {
 
           {error && (
             <div className="flex justify-center">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
-                <AlertCircle className="w-4 h-4" />
+              <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-error/10 border border-error/25 text-error">
+                <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
                 <span className="text-sm">{error}</span>
                 {lastFailedText && (
                   <button
                     onClick={handleRetry}
-                    className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 bg-red-500/20 hover:bg-red-500/30 rounded text-xs font-bold transition"
+                    className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 bg-error/15 hover:bg-error/25 rounded text-xs font-medium transition-colors"
                     aria-label="Retry"
                   >
-                    <RefreshCw className="w-3 h-3" /> Retry
+                    <RefreshCw className="w-3 h-3" strokeWidth={1.5} /> Retry
                   </button>
                 )}
               </div>
@@ -189,16 +190,16 @@ export default function AIAssistantModal({ onClose }) {
 
         {messages.length <= 1 && !busy && (
           <div className="px-5 pb-2 flex-shrink-0">
-            <div className="text-xs text-slate-500 mb-2 font-medium">Quick Actions</div>
+            <div className="text-xs text-muted mb-2 font-medium">Quick prompts</div>
             <div className="flex flex-wrap gap-2">
               {QUICK_ACTIONS.slice(0, 4).map((action) => (
                 <button
                   key={action.id}
                   onClick={() => sendMessage(action.prompt)}
                   disabled={busy}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:border-amber-400/30 transition disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-elevated border border-border text-foreground hover:bg-surface-hover transition-colors disabled:opacity-50"
                 >
-                  <action.icon className="w-3 h-3 text-amber-400" />
+                  <action.icon className="w-3.5 h-3.5 text-muted" strokeWidth={1.5} />
                   {action.label}
                 </button>
               ))}
@@ -206,26 +207,24 @@ export default function AIAssistantModal({ onClose }) {
           </div>
         )}
 
-        <div className="px-5 py-4 border-t border-white/10 flex-shrink-0">
+        <div className="px-5 py-4 border-t border-border flex-shrink-0">
           <form onSubmit={handleSubmit} className="flex gap-2">
             <input
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask me anything about your resume or career..."
+              placeholder="Ask about your resume or career"
               disabled={busy}
-              className="flex-1 px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/50 transition disabled:opacity-50"
+              className="flex-1 px-3.5 py-2.5 rounded-lg bg-surface border border-input text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors disabled:opacity-50"
             />
-            <motion.button
+            <button
               type="submit"
               disabled={busy || !input.trim()}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 text-slate-900 font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[80px]"
+              className="px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[64px]"
             >
-              {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-            </motion.button>
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" strokeWidth={1.5} />}
+            </button>
           </form>
         </div>
       </motion.div>

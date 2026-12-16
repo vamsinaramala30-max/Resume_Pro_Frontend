@@ -8,68 +8,13 @@ import { isValidEmail } from '../lib/validators.js'
 import LoadingButton from '../components/LoadingButton.jsx'
 import FloatingInput from '../components/FloatingInput.jsx'
 
-// Glass card component
+// Card container
 function GlassCard({ children, className = '' }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className={`relative rounded-[2rem] border border-border bg-card shadow-card p-6 ${className}`}
+    <div
+      className={`relative rounded-2xl border border-border bg-card shadow-card p-6 ${className}`}
     >
       {children}
-    </motion.div>
-  )
-}
-
-// Floating background shapes
-function FloatingShapes() {
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <motion.div
-        animate={{
-          y: [0, -30, 0],
-          x: [0, 20, 0],
-          rotate: [0, 15, 0],
-        }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -top-20 -left-20 h-64 w-64 rounded-full bg-royal-gold/10 blur-3xl"
-      />
-      <motion.div
-        animate={{
-          y: [0, 40, 0],
-          x: [0, -30, 0],
-          scale: [1, 1.2, 1],
-        }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        className="absolute top-1/3 right-[-10%] h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
-      />
-      <motion.div
-        animate={{
-          y: [0, -20, 0],
-          x: [0, 15, 0],
-        }}
-        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-        className="absolute bottom-20 left-1/4 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl"
-      />
-      {/* Floating particles */}
-      {[...Array(6)].map((_, i) => (
-        <motion.div
-          key={i}
-          animate={{
-            y: [0, -100, 0],
-            opacity: [0, 1, 0],
-          }}
-          transition={{
-            duration: 8 + i * 2,
-            repeat: Infinity,
-            ease: 'easeInOut',
-            delay: i * 1.5,
-          }}
-          className="absolute bottom-0 h-2 w-2 rounded-full bg-royal-gold/40"
-          style={{ left: `${15 + i * 15}%` }}
-        />
-      ))}
     </div>
   )
 }
@@ -258,18 +203,14 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
 
   return (
     <div className="relative flex flex-col justify-center min-h-[calc(100dvh-10rem)] bg-background text-foreground overflow-x-clip">
-      {/* Animated Background */}
-      <FloatingShapes />
-
       <div className="relative z-10 mx-auto w-full flex flex-col items-center justify-center px-1 sm:px-4 py-4 sm:py-8 lg:py-12">
-        {/* Glass Card */}
         <GlassCard className="w-full max-w-md mx-auto p-4 min-[375px]:p-6 sm:p-8">
           {/* Header */}
           <div className="mb-6 space-y-3 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-royal-gold/15 overflow-hidden p-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface overflow-hidden p-2">
               <img src="/resumePro.png" alt="Resume PRO Logo" className="h-full w-full object-contain" />
             </div>
-            <div className="text-2xl font-black text-foreground">Verify your email</div>
+            <h1 className="font-display text-2xl font-normal text-foreground">Verify your email</h1>
             <p className="text-sm text-muted-foreground">
               We sent a verification code to<br />
               <span className="font-medium text-primary-text break-all">{email}</span>

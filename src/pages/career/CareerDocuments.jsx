@@ -554,7 +554,7 @@ export default function CareerDocuments() {
                 setFolderName('');
                 setFolderModal({ mode: 'create', parentId: activeFolderId });
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer"
             >
               <FolderPlus className="h-3.5 w-3.5 text-primary" />
               {activeFolderId ? 'New Subfolder' : 'New Folder'}
@@ -562,7 +562,7 @@ export default function CareerDocuments() {
             <button
               type="button"
               onClick={() => setUploadModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer"
             >
               <FileUp className="h-3.5 w-3.5 text-primary" />
               Upload Document
@@ -570,7 +570,7 @@ export default function CareerDocuments() {
             <button
               type="button"
               onClick={() => setImportResumeOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer"
             >
               <FileText className="h-3.5 w-3.5 text-primary" />
               Import Resume
@@ -578,7 +578,7 @@ export default function CareerDocuments() {
             <button
               type="button"
               onClick={() => navigate('/builder', { state: { fresh: true } })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               New Resume
@@ -641,7 +641,7 @@ export default function CareerDocuments() {
                   aria-label="Filter by tag"
                   value={tagFilter}
                   onChange={(e) => setTagFilter(e.target.value)}
-                  className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+                  className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
                 >
                   <option value="">All Tags</option>
                   {allTags.map((t) => (
@@ -656,7 +656,7 @@ export default function CareerDocuments() {
                 aria-label="Sort documents"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+                className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
               >
                 <option value="updated">Recently Updated</option>
                 <option value="title">Name (A–Z)</option>
@@ -681,17 +681,17 @@ export default function CareerDocuments() {
         {loading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-44 rounded-3xl border border-border bg-card" />
+              <div key={i} className="h-44 rounded-2xl border border-border bg-card" />
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-3xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
+          <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
             <AlertCircle className="h-8 w-8 text-error mx-auto" />
             <p className="text-sm font-medium text-error">{error}</p>
             <button
               type="button"
               onClick={loadOverview}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-error/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-error/30 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-hover"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
@@ -701,7 +701,7 @@ export default function CareerDocuments() {
             {/* Subfolders inside current location */}
             {visibleChildFolders.length > 0 && (
               <section aria-label="Folders">
-                <h2 className="text-xs font-black uppercase tracking-wider text-muted mb-3">
+                <h2 className="font-mono text-xs text-muted mb-3">
                   Folders ({visibleChildFolders.length})
                 </h2>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -747,9 +747,9 @@ export default function CareerDocuments() {
 
             {/* Files */}
             {filteredItems.length === 0 ? (
-              <div className="rounded-3xl border border-border bg-card p-10 text-center space-y-3">
+              <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
                 <Folder className="h-12 w-12 text-muted mx-auto" />
-                <h3 className="text-lg font-bold text-foreground">No documents in this view</h3>
+                <h3 className="text-lg font-medium text-foreground">No documents in this view</h3>
                 <p className="text-xs text-muted max-w-md mx-auto">
                   Create a resume, generate a cover letter, upload a supporting file, or clear your active filters.
                 </p>
@@ -762,7 +762,7 @@ export default function CareerDocuments() {
                       setFavoritesOnly(false);
                       setTagFilter('');
                     }}
-                    className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+                    className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground"
                   >
                     Clear Filters
                   </button>
@@ -777,17 +777,17 @@ export default function CareerDocuments() {
                   return (
                     <article
                       key={`${item.kind}-${item.id}`}
-                      className="rounded-3xl border border-border bg-card p-5 shadow-card flex flex-col justify-between gap-4 hover:border-primary/40 transition"
+                      className="rounded-2xl border border-border bg-card p-5 shadow-card flex flex-col justify-between gap-4 hover:border-primary/40 transition-colors"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[10px] font-bold uppercase text-primary">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-primary-text">
                               <Icon className="h-3 w-3" />
                               {item.kindLabel}
                             </span>
                             {folderObj && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-semibold text-muted">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] text-muted">
                                 <Folder className="h-2.5 w-2.5" />
                                 {folderObj.name}
                               </span>
@@ -799,16 +799,16 @@ export default function CareerDocuments() {
                             disabled={busyId === item.id}
                             onClick={() => handleToggleFavorite(item)}
                             aria-label={item.isFavorite ? `Remove ${item.title} from favorites` : `Favorite ${item.title}`}
-                            className={`p-1.5 rounded-full transition ${
-                              item.isFavorite ? 'text-amber-400 bg-amber-500/15' : 'text-muted hover:text-foreground'
+                            className={`p-1.5 rounded-md transition-colors ${
+                              item.isFavorite ? 'text-primary-text bg-primary/10' : 'text-muted hover:text-foreground'
                             }`}
                           >
-                            <Star className={`h-4 w-4 ${item.isFavorite ? 'fill-amber-400' : ''}`} />
+                            <Star className={`h-4 w-4 ${item.isFavorite ? 'fill-primary' : ''}`} />
                           </button>
                         </div>
 
                         <div>
-                          <h3 className="text-base font-black text-foreground truncate">{item.title}</h3>
+                          <h3 className="text-base font-medium text-foreground truncate">{item.title}</h3>
                           <p className="text-xs text-muted truncate mt-0.5">{item.subtitle}</p>
                         </div>
 

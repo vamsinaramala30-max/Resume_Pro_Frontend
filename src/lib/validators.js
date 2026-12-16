@@ -22,6 +22,22 @@ export function isValidOptionalWebUrl(val) {
   }
 }
 
+export function toSafeWebHref(val) {
+  const s = String(val ?? '').trim();
+  if (!s || /[\s\u0000-\u001F\u007F]/.test(s)) return '';
+  if (!isValidOptionalWebUrl(s)) return '';
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+}
+
+export function isSafeImageSrc(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return false;
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(s)) {
+    return true;
+  }
+  return toSafeWebHref(s) !== '';
+}
+
 export function normalizePhone(phone) {
   return String(phone || '').trim();
 }

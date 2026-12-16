@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSeo } from '../lib/seo.js';
-import { motion } from 'framer-motion';
-import { Check, Sparkles, Crown, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
+import { Check, Crown, ArrowRight, Loader2, ShieldCheck, ChevronDown } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { StaggerGrid, StaggerItem } from '../components/ui/MotionPrimitives.jsx';
+import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js';
 import { apiGetPlans, apiPaymentCreateOrder, apiPaymentVerify } from '../lib/apiPayment.js';
 import { useAuth, updateAuthUser } from '../lib/authStore.js';
 import { useToasts } from '../lib/toastStore.js';
 import { isPremiumUser } from '../lib/premium.js';
+
+const PLAN_COMPARISON_ROWS = [
+  ['Cloud-saved resumes', 'Up to 3', 'Unlimited & duplicates'],
+  ['Template library', '3 ATS-safe Free templates', 'All 9 Free + Premium templates'],
+  ['AI assistant quota', '10 requests / day', '150 requests / day'],
+  ['Version history', 'Current draft only', 'Version snapshots & restore'],
+  ['Exports & live preview', 'PDF & print export', 'PDF, DOCX & split-screen preview'],
+  ['Annual billing benefit', '—', '33% savings on Pro Yearly'],
+];
 
 const FALLBACK_CATALOG = {
   currency: 'INR',
@@ -80,7 +91,7 @@ export default function Plans() {
   useSeo({
     title: 'Plans & Pricing | Resume PRO',
     description: 'Start free in INR or upgrade to Resume PRO for unlimited cloud resumes, premium templates, and higher AI quotas.',
-    canonicalUrl: window.location?.href,
+    canonicalUrl: typeof window !== 'undefined' ? window.location?.href : undefined,
   });
 
   const navigate = useNavigate();
@@ -89,7 +100,32 @@ export default function Plans() {
 
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [busyPlanId, setBusyPlanId] = useState('');
+  const [showComparison, setShowComparison] = useState(false);
   const premium = isPremiumUser(user);
+  const canAnimate = isMotionDomAvailable();
+
+  const comparisonMatrix = (
+    <div className="overflow-x-auto pb-4 pt-2">
+      <table className="w-full min-w-[460px] text-left text-xs sm:text-sm border-collapse">
+        <thead>
+          <tr className="border-b border-border text-muted font-mono text-[11px] uppercase">
+            <th className="py-2.5 pr-4 font-medium">Capability</th>
+            <th className="py-2.5 px-4 font-medium">Starter (Free)</th>
+            <th className="py-2.5 pl-4 font-medium text-primary-text">Pro Monthly / Yearly</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/70">
+          {PLAN_COMPARISON_ROWS.map(([capability, freeVal, proVal]) => (
+            <tr key={capability}>
+              <td className="py-2.5 pr-4 font-medium text-foreground">{capability}</td>
+              <td className="py-2.5 px-4 text-muted">{freeVal}</td>
+              <td className="py-2.5 pl-4 text-foreground">{proVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 
   useEffect(() => {
     let active = true;
@@ -179,43 +215,44 @@ export default function Plans() {
     <div className="py-10 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-12">
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface-elevated border border-border px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-primary-text font-bold">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Pricing ({catalog.currency})
+          <div className="font-mono text-xs text-primary-text">
+            Plans &amp; Pricing ({catalog.currency})
           </div>
-          <h1 className="text-3xl min-[375px]:text-4xl sm:text-5xl font-black tracking-tight text-foreground">
-            Simple, transparent <span className="text-primary-text">plans</span>
+          <h1 className="font-display text-3xl min-[375px]:text-4xl sm:text-5xl font-normal tracking-tight text-foreground">
+            Simple, transparent <em className="italic text-primary-text">plans</em>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-muted">
             Start free with ATS-safe templates, or upgrade to Pro for unlimited cloud resumes, all 9 templates, and extended AI limits.
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {catalog.plans.map((plan, idx) => {
+        <StaggerGrid stagger={0.055} className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
+          {catalog.plans.map((plan) => {
             const isFree = plan.id === 'FREE';
             const isPopular = Boolean(plan.popular);
             const busy = busyPlanId === plan.id;
 
             return (
-              <motion.div
+              <StaggerItem
                 key={plan.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: idx * 0.06 }}
-                className={`relative rounded-3xl border p-6 flex flex-col justify-between bg-card shadow-card ${
-                  isPopular ? 'border-primary/50 ring-1 ring-primary/25' : 'border-border'
+                className={`relative rounded-2xl border p-6 flex flex-col justify-between bg-card shadow-card ${
+                  isPopular
+                    ? 'border-t-4 border-t-primary border-primary/65 shadow-card-hover lg:-my-2 lg:py-8'
+                    : 'border-border'
                 }`}
               >
-                {isPopular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-primary-foreground shadow">
-                    <Crown className="h-3.5 w-3.5" /> Most Popular
-                  </div>
-                )}
-
                 <div>
-                  <h2 className="text-xl font-black text-foreground mt-2">{plan.name}</h2>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-4xl font-black text-foreground">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-lg font-medium text-foreground">{plan.name}</h2>
+                    {isPopular && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 border border-primary/25 px-2.5 py-0.5 text-xs font-medium text-primary-text">
+                        <Crown className="h-3 w-3" aria-hidden="true" />
+                        Most Popular
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-baseline gap-1.5">
+                    <span className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
                       {plan.amountMajor === 0 ? `${plan.symbol || catalog.symbol}0` : `${plan.symbol || catalog.symbol}${plan.amountMajor.toLocaleString('en-IN')}`}
                     </span>
                     <span className="text-xs text-muted">
@@ -224,7 +261,7 @@ export default function Plans() {
                   </div>
                   <p className="mt-3 text-sm text-muted">{plan.description}</p>
 
-                  <ul className="mt-6 space-y-2.5">
+                  <ul className="mt-6 space-y-2.5 pt-4 border-t border-border">
                     {(plan.features || []).map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5 text-sm text-foreground/85">
                         <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
@@ -238,10 +275,10 @@ export default function Plans() {
                   type="button"
                   onClick={() => handleCheckout(plan)}
                   disabled={Boolean(busyPlanId) || (!isFree && premium)}
-                  className={`mt-8 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold transition disabled:opacity-60 ${
+                  className={`mt-8 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
                     isPopular
-                      ? 'bg-primary text-primary-foreground hover:brightness-110'
-                      : 'border border-border bg-surface-elevated text-foreground hover:bg-surface-hover'
+                      ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                      : 'border border-border bg-surface text-foreground hover:bg-surface-hover'
                   }`}
                 >
                   {busy ? (
@@ -254,17 +291,60 @@ export default function Plans() {
                     <>Upgrade with Razorpay <ArrowRight className="h-4 w-4" /></>
                   )}
                 </button>
-              </motion.div>
+              </StaggerItem>
             );
           })}
+        </StaggerGrid>
+
+        {/* Expandable Plan Comparison Disclosure */}
+        <div className="border-t border-b border-border py-2">
+          <button
+            type="button"
+            aria-expanded={showComparison}
+            onClick={() => setShowComparison((prev) => !prev)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-4 py-3 text-left cursor-pointer"
+          >
+            <div>
+              <span className="font-mono text-[11px] uppercase tracking-wider text-primary-text">
+                Feature Matrix
+              </span>
+              <p className="text-sm font-medium text-foreground">
+                Compare Starter vs Pro capabilities item by item
+              </p>
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 text-muted transition-transform duration-200 shrink-0 ${
+                showComparison ? 'rotate-180 text-primary-text' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {canAnimate ? (
+            <AnimatePresence initial={false}>
+              {showComparison && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+                  className="overflow-hidden"
+                >
+                  {comparisonMatrix}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          ) : (
+            showComparison && comparisonMatrix
+          )}
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted text-center sm:text-left">
+        <div className="rounded-xl border border-border bg-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted text-center sm:text-left">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-primary-text shrink-0" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
             <span>Payments are processed securely via Razorpay (UPI, Cards, Netbanking).</span>
           </div>
-          <Link to="/contact" className="text-primary-text font-bold hover:underline">
+          <Link to="/contact" className="text-primary-text font-medium hover:underline">
             Need help with billing? Contact support
           </Link>
         </div>

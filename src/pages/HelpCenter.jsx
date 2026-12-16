@@ -30,14 +30,15 @@ export default function HelpCenter() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-3xl sm:text-4xl font-black text-foreground">Help Center</h1>
-        <p className="mt-3 text-muted">Quick answers to common questions.</p>
+        <div className="font-mono text-xs text-primary-text mb-2">Support</div>
+        <h1 className="font-display text-3xl sm:text-4xl font-normal text-foreground">Help Center</h1>
+        <p className="mt-2 text-muted text-sm sm:text-base">Quick answers to common questions.</p>
 
         <section className="mt-8 space-y-4">
           {items.map((f) => (
-            <article key={f.q} className="rounded-3xl border border-border bg-card shadow-card p-5 sm:p-6">
-              <h2 className="text-lg font-bold text-foreground">{f.q}</h2>
-              <p className="mt-2 text-muted">{f.a}</p>
+            <article key={f.q} className="rounded-xl border border-border bg-card shadow-card p-5 sm:p-6">
+              <h2 className="text-base font-medium text-foreground">{f.q}</h2>
+              <p className="mt-1.5 text-sm text-muted leading-relaxed">{f.a}</p>
             </article>
           ))}
         </section>

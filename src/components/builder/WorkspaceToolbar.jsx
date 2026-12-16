@@ -81,10 +81,10 @@ export default function WorkspaceToolbar({
     syncState === 'error'
       ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400'
       : syncState === 'saving' || syncState === 'dirty'
-        ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+        ? 'border-primary/40 bg-primary/10 text-primary-text'
         : syncState === 'saved'
           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-          : 'border-border bg-surface-elevated text-muted';
+          : 'border-border bg-surface text-muted';
 
   const scoreColor = getScoreColor(ats.total);
 
@@ -94,7 +94,7 @@ export default function WorkspaceToolbar({
   };
 
   return (
-    <div className="print-hide mb-5 sm:mb-6 rounded-2xl border border-border bg-card p-3 sm:p-4 shadow-card space-y-3">
+    <div className="print-hide mb-5 sm:mb-6 rounded-xl border border-border bg-card p-3 sm:p-4 shadow-card space-y-3">
       {/* Row 1: Title + Status Pills */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
@@ -104,12 +104,12 @@ export default function WorkspaceToolbar({
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="Untitled Resume"
             aria-label="Resume title"
-            className="min-w-0 flex-1 basis-[200px] bg-transparent text-base sm:text-lg font-bold text-foreground outline-none border-b border-transparent focus:border-primary px-1 py-1.5"
+            className="min-w-0 flex-1 basis-[200px] bg-transparent text-base sm:text-lg font-medium text-foreground outline-none border-b border-transparent focus:border-primary px-1 py-1.5"
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${syncBadgeClass}`}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border ${syncBadgeClass}`}
             >
               {syncState === 'saving' ? (
                 <>
@@ -136,14 +136,14 @@ export default function WorkspaceToolbar({
               <button
                 type="button"
                 onClick={onRetryCloudSave}
-                className="text-xs font-bold text-primary-text hover:underline px-1.5 py-1"
+                className="text-xs font-medium text-primary-text hover:underline px-1.5 py-1"
               >
                 Retry
               </button>
             )}
 
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-[11px] font-bold text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-mono font-medium tabular-nums text-foreground"
               aria-label={`ATS score ${ats.total} percent, grade ${ats.grade}`}
             >
               <span
@@ -175,15 +175,15 @@ export default function WorkspaceToolbar({
           <div
             role="group"
             aria-label="Workspace view mode"
-            className="inline-flex rounded-xl border border-border bg-surface-elevated p-0.5"
+            className="inline-flex rounded-lg border border-border bg-surface p-0.5"
           >
             <button
               type="button"
               onClick={() => onMobilePaneChange('editor')}
               aria-pressed={mobilePane === 'editor'}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 mobilePane === 'editor'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-muted hover:text-foreground'
               }`}
             >
@@ -193,9 +193,9 @@ export default function WorkspaceToolbar({
               type="button"
               onClick={() => onMobilePaneChange('preview')}
               aria-pressed={mobilePane === 'preview'}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 mobilePane === 'preview'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-muted hover:text-foreground'
               }`}
             >
@@ -207,7 +207,7 @@ export default function WorkspaceToolbar({
             onClick={onOpenFullscreenPreview}
             aria-label="Open full-screen preview"
             title="Full-screen preview"
-            className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-border bg-surface-elevated text-foreground hover:bg-surface-hover transition"
+            className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-surface-hover transition-colors"
           >
             <Maximize2 className="h-4 w-4 text-primary-text" aria-hidden="true" />
           </button>
@@ -215,14 +215,14 @@ export default function WorkspaceToolbar({
 
         {/* Desktop & Mobile Core Actions */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 ml-auto">
-          <div className="inline-flex rounded-xl border border-border bg-surface-elevated p-0.5">
+          <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
             <button
               type="button"
               onClick={undo}
               disabled={!canUndo}
               title="Undo (Ctrl/Cmd + Z)"
               aria-label="Undo"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-surface-hover disabled:opacity-35 transition"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground hover:bg-surface-hover disabled:opacity-35 transition-colors"
             >
               <Undo2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -232,7 +232,7 @@ export default function WorkspaceToolbar({
               disabled={!canRedo}
               title="Redo (Ctrl/Cmd + Shift + Z)"
               aria-label="Redo"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-surface-hover disabled:opacity-35 transition"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground hover:bg-surface-hover disabled:opacity-35 transition-colors"
             >
               <Redo2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -242,7 +242,7 @@ export default function WorkspaceToolbar({
             type="button"
             onClick={onSaveCloud}
             disabled={syncState === 'saving'}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 sm:px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 sm:px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors disabled:opacity-60"
           >
             {syncState === 'saving' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -256,7 +256,7 @@ export default function WorkspaceToolbar({
             type="button"
             onClick={onExportPdf}
             disabled={pdfBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-3.5 sm:px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-95 transition disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-primary px-3.5 sm:px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors disabled:opacity-60"
           >
             {pdfBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -271,7 +271,7 @@ export default function WorkspaceToolbar({
             <button
               type="button"
               onClick={onOpenImport}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
               title="Import existing PDF or DOCX resume"
             >
               <FileUp className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
@@ -282,7 +282,7 @@ export default function WorkspaceToolbar({
               <button
                 type="button"
                 onClick={onOpenCareerProfile}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
                 title="Pull verified details from your Career Profile"
               >
                 <UserCheck className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
@@ -294,7 +294,7 @@ export default function WorkspaceToolbar({
               type="button"
               onClick={onDuplicate}
               disabled={duplicating}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors disabled:opacity-50"
               title="Duplicate resume"
             >
               {duplicating ? (
@@ -310,7 +310,7 @@ export default function WorkspaceToolbar({
                 <button
                   type="button"
                   onClick={onOpenHistory}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
                 >
                   <History className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
                   History
@@ -318,10 +318,10 @@ export default function WorkspaceToolbar({
                 <button
                   type="button"
                   onClick={onOpenShare}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                     shareMeta?.isPublic
                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                      : 'border-border bg-surface-elevated text-foreground hover:bg-surface-hover'
+                      : 'border-border bg-surface text-foreground hover:bg-surface-hover'
                   }`}
                 >
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -334,7 +334,7 @@ export default function WorkspaceToolbar({
               type="button"
               onClick={onExportDocx}
               disabled={docxBusy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors disabled:opacity-60"
             >
               {docxBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -349,7 +349,7 @@ export default function WorkspaceToolbar({
               onClick={onPrint}
               aria-label="Print resume"
               title="Print"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
             >
               <Printer className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
               Print
@@ -360,7 +360,7 @@ export default function WorkspaceToolbar({
               onClick={onOpenFullscreenPreview}
               aria-label="Full-screen preview"
               title="Full-screen preview"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
             >
               <Maximize2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
             </button>
@@ -374,7 +374,7 @@ export default function WorkspaceToolbar({
               aria-haspopup="menu"
               aria-expanded={moreOpen}
               aria-label="More resume actions"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-border bg-surface-elevated px-2.5 sm:px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 sm:px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">More</span>
@@ -383,7 +383,7 @@ export default function WorkspaceToolbar({
             {moreOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card shadow-card-hover p-1.5 z-50 space-y-0.5"
+                className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card shadow-card-hover p-1.5 z-50 space-y-0.5"
               >
                 <button
                   type="button"

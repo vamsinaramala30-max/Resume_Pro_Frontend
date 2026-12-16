@@ -1,56 +1,73 @@
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Crown, Sparkles, BadgeCheck, Zap, ShieldCheck } from 'lucide-react'
-import { Button } from '../components/ui/Button'
+import { Crown, Sparkles, Check, Zap, ShieldCheck } from 'lucide-react'
+import { Button, cn } from '../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../components/ui/Card'
-import { cn } from '../components/ui/Button'
+import { SpatialTiltSurface, RegistrationCorners } from '../components/ui/MotionPrimitives'
 
-function PlanCard({ title, subtitle, badge, glow, onClick, icon, features }) {
-  return (
-    <motion.div
-      whileHover={{ y: -8 }}
-      className="h-full"
+function PlanCard({ title, subtitle, badge, highlighted, onClick, icon, features }) {
+  const card = (
+    <Card
+      className={cn(
+        'h-full flex flex-col transition-colors relative',
+        highlighted ? 'border-primary/70 border-t-4 border-t-primary shadow-card-hover lg:-my-1.5' : 'border-border shadow-card'
+      )}
     >
-      <Card className={cn("h-full flex flex-col relative overflow-hidden transition-all duration-300", glow ? "border-primary/40 shadow-elevation-3" : "border-border hover:border-primary/20 shadow-elevation-2")}>
-        {glow && (
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
-        )}
-
-        <CardHeader className="pb-4 relative z-10 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className={cn("inline-flex h-10 w-10 items-center justify-center rounded-xl", glow ? "bg-primary/20 text-primary-text" : "bg-surface-elevated text-foreground")}>
-                {icon}
-              </span>
-              <span className="text-xs uppercase tracking-widest font-bold text-foreground/70">{badge}</span>
-            </div>
-            {glow ? <Zap className="h-6 w-6 text-primary-text" /> : <ShieldCheck className="h-6 w-6 text-foreground/40" />}
-          </div>
-          <h2 className="text-h3 font-black text-foreground">{title}</h2>
-          <p className="text-body text-foreground/70">{subtitle}</p>
-        </CardHeader>
-
-        <CardContent className="flex-1 flex flex-col relative z-10 pt-2 space-y-6">
-          <div className="space-y-3 flex-1">
-            {features.map((feature, idx) => (
-              <div key={idx} className="flex items-center gap-3 text-sm text-foreground/85">
-                <BadgeCheck className={cn("h-5 w-5 shrink-0", glow ? "text-primary-text" : "text-foreground/45")} />
-                <span>{feature}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-6 border-t border-border mt-auto flex flex-col sm:flex-row items-center gap-4">
-            <Button onClick={onClick} className="w-full sm:w-auto min-h-[44px]" variant={glow ? "default" : "secondary"}>
-              Select {badge}
-            </Button>
-            <span className="text-xs uppercase tracking-widest text-foreground/50 font-medium">
-              {glow ? 'AI + luxury' : 'Solid resume workflow'}
+      <CardHeader className="pb-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={cn(
+                'inline-flex h-9 w-9 items-center justify-center rounded-lg border',
+                highlighted
+                  ? 'bg-primary/10 border-primary/25 text-primary-text'
+                  : 'bg-surface border-border text-foreground'
+              )}
+            >
+              {icon}
             </span>
+            <span className="font-mono text-xs text-muted">{badge}</span>
           </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+          {highlighted ? (
+            <Zap className="h-5 w-5 text-primary-text" aria-hidden="true" />
+          ) : (
+            <ShieldCheck className="h-5 w-5 text-muted" aria-hidden="true" />
+          )}
+        </div>
+        <h2 className="font-display text-2xl font-normal text-foreground">{title}</h2>
+        <p className="text-sm text-muted leading-relaxed">{subtitle}</p>
+      </CardHeader>
+
+      <CardContent className="flex-1 flex flex-col pt-2 space-y-6">
+        <div className="space-y-2.5 flex-1">
+          {features.map((feature) => (
+            <div key={feature} className="flex items-center gap-2.5 text-sm text-foreground/85">
+              <Check
+                className={cn('h-4 w-4 shrink-0', highlighted ? 'text-primary-text' : 'text-muted')}
+                aria-hidden="true"
+              />
+              <span>{feature}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-5 border-t border-border mt-auto flex flex-col sm:flex-row items-center gap-3">
+          <Button onClick={onClick} className="w-full sm:w-auto min-h-[44px]" variant={highlighted ? 'default' : 'secondary'}>
+            Select {badge}
+          </Button>
+          <span className="text-xs text-muted">
+            {highlighted ? 'Full template library & AI rewrites' : 'Core ATS workflow'}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  )
+
+  return highlighted ? (
+    <SpatialTiltSurface maxTilt={1.5} className="h-full">
+      {card}
+    </SpatialTiltSurface>
+  ) : (
+    card
   )
 }
 
@@ -59,51 +76,61 @@ export default function SelectPlan() {
 
   return (
     <div className="flex-1 flex flex-col relative z-10 w-full">
-      <div className="space-y-12">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Card className="bg-surface/50 border-border p-5 sm:p-8 lg:p-12">
-            <div className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full bg-surface-elevated border border-border px-3.5 sm:px-4 py-2 text-xs sm:text-sm text-foreground mb-6 sm:mb-8">
-              <Crown className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" /> Pick the workflow that fits your career.
+      <div className="space-y-8">
+        <Card className="relative bg-card border-border p-5 sm:p-8 lg:p-10 shadow-card overflow-hidden">
+          <RegistrationCorners className="hidden sm:block" />
+          <div className="font-mono text-xs text-primary-text mb-3">
+            Workspace Selection
+          </div>
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+            <div>
+              <h1 className="font-display text-2xl sm:text-4xl font-normal tracking-tight text-foreground">
+                Choose your resume workflow
+              </h1>
+              <p className="mt-3 max-w-xl text-sm sm:text-base text-muted leading-relaxed">
+                From streamlined form-based creation to full AI-guided rewriting and expanded A4 layouts, select the workspace you prefer.
+              </p>
             </div>
-            <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-              <div>
-                <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-foreground">Choose your resume experience.</h1>
-                <p className="mt-4 max-w-xl text-base text-muted leading-relaxed">
-                  From fast form-based creation to premium AI-guided resume design, select the plan that brings your story to life.
-                </p>
-              </div>
-              <div className="rounded-2xl bg-surface-elevated/50 p-5 sm:p-6 border border-border">
-                <div className="text-xs uppercase tracking-widest text-primary-text font-bold mb-4">Why choose</div>
-                <div className="space-y-3 text-sm text-foreground/80 font-medium">
-                  <p className="flex gap-2"><span>⟶</span> Speed through setup with structured flow.</p>
-                  <p className="flex gap-2"><span>⟶</span> Unlock richer formats and premium visuals.</p>
-                  <p className="flex gap-2"><span>⟶</span> Keep your workflow production-ready.</p>
-                </div>
-              </div>
+            <div className="rounded-xl bg-surface p-5 border border-border">
+              <div className="font-mono text-xs text-primary-text mb-3">Included in both tracks</div>
+              <ul className="space-y-2.5 text-sm text-foreground/85">
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
+                  <span>Structured multi-section resume flow</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
+                  <span>ATS-safe single-column HTML &amp; PDF exports</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
+                  <span>Instant workspace switching anytime</span>
+                </li>
+              </ul>
             </div>
-          </Card>
-        </motion.div>
+          </div>
+        </Card>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <PlanCard
-            title="Normal Resume"
-            subtitle="Clean templates, fast form workflow, and export-ready preview for every job application."
+            title="Standard Resume"
+            subtitle="Clean templates, direct section editing, and print-ready preview for every job application."
             badge="Standard"
-            glow={false}
-            icon={<Sparkles className="h-6 w-6" />}
-            features={['3-step builder flow', 'Trusted ATS-friendly structure', 'PDF + print export', 'Responsive resume previews']}
+            highlighted={false}
+            icon={<Sparkles className="h-4 w-4" />}
+            features={['3-step builder flow', 'ATS-friendly single-column layouts', 'PDF + print export', 'Live A4 resume preview']}
             onClick={() => navigate('/normal')}
           />
           <PlanCard
-            title="Premium Resume"
-            subtitle="Luxury design system with AI suggestions, fast customization, and exclusive templates."
-            badge="Premium"
-            glow
-            icon={<Crown className="h-6 w-6" />}
-            features={['AI writing assistance', 'Premium visual templates', 'Keyword optimization', 'Advanced export options']}
+            title="Pro Resume"
+            subtitle="Complete template catalog with AI bullet suggestions, ATS keyword diagnostics, and version history."
+            badge="Pro"
+            highlighted
+            icon={<Crown className="h-4 w-4" />}
+            features={['AI bullet & summary suggestions', 'All Free & Pro A4 layouts', 'Job description keyword checks', 'DOCX & PDF exports']}
             onClick={() => navigate('/premium')}
           />
-        </motion.div>
+        </div>
       </div>
     </div>
   )

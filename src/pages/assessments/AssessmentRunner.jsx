@@ -391,7 +391,7 @@ export default function AssessmentRunner() {
                 </Badge>
               )}
             </div>
-            <CardTitle className="text-2xl sm:text-3xl font-black">
+            <CardTitle className="font-display text-2xl sm:text-3xl font-normal">
               {skillMeta.name} Assessment
             </CardTitle>
             <CardDescription className="text-sm sm:text-base">
@@ -429,25 +429,25 @@ export default function AssessmentRunner() {
 
             {/* Assessment Specs */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-border bg-surface-elevated p-3.5">
-                <div className="text-[11px] font-bold uppercase text-muted">Questions</div>
-                <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="rounded-xl border border-border bg-surface p-3.5">
+                <div className="text-xs font-medium text-muted">Questions</div>
+                <div className="text-lg font-mono font-medium tabular-nums text-foreground mt-0.5">
                   {selectedDifficulty === 'comprehensive'
                     ? `${skillMeta.defaultQuestionCount || 8} Mixed`
                     : '4–6 Focused'}
                 </div>
               </div>
-              <div className="rounded-xl border border-border bg-surface-elevated p-3.5">
-                <div className="text-[11px] font-bold uppercase text-muted">Time Limit</div>
-                <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="rounded-xl border border-border bg-surface p-3.5">
+                <div className="text-xs font-medium text-muted">Time Limit</div>
+                <div className="text-lg font-mono font-medium tabular-nums text-foreground mt-0.5">
                   {skillMeta.defaultTimeLimitSeconds
                     ? formatDurationSeconds(skillMeta.defaultTimeLimitSeconds)
                     : 'Untimed'}
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface-elevated p-3.5">
-                <div className="text-[11px] font-bold uppercase text-muted">Passing Threshold</div>
-                <div className="text-lg font-black text-primary-text mt-0.5">
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-3.5">
+                <div className="text-xs font-medium text-muted">Passing Threshold</div>
+                <div className="text-lg font-mono font-medium tabular-nums text-primary-text mt-0.5">
                   {skillMeta.passingScorePercent || 50}%+
                 </div>
               </div>
@@ -596,12 +596,12 @@ export default function AssessmentRunner() {
               <span
                 role="timer"
                 aria-live={criticalTime ? 'assertive' : 'off'}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold tabular-nums ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-mono font-medium tabular-nums ${
                   criticalTime
-                    ? 'border-error/40 bg-error/15 text-error animate-pulse'
+                    ? 'border-error/60 bg-error/15 text-error'
                     : lowTime
-                      ? 'border-warning/40 bg-warning/15 text-warning'
-                      : 'border-border bg-surface-elevated text-foreground'
+                      ? 'border-warning/50 bg-warning/15 text-warning'
+                      : 'border-border bg-surface text-foreground'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -643,8 +643,8 @@ export default function AssessmentRunner() {
           aria-label={`Assessment completion: ${stats.answered} of ${stats.total} questions answered`}
         >
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
-            style={{ width: `${stats.percent}%` }}
+            className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-300"
+            style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.percent / 100))})` }}
           />
         </div>
       </div>

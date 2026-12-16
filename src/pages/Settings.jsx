@@ -47,7 +47,7 @@ export default function Settings() {
   useSeo({
     title: 'Settings | Resume PRO',
     description: 'Adjust your account settings, preferences, and security options.',
-    canonicalUrl: window.location?.href,
+    canonicalUrl: typeof window !== 'undefined' ? window.location?.href : '',
   })
 
   const navigate = useNavigate()
@@ -329,21 +329,21 @@ export default function Settings() {
           <Link to="/profile" className="p-2 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover transition">
             <ArrowLeft className="h-5 w-5 text-foreground" />
           </Link>
-          <h1 className="text-3xl font-black text-foreground">Settings</h1>
+          <h1 className="font-display text-3xl font-normal text-foreground">Settings</h1>
         </div>
 
         <div className="flex flex-col md:flex-row gap-6">
-          <nav className="w-full md:w-52 shrink-0 flex flex-wrap md:flex-col gap-1.5 pb-1 md:pb-0">
+          <nav className="w-full md:w-52 shrink-0 flex flex-nowrap overflow-x-auto no-scrollbar max-w-full md:flex-col md:overflow-visible gap-1.5 pb-1 md:pb-0">
             {TABS.map((tab) => {
               const Icon = tab.icon
               return (
                 <button
                   key={tab.id}
                   onClick={() => { setActiveTab(tab.id); setError(null); setSuccess(null) }}
-                  className={`flex min-h-[38px] sm:min-h-[42px] items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-3 rounded-xl text-left font-semibold text-xs sm:text-sm whitespace-nowrap transition ${
+                  className={`flex min-h-[38px] sm:min-h-[42px] items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-3 rounded-lg text-left font-medium text-xs sm:text-sm whitespace-nowrap transition-colors ${
                     activeTab === tab.id
                       ? 'bg-primary text-primary-foreground'
-                      : 'text-muted hover:bg-surface-elevated hover:text-foreground'
+                      : 'text-muted hover:bg-surface-hover hover:text-foreground'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -355,7 +355,7 @@ export default function Settings() {
 
           <div className="flex-1 min-w-0">
             {error && (
-              <div className="mb-5 flex items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4">
+              <div className="mb-5 flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
                 <AlertCircle className="h-5 w-5 text-rose-500 shrink-0" />
                 <p className="text-rose-500 text-sm flex-1">{error}</p>
                 <button onClick={() => setError(null)} className="text-rose-500"><X className="h-4 w-4" /></button>
@@ -363,7 +363,7 @@ export default function Settings() {
             )}
 
             {success && (
-              <div className="mb-5 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+              <div className="mb-5 flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                 <Check className="h-5 w-5 text-emerald-500 shrink-0" />
                 <p className="text-emerald-600 dark:text-emerald-400 text-sm flex-1">{success}</p>
               </div>
@@ -371,10 +371,10 @@ export default function Settings() {
 
             <AnimatePresence mode="wait">
               {activeTab === 'profile' && (
-                <motion.div key="profile" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-card space-y-5">
-                    <h2 className="text-xl font-black flex items-center gap-2 text-foreground">
-                      <User className="h-5 w-5 text-primary-text" aria-hidden="true" /> Profile Information
+                <motion.div key="profile" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}>
+                  <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-card space-y-5">
+                    <h2 className="text-lg font-medium flex items-center gap-2 text-foreground">
+                      <User className="h-4 w-4 text-primary-text" aria-hidden="true" /> Profile Information
                     </h2>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
@@ -447,10 +447,10 @@ export default function Settings() {
               )}
 
               {activeTab === 'security' && (
-                <motion.div key="security" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-                    <h2 className="text-xl font-black flex items-center gap-2 mb-6 text-foreground">
-                      <Lock className="h-5 w-5 text-primary" /> Change Password
+                <motion.div key="security" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                    <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
+                      <Lock className="h-4 w-4 text-primary-text" /> Change Password
                     </h2>
                     {user?.hasPassword === false || (user?.provider === 'google' && user?.hasPassword !== true) ? (
                       <div className="rounded-xl border border-border bg-surface-elevated p-4 text-sm text-muted">
@@ -495,7 +495,7 @@ export default function Settings() {
                       <button
                         onClick={handleChangePassword}
                         disabled={saving || !passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:brightness-110 transition disabled:opacity-50"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 text-sm"
                       >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
                         Change Password
@@ -504,23 +504,23 @@ export default function Settings() {
                     )}
                   </section>
 
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-                    <h2 className="text-xl font-black flex items-center gap-2 mb-4 text-foreground">
-                      <Smartphone className="h-5 w-5 text-primary" /> Session Control
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                    <h2 className="text-lg font-medium flex items-center gap-2 mb-4 text-foreground">
+                      <Smartphone className="h-4 w-4 text-primary-text" /> Session Control
                     </h2>
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border mb-4">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-surface border border-border mb-4">
                       <div className="flex items-center gap-3">
-                        <Globe className="h-5 w-5 text-muted" />
+                        <Globe className="h-4 w-4 text-muted" />
                         <div>
-                          <p className="font-semibold text-foreground">Current Browser Session</p>
+                          <p className="font-medium text-foreground text-sm">Current Browser Session</p>
                           <p className="text-xs text-muted">Authenticated via rotating refresh cookie</p>
                         </div>
                       </div>
-                      <span className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 text-xs font-bold">Active</span>
+                      <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-medium">Active</span>
                     </div>
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-rose-500/30 text-rose-500 font-semibold hover:bg-rose-500/10 transition text-sm"
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 font-medium hover:bg-rose-500/10 transition-colors text-sm"
                     >
                       <LogOut className="h-4 w-4" /> Sign Out &amp; Revoke Refresh Token
                     </button>
@@ -529,10 +529,10 @@ export default function Settings() {
               )}
 
               {activeTab === 'appearance' && (
-                <motion.div key="appearance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-card">
-                    <h2 className="text-xl font-black flex items-center gap-2 mb-2 text-foreground">
-                      <Moon className="h-5 w-5 text-primary-text" aria-hidden="true" /> Theme
+                <motion.div key="appearance" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}>
+                  <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-card">
+                    <h2 className="text-lg font-medium flex items-center gap-2 mb-2 text-foreground">
+                      <Moon className="h-4 w-4 text-primary-text" aria-hidden="true" /> Theme
                     </h2>
                     <p className="text-sm text-muted mb-6">Choose your preferred workspace appearance.</p>
                     <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
@@ -564,10 +564,10 @@ export default function Settings() {
               )}
 
               {activeTab === 'notifications' && (
-                <motion.div key="notifications" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
-                    <h2 className="text-xl font-black flex items-center gap-2 text-foreground">
-                      <Bell className="h-5 w-5 text-primary" /> Notification Preferences
+                <motion.div key="notifications" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}>
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card space-y-4">
+                    <h2 className="text-lg font-medium flex items-center gap-2 text-foreground">
+                      <Bell className="h-4 w-4 text-primary-text" /> Notification Preferences
                     </h2>
                     {[
                       { key: 'emailUpdates', title: 'Product Updates', desc: 'Get notified about new templates and builder improvements' },
@@ -575,9 +575,9 @@ export default function Settings() {
                       { key: 'resumeAlerts', title: 'Resume Score Alerts', desc: 'Show ATS score improvement suggestions' },
                       { key: 'securityAlerts', title: 'Security Alerts', desc: 'Alerts for password resets and sign-ins' },
                     ].map((opt) => (
-                      <label key={opt.key} className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border cursor-pointer">
+                      <label key={opt.key} className="flex items-center justify-between p-4 rounded-xl bg-surface border border-border cursor-pointer">
                         <div>
-                          <p className="font-semibold text-foreground text-sm">{opt.title}</p>
+                          <p className="font-medium text-foreground text-sm">{opt.title}</p>
                           <p className="text-xs text-muted">{opt.desc}</p>
                         </div>
                         <input
@@ -591,7 +591,7 @@ export default function Settings() {
                     <button
                       onClick={handleSavePreferences}
                       disabled={saving}
-                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:brightness-110 transition disabled:opacity-50"
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-50"
                     >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                       Save Preferences
@@ -601,14 +601,14 @@ export default function Settings() {
               )}
 
               {activeTab === 'billing' && (
-                <motion.div key="billing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-                    <h2 className="text-xl font-black flex items-center gap-2 mb-4 text-foreground">
-                      <CreditCard className="h-5 w-5 text-primary" /> Subscription
+                <motion.div key="billing" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                    <h2 className="text-lg font-medium flex items-center gap-2 mb-4 text-foreground">
+                      <CreditCard className="h-4 w-4 text-primary-text" /> Subscription
                     </h2>
-                    <div className="p-4 rounded-xl bg-surface-elevated border border-border flex items-center justify-between">
+                    <div className="p-4 rounded-xl bg-surface border border-border flex items-center justify-between">
                       <div>
-                        <p className="text-lg font-bold text-foreground">
+                        <p className="text-base font-medium text-foreground">
                           {premium ? 'Resume PRO Plan' : 'Starter (Free) Plan'}
                         </p>
                         <p className="text-sm text-muted">
@@ -619,11 +619,11 @@ export default function Settings() {
                             : 'Upgrade to unlock unlimited resumes, Pro templates, and higher AI quotas.'}
                         </p>
                       </div>
-                      {premium ? <Crown className="h-8 w-8 text-primary" /> : null}
+                      {premium ? <Crown className="h-7 w-7 text-primary-text" /> : null}
                     </div>
                     <Link
                       to="/plans"
-                      className="mt-4 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:brightness-110 transition text-sm"
+                      className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors text-sm"
                     >
                       <Crown className="h-4 w-4" />
                       {premium ? 'View Plans' : 'Upgrade to PRO'}
@@ -631,18 +631,18 @@ export default function Settings() {
                   </section>
 
                   {payments.length > 0 && (
-                    <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-                      <h3 className="text-base font-bold text-foreground mb-3">Payment History</h3>
+                    <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                      <h3 className="text-base font-medium text-foreground mb-3">Payment History</h3>
                       <div className="space-y-2">
                         {payments.map((p) => (
-                          <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated border border-border text-sm">
+                          <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-surface border border-border text-sm">
                             <div>
-                              <span className="font-semibold text-foreground">{p.plan}</span>
-                              <span className="text-xs text-muted ml-2">#{p.paymentId || p.orderId}</span>
+                              <span className="font-medium text-foreground">{p.plan}</span>
+                              <span className="text-xs font-mono text-muted ml-2">#{p.paymentId || p.orderId}</span>
                             </div>
-                            <div className="text-right">
-                              <span className="font-bold text-foreground">{p.currency} {(Number(p.amount) / 100).toFixed(0)}</span>
-                              <span className="text-xs text-emerald-500 ml-2 uppercase">{p.status}</span>
+                            <div className="text-right font-mono tabular-nums">
+                              <span className="font-medium text-foreground">{p.currency} {(Number(p.amount) / 100).toFixed(0)}</span>
+                              <span className="text-xs text-emerald-600 dark:text-emerald-400 ml-2 uppercase">{p.status}</span>
                             </div>
                           </div>
                         ))}
@@ -653,17 +653,17 @@ export default function Settings() {
               )}
 
               {activeTab === 'privacy' && (
-                <motion.div key="privacy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-6">
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
-                    <h2 className="text-xl font-black flex items-center gap-2 text-foreground">
-                      <Shield className="h-5 w-5 text-primary" /> Privacy Settings
+                <motion.div key="privacy" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card space-y-4">
+                    <h2 className="text-lg font-medium flex items-center gap-2 text-foreground">
+                      <Shield className="h-4 w-4 text-primary-text" /> Privacy Settings
                     </h2>
                     {[
                       { key: 'analytics', title: 'Usage Diagnostics', desc: 'Allow anonymous product telemetry to improve ATS matching' },
                     ].map((opt) => (
-                      <label key={opt.key} className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border cursor-pointer">
+                      <label key={opt.key} className="flex items-center justify-between p-4 rounded-xl bg-surface border border-border cursor-pointer">
                         <div>
-                          <p className="font-semibold text-foreground text-sm">{opt.title}</p>
+                          <p className="font-medium text-foreground text-sm">{opt.title}</p>
                           <p className="text-xs text-muted">{opt.desc}</p>
                         </div>
                         <input
@@ -677,20 +677,20 @@ export default function Settings() {
                     <button
                       onClick={handleSavePreferences}
                       disabled={saving}
-                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:brightness-110 transition disabled:opacity-50"
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-50"
                     >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                       Save Privacy Preferences
                     </button>
                   </section>
 
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
-                    <h2 className="text-lg font-bold text-foreground">Export Your Data</h2>
+                  <section className="rounded-2xl border border-border bg-card p-6 shadow-card space-y-4">
+                    <h2 className="text-base font-medium text-foreground">Export Your Data</h2>
                     <p className="text-sm text-muted">Download a JSON backup of your profile and all saved cloud resumes.</p>
                     <button
                       onClick={handleExportAllData}
                       disabled={exporting}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-surface-elevated text-foreground font-semibold hover:bg-surface-hover transition text-sm disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-border bg-surface text-foreground font-medium hover:bg-surface-hover transition-colors text-sm disabled:opacity-50"
                     >
                       {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                       Download JSON Archive

@@ -356,7 +356,7 @@ export default function PreviewPane({
         {/* Scrollable Sheet Container: block container + mx-auto wrapper ensures left edge is never clipped when zoomed > container */}
         <div
           ref={viewportRef}
-          className="rounded-2xl border border-border bg-surface-elevated p-2.5 sm:p-3 overflow-auto max-h-[75dvh] lg:max-h-[82vh]"
+          className="rounded-2xl border border-border bg-surface-elevated atelier-dot-grid p-2.5 sm:p-3 overflow-auto max-h-[75dvh] lg:max-h-[82vh]"
         >
           {viewMode === 'reader' ? (
             <>

@@ -96,6 +96,7 @@ export async function apiRequest(path, options = {}) {
     retryOn401 = true,
     isFormData = false,
     signal,
+    timeoutMs = 30_000,
   } = options;
 
   const storedAuth = readJSON(STORAGE_KEYS.auth, null);
@@ -134,15 +135,53 @@ export async function apiRequest(path, options = {}) {
   }
 
   const execute = async () => {
-    const res = await fetch(url, {
-      method,
-      headers: finalHeaders,
-      body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
-      credentials: 'include',
-      signal,
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timedOut = false;
+    let timeoutId = null;
+    const onCallerAbort = () => controller?.abort(signal?.reason);
 
-    const json = await res.json().catch(() => ({}));
+    if (controller) {
+      if (signal) {
+        if (signal.aborted) {
+          controller.abort(signal.reason);
+        } else {
+          signal.addEventListener('abort', onCallerAbort, { once: true });
+        }
+      }
+      if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+        timeoutId = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs);
+      }
+    }
+
+    let res;
+    let json = {};
+    try {
+      res = await fetch(url, {
+        method,
+        headers: finalHeaders,
+        body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
+        credentials: 'include',
+        signal: controller ? controller.signal : signal,
+      });
+      json = await res.json().catch(() => ({}));
+    } catch (fetchErr) {
+      if (timedOut) {
+        const timeoutErr = new Error('Request timed out. Please check your connection and try again.');
+        timeoutErr.status = 408;
+        timeoutErr.code = 'REQUEST_TIMEOUT';
+        throw timeoutErr;
+      }
+      throw fetchErr;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (signal && controller) {
+        signal.removeEventListener('abort', onCallerAbort);
+      }
+    }
+
     const errCode = json?.error?.code || json?.code;
 
     const shouldAttemptRefresh =

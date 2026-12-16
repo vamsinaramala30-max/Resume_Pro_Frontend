@@ -4,6 +4,7 @@ import { Lock, Check, Crown, Sparkles } from 'lucide-react';
 import { TEMPLATE_LIST, TEMPLATE_SAMPLES } from '../lib/templateSamples.js';
 import { useAuth } from '../lib/authStore.js';
 import { isPremiumUser } from '../lib/premium.js';
+import { SegmentedTabs } from './ui/MotionPrimitives.jsx';
 
 export default function TemplateSelector({ template, setTemplate, savedTemplateId = null }) {
   const navigate = useNavigate();
@@ -31,31 +32,16 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div
-          className="inline-flex flex-wrap rounded-xl border border-border bg-surface-elevated p-1 text-xs font-bold max-w-full"
-          role="group"
-          aria-label="Filter templates"
-        >
-          {[
+        <SegmentedTabs
+          ariaLabel="Filter templates"
+          value={categoryFilter}
+          onChange={setCategoryFilter}
+          tabs={[
             { id: 'all', label: `All (${TEMPLATE_LIST.length})` },
             { id: 'free', label: 'Free' },
-            { id: 'premium', label: 'Premium' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setCategoryFilter(tab.id)}
-              aria-pressed={categoryFilter === tab.id}
-              className={`min-h-[36px] rounded-lg px-3 py-1.5 transition ${
-                categoryFilter === tab.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+            { id: 'premium', label: 'Pro', icon: Crown },
+          ]}
+        />
         <span className="text-xs text-muted">
           Switching templates preserves all your resume content.
         </span>
@@ -108,11 +94,11 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
               key={t.id}
               type="button"
               onClick={() => handleSelect(t)}
-              className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all min-h-[100px] ${
+              className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] min-h-[100px] ${
                 isActive
                   ? 'border-primary bg-primary/10 ring-1 ring-primary/40'
                   : isLocked
-                  ? 'border-border bg-surface-elevated/60 opacity-90 hover:border-primary/40'
+                  ? 'border-border bg-surface opacity-90 hover:border-primary/40'
                   : 'border-border bg-card hover:border-primary/50 hover:bg-surface-hover'
               }`}
               aria-pressed={isActive}

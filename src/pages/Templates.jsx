@@ -8,7 +8,16 @@ import { isPremiumUser as hasPremiumAccess } from '../lib/premium.js';
 import { MM_TO_PX } from '../lib/resumeConfig.js';
 import ResumePrintable from '../components/resume/ResumePrintable.jsx';
 import { Modal } from '../components/ui/Modal.jsx';
-import { Layout, Zap, Lock, Eye, Crown, Check } from 'lucide-react';
+import { Layout, Layers, Zap, Lock, Eye, Crown, Check } from 'lucide-react';
+import {
+  SegmentedTabs,
+  StaggerGrid,
+  StaggerItem,
+  SpatialTiltSurface,
+  InteractiveCarousel,
+  RegistrationCorners,
+} from '../components/ui/MotionPrimitives.jsx';
+import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js';
 
 function ScaledTemplateThumb({ templateId, onClick }) {
   const hostRef = useRef(null);
@@ -31,7 +40,7 @@ function ScaledTemplateThumb({ templateId, onClick }) {
   return (
     <div
       ref={hostRef}
-      className="relative rounded-2xl border border-border bg-slate-100 overflow-hidden mb-4 cursor-pointer h-[260px] sm:h-[300px]"
+      className="relative rounded-xl border border-border bg-surface overflow-hidden mb-4 cursor-pointer h-[260px] sm:h-[300px]"
       onClick={onClick}
     >
       <div
@@ -101,7 +110,9 @@ function ScaledTemplateModalSheet({ templateId }) {
 export default function Templates() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState('all'); // all, free, premium
+  const [viewMode, setViewMode] = useState('archive'); // archive, carousel
   const [previewTemplate, setPreviewTemplate] = useState(null);
+  const canAnimate = isMotionDomAvailable();
 
   useSeo({
     title: 'Resume Templates | Resume PRO',
@@ -141,147 +152,251 @@ export default function Templates() {
       <div className="mx-auto w-full max-w-none">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div className="space-y-3">
-            <div className="text-primary-text font-black text-xs sm:text-sm uppercase tracking-[0.22em] flex items-center gap-2">
-              <Layout className="h-4 w-4" aria-hidden="true" />
-              Templates Explorer
+          <div className="space-y-2.5">
+            <div className="text-primary-text font-mono text-xs flex items-center gap-2">
+              <Layout className="h-3.5 w-3.5" aria-hidden="true" />
+              Templates Gallery
             </div>
-            <h1 className="text-3xl min-[375px]:text-4xl sm:text-5xl font-black tracking-tight text-foreground">
-              Luxury templates,{' '}
-              <span className="bg-gradient-to-r from-amber-500 to-yellow-600 dark:from-amber-400 dark:to-yellow-500 bg-clip-text text-transparent">
-                ATS-safe
-              </span>{' '}
+            <h1 className="font-display font-display-section font-normal text-foreground">
+              Editorial templates,{' '}
+              <em className="italic text-primary-text">ATS-safe</em>{' '}
               structure
             </h1>
             <p className="text-muted text-sm sm:text-base max-w-3xl leading-relaxed">
-              Pick a style and build instantly. Switch templates anytime in the editor without losing a single field of your resume.
+              Pick a layout and start editing immediately. Switch presets anytime in the workspace without losing a single field.
             </p>
           </div>
 
-          {/* Filter Controls */}
-          <div className="flex flex-wrap items-center bg-surface-elevated p-1.5 rounded-2xl border border-border w-full sm:w-fit gap-1">
-            {[
-              { id: 'all', label: `All (${TEMPLATE_LIST.length})` },
-              { id: 'free', label: 'Free (3)' },
-              { id: 'premium', label: 'Premium (6)', icon: Crown },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setFilter(item.id)}
-                  className={`min-h-[40px] flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5 ${
-                    filter === item.id
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted hover:text-foreground hover:bg-surface-hover'
-                  }`}
-                >
-                  {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                  {item.label}
-                </button>
-              );
-            })}
+          {/* Filter & Layout Mode Controls */}
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedTabs
+              ariaLabel="Filter resume templates"
+              value={filter}
+              onChange={setFilter}
+              tabs={[
+                { id: 'all', label: `All (${TEMPLATE_LIST.length})` },
+                { id: 'free', label: 'Free (3)' },
+                { id: 'premium', label: 'Pro (6)', icon: Crown },
+              ]}
+            />
+            <SegmentedTabs
+              ariaLabel="Template presentation view"
+              value={viewMode}
+              onChange={setViewMode}
+              tabs={[
+                { id: 'archive', label: 'Spread', icon: Layout },
+                { id: 'carousel', label: 'Swipe Deck', icon: Layers },
+              ]}
+            />
           </div>
         </div>
 
-        {/* Live Rendered Template Grid */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={filter}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.2 }}
-            className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {templatesToShow.map((t) => {
-              const sample = TEMPLATE_SAMPLES[t.id] || {};
-              const isLocked = t.premium && !isPremium;
+        {/* Live Rendered Template Specimens */}
+        {(() => {
+          const renderTierPill = (t) => (
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
+                t.premium
+                  ? 'bg-primary/10 text-primary-text border border-primary/25'
+                  : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+              }`}
+            >
+              {t.premium ? (
+                <>
+                  <Crown className="h-3 w-3" aria-hidden="true" /> Pro
+                </>
+              ) : (
+                <>
+                  <Check className="h-3 w-3" aria-hidden="true" /> Free
+                </>
+              )}
+            </span>
+          );
 
-              return (
-                <section
-                  key={t.id}
-                  className="group relative flex flex-col rounded-3xl border border-border bg-card shadow-card p-5 hover:shadow-card-hover hover:border-primary/40 transition-all duration-300 overflow-hidden"
-                >
+          const renderUseButton = (t, isLocked) => (
+            <button
+              type="button"
+              onClick={() => handleUseTemplate(t.id, t.premium)}
+              className={`mt-5 min-h-[44px] flex w-full items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer ${
+                isLocked
+                  ? 'bg-primary/10 border border-primary/25 text-primary-text hover:bg-primary/15'
+                  : 'bg-primary text-primary-foreground hover:bg-primary-hover'
+              }`}
+            >
+              {isLocked ? (
+                <>
+                  <Zap className="h-4 w-4" aria-hidden="true" /> Unlock with Pro
+                </>
+              ) : (
+                <>Use Template</>
+              )}
+            </button>
+          );
+
+          const renderSpecimenCard = (t, index) => {
+            const sample = TEMPLATE_SAMPLES[t.id] || {};
+            const isLocked = t.premium && !isPremium;
+            return (
+              <SpatialTiltSurface maxTilt={1.7} className="h-full">
+                <div className="group relative h-full flex flex-col rounded-2xl border border-border bg-card shadow-card p-5 hover:border-primary/45 transition-colors overflow-hidden">
                   <div className="flex items-center justify-between mb-3">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${
-                        t.premium
-                          ? 'bg-primary/15 text-primary-text border border-primary/25'
-                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-                      }`}
-                    >
-                      {t.premium ? (
-                        <>
-                          <Crown className="h-3 w-3" aria-hidden="true" /> Premium
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-3 w-3" aria-hidden="true" /> Free
-                        </>
-                      )}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] tabular-nums text-muted">
+                        No. {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {renderTierPill(t)}
+                    </div>
 
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(t)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-primary/40"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary/40 cursor-pointer"
                     >
-                      <Eye className="h-3 w-3" aria-hidden="true" /> Preview
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview
                     </button>
                   </div>
 
-                  {/* Live Scaled A4 Miniature Preview */}
                   <div className="relative">
                     <ScaledTemplateThumb
                       templateId={t.id}
                       onClick={() => setPreviewTemplate(t)}
                     />
                     {isLocked && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-b-2xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                           <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
                         </span>
-                        <span className="text-[10px] text-white/80">Tap to preview</span>
+                        <span className="text-[11px] text-white/80">Tap to preview</span>
                       </div>
                     )}
                   </div>
 
-                  {/* Metadata */}
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
-                      <h2 className="text-base font-black text-foreground group-hover:text-primary-text transition-colors">
+                      <h2 className="text-base font-medium text-foreground group-hover:text-primary-text transition-colors">
                         {t.label}
                       </h2>
                       <p className="text-xs text-muted mt-1 leading-relaxed">
                         {t.tagline || sample.tagline}
                       </p>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleUseTemplate(t.id, t.premium)}
-                      className={`mt-5 min-h-[44px] flex w-full items-center justify-center gap-2 rounded-2xl py-3 px-4 text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-                        isLocked
-                          ? 'bg-primary/15 border border-primary/25 text-primary-text hover:bg-primary/25'
-                          : 'bg-foreground text-background hover:bg-primary hover:text-primary-foreground hover:shadow-lg hover:shadow-primary/20'
-                      }`}
-                    >
-                      {isLocked ? (
-                        <>
-                          <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Unlock with Premium
-                        </>
-                      ) : (
-                        <>Use Template</>
-                      )}
-                    </button>
+                    {renderUseButton(t, isLocked)}
                   </div>
-                </section>
-              );
-            })}
-          </motion.div>
-        </AnimatePresence>
+                </div>
+              </SpatialTiltSurface>
+            );
+          };
+
+          const [leadTemplate, ...restTemplates] = templatesToShow;
+          const leadSample = leadTemplate ? TEMPLATE_SAMPLES[leadTemplate.id] || {} : {};
+          const leadLocked = leadTemplate ? leadTemplate.premium && !isPremium : false;
+
+          const body =
+            viewMode === 'carousel' ? (
+              <InteractiveCarousel
+                ariaLabel="Interactive resume template carousel"
+                desktopCols={2}
+                tabletCols={2}
+                mobileCols={1}
+              >
+                {templatesToShow.map((t, idx) => renderSpecimenCard(t, idx))}
+              </InteractiveCarousel>
+            ) : (
+              <div className="space-y-8">
+                {leadTemplate && (
+                  <SpatialTiltSurface maxTilt={1.2}>
+                    <div className="relative rounded-2xl border border-border bg-card shadow-card-hover p-5 sm:p-7 grid gap-6 lg:grid-cols-12 items-center overflow-hidden">
+                      <RegistrationCorners className="hidden sm:block" />
+                      <div className="lg:col-span-7 relative rounded-xl border border-border/80 atelier-dot-grid p-3 sm:p-4">
+                        <ScaledTemplateThumb
+                          templateId={leadTemplate.id}
+                          onClick={() => setPreviewTemplate(leadTemplate)}
+                        />
+                        {leadLocked && (
+                          <div className="pointer-events-none absolute inset-x-3 bottom-7 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                              <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
+                            </span>
+                            <span className="text-[11px] text-white/80">Tap to inspect full sheet</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs text-primary-text">
+                              SPECIMEN NO. 01 · LEAD PRESET
+                            </span>
+                            {renderTierPill(leadTemplate)}
+                          </div>
+                          <h2 className="font-display text-2xl sm:text-3xl font-normal text-foreground">
+                            {leadTemplate.label}
+                          </h2>
+                          <p className="text-sm text-muted leading-relaxed">
+                            {leadTemplate.tagline || leadSample.tagline}
+                          </p>
+                          <div className="border-t border-border pt-3 grid grid-cols-2 gap-3 font-mono text-[11px]">
+                            <div>
+                              <span className="block text-muted">Sheet Ratio</span>
+                              <span className="text-foreground">A4 · 210 × 297 mm</span>
+                            </div>
+                            <div>
+                              <span className="block text-muted">Parser Structure</span>
+                              <span className="text-foreground">Single-Flow ATS</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewTemplate(leadTemplate)}
+                            className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground hover:border-primary/40 transition-colors cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Inspect Full A4 Sheet
+                          </button>
+                          {renderUseButton(leadTemplate, leadLocked)}
+                        </div>
+                      </div>
+                    </div>
+                  </SpatialTiltSurface>
+                )}
+
+                {restTemplates.length > 0 && (
+                  <StaggerGrid
+                    stagger={0.045}
+                    once={false}
+                    className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                  >
+                    {restTemplates.map((t, idx) => (
+                      <StaggerItem key={t.id} className="h-full">
+                        {renderSpecimenCard(t, idx + 1)}
+                      </StaggerItem>
+                    ))}
+                  </StaggerGrid>
+                )}
+              </div>
+            );
+
+          if (!canAnimate) {
+            return body;
+          }
+
+          return (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${filter}-${viewMode}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+              >
+                {body}
+              </motion.div>
+            </AnimatePresence>
+          );
+        })()}
       </div>
 
       {/* Full Template Sample Preview Modal */}
@@ -300,7 +415,7 @@ export default function Templates() {
                 setPreviewTemplate(null);
                 handleUseTemplate(tpl.id, tpl.premium);
               }}
-              className="min-h-[42px] rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition"
+              className="min-h-[42px] rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
             >
               {previewTemplate.premium && !isPremium ? 'Upgrade to Use' : 'Use This Template'}
             </button>

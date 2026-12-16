@@ -90,7 +90,7 @@ function FooterListColumn({ title, items }) {
     <section aria-labelledby={`footer-col-${title}`} className="flex flex-col min-w-0">
       <h3
         id={`footer-col-${title}`}
-        className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted/90 mb-3.5"
+        className="text-xs font-medium text-foreground mb-3"
       >
         {title}
       </h3>
@@ -102,14 +102,14 @@ function FooterListColumn({ title, items }) {
                 href={l.to}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[36px] text-muted hover:text-primary-text hover:translate-x-1 inline-flex items-center transition-all duration-200 ease-out focus-visible:outline-none focus-visible:text-primary-text"
+                className="min-h-[36px] text-muted hover:text-foreground inline-flex items-center transition-colors duration-150 focus-visible:outline-none focus-visible:text-foreground"
               >
                 {l.label}
               </a>
             ) : (
               <Link
                 to={l.to}
-                className="min-h-[36px] text-muted hover:text-primary-text hover:translate-x-1 inline-flex items-center transition-all duration-200 ease-out focus-visible:outline-none focus-visible:text-primary-text"
+                className="min-h-[36px] text-muted hover:text-foreground inline-flex items-center transition-colors duration-150 focus-visible:outline-none focus-visible:text-foreground"
               >
                 {l.label}
               </Link>
@@ -148,67 +148,54 @@ export default function Footer() {
   }
 
   return (
-    <footer className="relative mt-16 sm:mt-24 border-t border-border bg-card/85 backdrop-blur-md overflow-hidden print-hide">
-      {/* Decorative premium gradient glow */}
-      <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[150px] bg-[radial-gradient(ellipse_60%_70%_at_50%_0%,rgba(197,160,89,0.08),transparent_70%)]" />
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12 relative z-10">
+    <footer className="relative mt-16 sm:mt-24 border-t border-border bg-card print-hide">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Section: Brand + Newsletter */}
         <div className="py-10 sm:py-14 grid gap-8 sm:gap-12 lg:grid-cols-12 items-start">
           <div className="lg:col-span-6 flex flex-col justify-between">
             <div>
               {/* Brand Logo */}
               <div className="flex items-center gap-3">
-                <div className="relative group">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-amber-500 rounded-xl blur opacity-30 group-hover:opacity-55 transition duration-500" />
-                  <div className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface border border-border text-primary-text font-bold text-lg shadow-inner">
-                    R
-                  </div>
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-surface-elevated border border-border p-1.5">
+                  <img src="/resumePro.png" alt="Resume PRO" className="h-full w-full object-contain" />
                 </div>
-                <div>
-                  <div className="text-lg font-extrabold tracking-tight text-foreground">
-                    {BRAND.name}
-                  </div>
-                  <div className="text-[9px] font-bold tracking-[0.25em] text-primary-text uppercase">
-                    Premium Builder
-                  </div>
+                <div className="text-base font-medium tracking-tight text-foreground">
+                  {BRAND.name}
                 </div>
               </div>
 
               {/* Description */}
-              <p className="mt-4 sm:mt-5 max-w-md text-sm leading-relaxed text-muted">
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
                 {BRAND.description}
               </p>
             </div>
 
             {/* Social Icons */}
-            <div className="flex items-center gap-2.5 mt-6 sm:mt-8">
+            <div className="flex items-center gap-2 mt-6 sm:mt-8">
               {SOCIAL.map(({ key, to, Icon, ariaLabel }) => (
                 <a
                   key={key}
                   href={to}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-elevated text-muted hover:text-primary-text hover:border-primary/30 hover:bg-primary/5 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted hover:text-foreground hover:bg-surface-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label={ariaLabel}
                 >
-                  <Icon className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+                  <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </a>
               ))}
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card/40 p-5 sm:p-8 backdrop-blur-xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-
-              <h3 className="text-sm font-bold text-foreground tracking-tight">Stay updated</h3>
+            <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+              <h3 className="text-sm font-medium text-foreground">Product updates</h3>
               <p className="mt-1.5 text-xs text-muted leading-relaxed max-w-md">
-                Get the latest resume templates, ATS optimization tips, and feature updates directly in your inbox.
+                Receive new resume template releases and formatting notes by email
               </p>
 
               <form
-                className="mt-4 sm:mt-5 flex flex-col sm:flex-row gap-2.5 sm:gap-3"
+                className="mt-4 flex flex-col sm:flex-row gap-2.5"
                 onSubmit={handleSubscribe}
                 aria-label="Newsletter subscription"
               >
@@ -226,17 +213,17 @@ export default function Footer() {
                     disabled={subLoading}
                     inputMode="email"
                     autoComplete="email"
-                    placeholder="Enter your email"
-                    className="w-full min-h-[44px] rounded-xl border border-border bg-background px-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted/80 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all duration-300 disabled:opacity-60"
+                    placeholder="you@example.com"
+                    className="w-full min-h-[44px] rounded-lg border border-input bg-card px-3.5 py-2 text-base sm:text-sm text-foreground placeholder:text-muted/80 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors duration-150 disabled:opacity-60"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={subLoading}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-amber-500 px-5 py-2.5 text-sm font-semibold text-primary-foreground transition duration-300 hover:brightness-110 hover:shadow-lg hover:shadow-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 shrink-0"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 shrink-0"
                 >
                   {subLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-                  {subLoading ? 'Subscribing...' : 'Subscribe'}
+                  {subLoading ? 'Subscribing' : 'Subscribe'}
                 </button>
               </form>
 
@@ -245,16 +232,16 @@ export default function Footer() {
                   role={subStatus.type === 'error' ? 'alert' : 'status'}
                   className={`mt-2.5 text-xs font-medium ${
                     subStatus.type === 'success'
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-rose-700 dark:text-rose-400'
+                      ? 'text-success'
+                      : 'text-error'
                   }`}
                 >
                   {subStatus.text}
                 </div>
               )}
 
-              <div className="mt-3 text-[11px] text-muted">
-                We respect your inbox. Unsubscribe anytime.
+              <div className="mt-3 text-xs text-muted">
+                Unsubscribe anytime.
               </div>
             </div>
           </div>
@@ -274,42 +261,42 @@ export default function Footer() {
           {/* Trust Badges */}
           <div className="grid gap-3 sm:gap-4 grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'SSL Secured', desc: '256-bit encryption', Icon: Lock },
-              { label: 'Razorpay Secure', desc: '100% safe transactions', Icon: CreditCard },
-              { label: 'Data Encrypted', desc: 'Secure cloud hosting', Icon: ShieldCheck },
-              { label: 'GDPR Compliant', desc: 'Full user privacy control', Icon: Eye },
+              { label: 'Transport encryption', desc: 'HTTPS across sessions', Icon: Lock },
+              { label: 'Razorpay checkout', desc: 'Verified INR billing', Icon: CreditCard },
+              { label: 'Isolated document storage', desc: 'Per-user access rules', Icon: ShieldCheck },
+              { label: 'Data portability', desc: 'Export PDF or DOCX anytime', Icon: Eye },
             ].map((t) => (
               <div
                 key={t.label}
-                className="flex items-center gap-3.5 rounded-xl border border-border bg-card/40 p-3.5 backdrop-blur-sm hover:bg-surface-elevated transition-all duration-300"
+                className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5"
               >
-                <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
-                  <t.Icon className="h-4 w-4" aria-hidden="true" />
+                <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-muted">
+                  <t.Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-foreground">{t.label}</div>
-                  <div className="text-[11px] text-muted mt-0.5">{t.desc}</div>
+                  <div className="text-xs font-medium text-foreground">{t.label}</div>
+                  <div className="text-xs text-muted mt-0.5">{t.desc}</div>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Copyright & Meta Links */}
-          <div className="mt-8 sm:mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-border pt-6">
-            <div className="text-xs text-muted">
-              © {new Date().getFullYear()} Resume PRO. All Rights Reserved.
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-border pt-6">
+            <div className="text-xs text-muted tabular-nums">
+              © {new Date().getFullYear()} Resume PRO
             </div>
             <nav aria-label="Footer bottom links" className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted">
-              <Link className="hover:text-primary-text transition-colors duration-200 py-1" to="/">
+              <Link className="hover:text-foreground transition-colors duration-150 py-1" to="/">
                 Home
               </Link>
-              <Link className="hover:text-primary-text transition-colors duration-200 py-1" to="/plans">
+              <Link className="hover:text-foreground transition-colors duration-150 py-1" to="/plans">
                 Plans
               </Link>
-              <Link className="hover:text-primary-text transition-colors duration-200 py-1" to="/faq">
+              <Link className="hover:text-foreground transition-colors duration-150 py-1" to="/faq">
                 FAQ
               </Link>
-              <Link className="hover:text-primary-text transition-colors duration-200 py-1" to="/contact">
+              <Link className="hover:text-foreground transition-colors duration-150 py-1" to="/contact">
                 Contact
               </Link>
             </nav>

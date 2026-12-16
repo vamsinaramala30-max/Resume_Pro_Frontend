@@ -37,6 +37,8 @@ import { isValidEmail } from '../lib/validators.js'
 import { setAuthSession } from '../lib/authStore.js'
 import { useTheme } from '../lib/themeStore.jsx'
 import { useSeo } from '../lib/seo.js'
+import { SpatialTiltSurface, RegistrationCorners } from '../components/ui/MotionPrimitives.jsx'
+import { isMotionDomAvailable } from '../lib/motionConfig.js'
 
 function GoogleIcon({ className }) {
   return (
@@ -617,30 +619,25 @@ export default function Auth({ onAuthed }) {
 
   return (
     <div className="relative flex flex-1 flex-col min-h-screen min-h-[100dvh] w-full bg-background text-foreground overflow-x-clip">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute -top-32 -left-32 h-72 w-72 sm:h-[440px] sm:w-[440px] lg:h-[520px] lg:w-[520px] rounded-full bg-primary/10 blur-[100px] sm:blur-[120px]" />
-        <div className="absolute top-1/3 -right-32 h-72 w-72 sm:h-[480px] sm:w-[480px] lg:h-[600px] lg:w-[600px] rounded-full bg-surface-elevated/70 blur-[120px] sm:blur-[150px]" />
-      </div>
-
       <div className="relative z-10 flex flex-1 flex-col w-full max-w-6xl mx-auto px-3.5 min-[375px]:px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-6 lg:py-8">
         {/* Top Utility & Brand Header */}
         <header className="flex items-center justify-between gap-2 pb-4 sm:pb-6 lg:pb-4">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-xl group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0"
+            className="inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-card/80 p-1 shadow-sm transition-transform duration-200 group-hover:scale-105">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card p-1">
               <img src="/resumePro.png" alt="Resume PRO" className="h-full w-full object-contain" />
             </span>
-            <span className="text-base sm:text-lg font-bold tracking-tight text-foreground truncate">
-              Resume <span className="text-primary-text">PRO</span>
+            <span className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
+              Resume PRO
             </span>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl border border-border/80 bg-card/70 px-3 py-2 text-xs font-semibold text-muted hover:text-foreground hover:bg-surface-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex items-center gap-1.5 min-h-[44px] rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Home</span>
@@ -649,7 +646,7 @@ export default function Auth({ onAuthed }) {
               type="button"
               onClick={toggleTheme}
               aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-card/70 text-muted hover:text-foreground hover:bg-surface-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-muted hover:text-foreground hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {resolvedTheme === 'dark' ? (
                 <Moon className="h-4 w-4" aria-hidden="true" />
@@ -663,72 +660,83 @@ export default function Auth({ onAuthed }) {
         {/* Main Content Area: centers vertically when viewport has space, scrolls cleanly on short screens / mobile keyboards */}
         <div className="flex-1 flex flex-col justify-center py-1 sm:py-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
-            {/* Left Column (Desktop Showcase) */}
-            <div className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-7 min-w-0 pr-4 xl:pr-8">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-1.5 text-xs font-semibold text-primary-text tracking-wider w-fit">
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                AI RESUME &amp; CAREER WORKSPACE
-              </div>
-
-              <div className="space-y-4">
-                <h2 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.15] text-foreground">
-                  Create a resume that gets you{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-amber-400 to-primary-hover">
-                    hired.
-                  </span>
-                </h2>
-                <p className="text-muted text-sm xl:text-base leading-relaxed max-w-md">
-                  Build ATS-ready resumes with structured section editors, live A4 preview, cloud autosave, and intelligent AI rewriting.
-                </p>
-              </div>
-
-              <div className="relative rounded-2xl border border-border bg-card p-5 shadow-card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border pb-3.5 mb-4">
-                  <div className="flex items-center gap-2" aria-hidden="true">
-                    <div className="h-3 w-3 rounded-full bg-rose-500/60" />
-                    <div className="h-3 w-3 rounded-full bg-amber-500/60" />
-                    <div className="h-3 w-3 rounded-full bg-emerald-500/60" />
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted bg-surface-elevated px-2.5 py-1 rounded border border-border">
-                    <ShieldCheck className="h-3 w-3 text-primary-text" aria-hidden="true" />
-                    ATS Readiness
-                  </div>
+            {/* Left Column (Desktop Mode-Reactive Press Dossier Showcase) */}
+            <div className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-6 min-w-0 pr-4 xl:pr-8 relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-3xl atelier-dot-grid opacity-45 [mask-image:radial-gradient(closest-side,black,transparent)]"
+              />
+              <div className="relative space-y-6">
+                <div className="font-mono text-xs text-primary-text">
+                  Resume &amp; Career Workspace
                 </div>
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <div className="h-3 w-32 rounded bg-surface-elevated" />
-                      <div className="h-2 w-20 rounded bg-surface-elevated/70" />
-                    </div>
-                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">92% Optimal</div>
-                  </div>
-                  <div className="h-2 w-full rounded bg-surface-elevated overflow-hidden">
-                    <div className="h-full w-[92%] bg-gradient-to-r from-amber-500 to-emerald-500" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5 pt-2">
-                    <div className="p-2.5 rounded-lg bg-surface-elevated border border-border flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" aria-hidden="true" />
-                      <span className="text-[11px] font-medium text-foreground">ATS Structure</span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-surface-elevated border border-border flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" aria-hidden="true" />
-                      <span className="text-[11px] font-medium text-foreground">AI Impact Metrics</span>
-                    </div>
-                  </div>
+
+                <div className="space-y-3">
+                  <h2 className="font-display text-4xl xl:text-[3rem] font-normal tracking-tight leading-[1.08] text-foreground">
+                    Create a resume that gets you{' '}
+                    <em className="italic text-primary-text">hired</em>
+                  </h2>
+                  <p className="text-muted text-sm xl:text-base leading-relaxed max-w-md">
+                    Build ATS-ready resumes with structured section editors, live A4 preview, cloud autosave, and targeted bullet coaching.
+                  </p>
                 </div>
+
+                <SpatialTiltSurface maxTilt={2} className="relative pt-1 pb-2">
+                  <RegistrationCorners />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-4 top-0 bottom-4 rounded-xl border border-border bg-surface-elevated/80 -rotate-[1.4deg]"
+                  />
+                  <div className="relative z-10 rounded-xl border border-border bg-card p-5 shadow-card-hover space-y-4">
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                      <div>
+                        <div className="font-mono text-[11px] text-primary-text">
+                          {mode === 'register'
+                            ? 'EDITION 02 · NEW CANDIDATE RECORD'
+                            : mode === 'email-otp'
+                              ? 'EDITION 03 · INSTANT PASSCODE'
+                              : mode === 'forgot' || mode === 'reset-password'
+                                ? 'EDITION 04 · RECOVERY AUDIT'
+                                : 'EDITION 01 · ACTIVE WORKSPACE'}
+                        </div>
+                        <div className="text-sm font-medium text-foreground mt-0.5">
+                          Export &amp; Parser Readiness
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-primary-text bg-primary/10 border border-primary/25 px-2.5 py-1 rounded-md">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        A4 Verified
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-border/70">
+                      {[
+                        { label: 'ATS Structure', spec: 'Single-flow reading tree' },
+                        { label: 'AI Impact Metrics', spec: 'Truthful scope framing' },
+                        { label: 'PDF & DOCX Export', spec: 'Fixed 210 × 297 mm bleed' },
+                        { label: 'Cloud Versions', spec: 'Snapshots & skill evidence' },
+                      ].map((row, idx) => (
+                        <div key={row.label} className="py-2 flex items-center justify-between gap-3 text-xs">
+                          <span className="flex items-center gap-2 font-medium text-foreground">
+                            <span className="font-mono text-[10px] text-primary-text tabular-nums">
+                              0{idx + 1}
+                            </span>
+                            {row.label}
+                          </span>
+                          <span className="font-mono text-[11px] text-muted">{row.spec}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </SpatialTiltSurface>
               </div>
             </div>
 
             {/* Right Column (Sign-In Card) */}
             <div className="col-span-1 lg:col-span-6 flex flex-col w-full max-w-[460px] mx-auto min-w-0">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="relative w-full rounded-2xl border border-border bg-card p-4 min-[375px]:p-6 sm:p-8 shadow-card"
-              >
+              <div className="relative w-full rounded-2xl border border-border bg-card p-4 min-[375px]:p-6 sm:p-8 shadow-card">
                 <div className="mb-5 sm:mb-6">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mb-1.5">
+                  <h1 className="font-display text-2xl sm:text-[1.75rem] font-normal tracking-tight text-foreground mb-1.5">
                     {mode === 'login' && 'Sign in to Resume PRO'}
                     {mode === 'register' && 'Create your free account'}
                     {mode === 'email-otp' && 'Sign in with Email Code'}
@@ -742,7 +750,7 @@ export default function Auth({ onAuthed }) {
                     {mode === 'forgot' && 'Enter your registered email address to receive a 6-digit reset code.'}
                     {mode === 'reset-password' && (
                       <>
-                        Enter the 6-digit code sent to <span className="font-semibold text-foreground break-all">{email}</span> and choose a new password.
+                        Enter the 6-digit code sent to <span className="font-medium text-foreground break-all">{email}</span> and choose a new password.
                       </>
                     )}
                   </p>
@@ -752,7 +760,7 @@ export default function Auth({ onAuthed }) {
                   <div
                     role="tablist"
                     aria-label="Authentication mode"
-                    className="grid grid-cols-2 gap-1 rounded-xl bg-surface-elevated p-1 mb-4 sm:mb-5 border border-border"
+                    className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1 mb-4 sm:mb-5 border border-border"
                   >
                     <AuthTab active={mode === 'login'} disabled={loading} onClick={() => changeMode('login')} icon={Lock}>
                       Login
@@ -771,15 +779,28 @@ export default function Auth({ onAuthed }) {
                       changeMode('email-otp')
                       if (email && isValidEmail(email)) setOtpSent(false)
                     }}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm sm:text-xs font-semibold text-foreground hover:bg-surface-hover hover:border-primary/35 transition duration-200 mb-4 sm:mb-5 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm sm:text-xs font-medium text-foreground hover:bg-surface-hover hover:border-primary/40 transition-colors mb-4 sm:mb-5 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Mail className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-primary-text shrink-0" aria-hidden="true" />
                     <span>Sign in with email code</span>
                   </button>
                 )}
 
-                <AnimatePresence mode="wait">
-                  {message && (
+                {isMotionDomAvailable() ? (
+                  <AnimatePresence mode="wait">
+                    {message && (
+                      <div className="mb-4 sm:mb-5">
+                        <AuthMessage
+                          type={message.type}
+                          title={message.title}
+                          message={message.message}
+                          onClose={() => setMessage(null)}
+                        />
+                      </div>
+                    )}
+                  </AnimatePresence>
+                ) : (
+                  message && (
                     <div className="mb-4 sm:mb-5">
                       <AuthMessage
                         type={message.type}
@@ -788,8 +809,8 @@ export default function Auth({ onAuthed }) {
                         onClose={() => setMessage(null)}
                       />
                     </div>
-                  )}
-                </AnimatePresence>
+                  )
+                )}
 
                 {resetSuccess ? (
                   <div className="text-center space-y-5 py-2">
@@ -1056,7 +1077,7 @@ export default function Auth({ onAuthed }) {
                             loading={loading}
                             disabled={loading}
                             aria-busy={loading}
-                            className="h-12 w-full bg-primary text-primary-foreground font-bold hover:brightness-110 transition rounded-xl flex items-center justify-center text-sm tracking-wide"
+                            className="h-12 w-full bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors rounded-lg flex items-center justify-center text-sm"
                           >
                             <span>
                               {loading
@@ -1074,8 +1095,8 @@ export default function Auth({ onAuthed }) {
                             <div className="absolute inset-0 flex items-center" aria-hidden="true">
                               <div className="w-full border-t border-border" />
                             </div>
-                            <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
-                              <span className="bg-card px-3 text-muted font-bold">Or continue with</span>
+                            <div className="relative flex justify-center text-xs">
+                              <span className="bg-card px-3 text-muted font-medium">Or continue with</span>
                             </div>
                           </div>
 
@@ -1113,7 +1134,7 @@ export default function Auth({ onAuthed }) {
                             loading={loading}
                             disabled={loading}
                             aria-busy={loading}
-                            className="h-12 w-full bg-primary text-primary-foreground font-bold rounded-xl text-sm tracking-wide hover:brightness-110 transition"
+                            className="h-12 w-full bg-primary text-primary-foreground font-medium rounded-lg text-sm hover:bg-primary-hover transition-colors"
                           >
                             <span>
                               {loading
@@ -1131,7 +1152,7 @@ export default function Auth({ onAuthed }) {
                               type="button"
                               disabled={loading}
                               onClick={() => changeMode('login')}
-                              className="w-full min-h-[44px] flex items-center justify-center rounded-xl text-sm sm:text-xs text-muted hover:text-foreground hover:bg-surface-hover/60 transition font-medium disabled:opacity-50"
+                              className="w-full min-h-[44px] flex items-center justify-center rounded-lg text-sm sm:text-xs text-muted hover:text-foreground hover:bg-surface-hover/60 transition font-medium disabled:opacity-50"
                             >
                               Back to Password Login
                             </button>
@@ -1146,7 +1167,7 @@ export default function Auth({ onAuthed }) {
                             loading={loading}
                             disabled={loading}
                             aria-busy={loading}
-                            className="h-12 w-full bg-primary text-primary-foreground font-bold rounded-xl text-sm tracking-wide hover:brightness-110 transition"
+                            className="h-12 w-full bg-primary text-primary-foreground font-medium rounded-lg text-sm hover:bg-primary-hover transition-colors"
                           >
                             <span>{loading ? 'Sending code…' : 'Send Reset Code'}</span>
                             {!loading && <Send className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -1155,7 +1176,7 @@ export default function Auth({ onAuthed }) {
                             type="button"
                             onClick={() => changeMode('login')}
                             disabled={loading}
-                            className="w-full min-h-[44px] flex items-center justify-center rounded-xl text-sm sm:text-xs text-muted hover:text-foreground hover:bg-surface-hover/60 transition font-medium disabled:opacity-50"
+                            className="w-full min-h-[44px] flex items-center justify-center rounded-lg text-sm sm:text-xs text-muted hover:text-foreground hover:bg-surface-hover/60 transition font-medium disabled:opacity-50"
                           >
                             Return to Login
                           </button>
@@ -1168,7 +1189,7 @@ export default function Auth({ onAuthed }) {
                           loading={loading}
                           disabled={loading}
                           aria-busy={loading}
-                          className="h-12 w-full bg-primary text-primary-foreground font-bold rounded-xl text-sm tracking-wide hover:brightness-110 transition"
+                          className="h-12 w-full bg-primary text-primary-foreground font-medium rounded-lg text-sm hover:bg-primary-hover transition-colors"
                         >
                           <span>{loading ? 'Updating password…' : 'Reset Password'}</span>
                           {!loading && <ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -1187,7 +1208,7 @@ export default function Auth({ onAuthed }) {
                           type="button"
                           disabled={loading}
                           onClick={() => changeMode('register')}
-                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-bold ml-0.5 disabled:opacity-50"
+                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-medium ml-0.5 disabled:opacity-50"
                         >
                           Create your account
                         </button>
@@ -1200,7 +1221,7 @@ export default function Auth({ onAuthed }) {
                           type="button"
                           disabled={loading}
                           onClick={() => changeMode('login')}
-                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-bold ml-0.5 disabled:opacity-50"
+                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-medium ml-0.5 disabled:opacity-50"
                         >
                           Sign in
                         </button>
@@ -1213,7 +1234,7 @@ export default function Auth({ onAuthed }) {
                           type="button"
                           disabled={loading}
                           onClick={() => changeMode('login')}
-                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-bold ml-0.5 disabled:opacity-50"
+                          className="inline-flex min-h-[36px] items-center text-primary-text hover:underline font-medium ml-0.5 disabled:opacity-50"
                         >
                           Sign in
                         </button>
@@ -1221,7 +1242,7 @@ export default function Auth({ onAuthed }) {
                     )}
                   </div>
                 )}
-              </motion.div>
+              </div>
 
               <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted text-center px-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />

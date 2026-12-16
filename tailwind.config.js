@@ -53,11 +53,13 @@ export default {
         ring: withOpacity('--ring'),
         muted: withOpacity('--muted'),
         'muted-foreground': withOpacity('--muted-foreground'),
-        'royal-gold': '#c5a059',
-        'royal-navy': '#0a192f',
+        'royal-gold': '#8a5e14',
+        'royal-navy': '#1f1b16',
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        sans: ['"Instrument Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Newsreader"', 'Georgia', 'serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
         'display': ['4.5rem', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
@@ -103,16 +105,10 @@ export default {
           from: { height: 'var(--radix-accordion-content-height)' },
           to: { height: '0' },
         },
-        blob: {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '33%': { transform: 'translate(12px, -18px) scale(1.05)' },
-          '66%': { transform: 'translate(-20px, 16px) scale(0.95)' },
-        }
       },
       animation: {
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up': 'accordion-up 0.2s ease-out',
-        blob: 'blob 8s infinite ease-in-out',
+        'accordion-down': 'accordion-down 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        'accordion-up': 'accordion-up 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

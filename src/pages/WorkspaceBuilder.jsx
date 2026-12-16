@@ -1,11 +1,14 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { isMotionDomAvailable } from '../lib/motionConfig.js';
 import {
   User, Target, Briefcase, GraduationCap, Lightbulb, Brain, Award,
   Palette, Sparkles, Loader2, ShieldCheck, ArrowUpDown, FileText, Mail,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, Download, Save, Eye, Edit3,
 } from 'lucide-react';
 import WorkspaceToolbar from '../components/builder/WorkspaceToolbar.jsx';
+import { FloatingContextDock } from '../components/ui/MotionPrimitives.jsx';
 import PreviewPane from '../components/builder/PreviewPane.jsx';
 import BasicsSection from '../components/builder/sections/BasicsSection.jsx';
 import SummarySection from '../components/builder/sections/SummarySection.jsx';
@@ -98,6 +101,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const { id: routeResumeId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const { token, user } = useAuth();
   const { addToast } = useToasts();
 
@@ -157,6 +161,8 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
   const [activeSection, setActiveSection] = useState('basics');
   const [mobilePane, setMobilePane] = useState(initialTab === 'preview' ? 'preview' : 'editor');
+  const toolbarRef = useRef(null);
+  const [toolbarOutOfView, setToolbarOutOfView] = useState(false);
 
   const [loadingCloud, setLoadingCloud] = useState(Boolean(routeResumeId));
   const [cloudError, setCloudError] = useState('');
@@ -166,6 +172,24 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const [checkingGate, setCheckingGate] = useState(Boolean(token) && !routeResumeId);
   const [careerProfile, setCareerProfile] = useState(null);
   const [careerSkillEvidence, setCareerSkillEvidence] = useState(null);
+
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setToolbarOutOfView(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setToolbarOutOfView(!entry.isIntersecting && entry.boundingClientRect.top < 80);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadingCloud, checkingGate, cloudError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -573,6 +597,15 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       addToast('info', 'Sign in required', 'Sign in to upload profile photos to cloud storage.');
       return;
     }
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    if (file.type && !allowedTypes.has(file.type.toLowerCase())) {
+      addToast('error', 'Unsupported Format', 'Please upload a JPEG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      addToast('error', 'File Too Large', 'Profile photo must be 2 MB or smaller.');
+      return;
+    }
     setUploadingPhoto(true);
     try {
       const res = await apiUploadAvatar(file, token);
@@ -968,21 +1001,21 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   if (cloudError && routeResumeId) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-3xl border border-rose-500/30 bg-card p-6 text-center space-y-4">
-          <h1 className="text-lg font-bold text-foreground">Unable to Load Resume</h1>
+        <div className="max-w-md w-full rounded-2xl border border-rose-500/30 bg-card p-6 text-center space-y-4">
+          <h1 className="font-display text-xl font-normal text-foreground">Unable to Load Resume</h1>
           <p className="text-sm text-muted">{cloudError}</p>
           <div className="flex justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate('/resumes')}
-              className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+              className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground"
             >
               Back to My Resumes
             </button>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+              className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground"
             >
               Retry
             </button>
@@ -1010,39 +1043,41 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
   return (
     <div className="w-full pb-12">
-      <WorkspaceToolbar
-        title={title}
-        onTitleChange={setTitle}
-        syncState={syncState}
-        savedLabel={savedLabel}
-        resumeId={resumeId}
-        onRetryCloudSave={() => performCloudUpdate(title, data)}
-        ats={ats}
-        token={token}
-        aiQuota={aiQuota}
-        onRefreshAiQuota={refreshAiQuota}
-        mobilePane={mobilePane}
-        onMobilePaneChange={setMobilePane}
-        undo={undo}
-        redo={redo}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onOpenImport={() => setImportOpen(true)}
-        onOpenCareerProfile={() => setCareerProfileOpen(true)}
-        onSaveCloud={handleSaveCloud}
-        onDuplicate={handleDuplicate}
-        duplicating={duplicating}
-        onOpenHistory={() => setHistoryOpen(true)}
-        onOpenShare={() => setShareOpen(true)}
-        shareMeta={shareMeta}
-        onPrint={() => window.print()}
-        onExportPdf={handleExportPdf}
-        pdfBusy={pdfBusy}
-        onExportDocx={handleExportDocx}
-        docxBusy={docxBusy}
-        user={user}
-        onOpenFullscreenPreview={() => setFullscreenPreviewOpen(true)}
-      />
+      <div ref={toolbarRef}>
+        <WorkspaceToolbar
+          title={title}
+          onTitleChange={setTitle}
+          syncState={syncState}
+          savedLabel={savedLabel}
+          resumeId={resumeId}
+          onRetryCloudSave={() => performCloudUpdate(title, data)}
+          ats={ats}
+          token={token}
+          aiQuota={aiQuota}
+          onRefreshAiQuota={refreshAiQuota}
+          mobilePane={mobilePane}
+          onMobilePaneChange={setMobilePane}
+          undo={undo}
+          redo={redo}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onOpenImport={() => setImportOpen(true)}
+          onOpenCareerProfile={() => setCareerProfileOpen(true)}
+          onSaveCloud={handleSaveCloud}
+          onDuplicate={handleDuplicate}
+          duplicating={duplicating}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onOpenShare={() => setShareOpen(true)}
+          shareMeta={shareMeta}
+          onPrint={() => window.print()}
+          onExportPdf={handleExportPdf}
+          pdfBusy={pdfBusy}
+          onExportDocx={handleExportDocx}
+          docxBusy={docxBusy}
+          user={user}
+          onOpenFullscreenPreview={() => setFullscreenPreviewOpen(true)}
+        />
+      </div>
 
       {/* Main Split Workspace */}
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr] items-start">
@@ -1068,38 +1103,50 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
           </div>
 
           {/* Section Navigation Pills (wrappable across mobile & desktop so zero tabs clip or scroll offscreen) */}
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="tablist"
-            aria-label="Resume sections"
-          >
-            {SECTIONS.map((sec) => {
-              const Icon = sec.icon;
-              const active = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  ref={(node) => {
-                    sectionTabRefs.current[sec.id] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`tab-${sec.id}`}
-                  aria-selected={active}
-                  aria-controls={`panel-${sec.id}`}
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold whitespace-nowrap border transition ${
-                    active
-                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                      : 'bg-card text-muted border-border hover:text-foreground hover:bg-surface-elevated'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {sec.label}
-                </button>
-              );
-            })}
-          </div>
+          <LayoutGroup id="builder-section-tabs">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="tablist"
+              aria-label="Resume sections"
+            >
+              {SECTIONS.map((sec) => {
+                const Icon = sec.icon;
+                const active = activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    ref={(node) => {
+                      sectionTabRefs.current[sec.id] = node;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`tab-${sec.id}`}
+                    aria-selected={active}
+                    aria-controls={`panel-${sec.id}`}
+                    onClick={() => setActiveSection(sec.id)}
+                    className={`relative inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-medium whitespace-nowrap border transition-colors ${
+                      active
+                        ? 'text-primary-foreground border-primary'
+                        : 'bg-card text-muted border-border hover:text-foreground hover:bg-surface-hover'
+                    }`}
+                  >
+                    {active &&
+                      (!shouldReduceMotion && isMotionDomAvailable() ? (
+                        <motion.span
+                          layoutId="builder-section-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                          className="absolute inset-0 rounded-[7px] bg-primary shadow-sm"
+                        />
+                      ) : (
+                        <span className="absolute inset-0 rounded-[7px] bg-primary shadow-sm" />
+                      ))}
+                    <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="relative z-10">{sec.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
 
           {/* Section Content Panel */}
           <div
@@ -1108,6 +1155,12 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             aria-labelledby={`tab-${activeSection}`}
             className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-5"
           >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/70 font-mono text-[11px] text-muted">
+              <span className="text-primary-text">
+                SECTION {String(Math.max(1, activeIdx + 1)).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
+              </span>
+              <span>{SECTIONS[activeIdx]?.label || 'Section'}</span>
+            </div>
             {activeSection === 'basics' && (
               <BasicsSection
                 basics={data.basics}
@@ -1454,6 +1507,76 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
           />
         </Suspense>
       )}
+
+      <FloatingContextDock
+        visible={toolbarOutOfView}
+        ariaLabel="Builder quick toolbar"
+        className="print-hide"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveSection('ats')}
+          title="Open ATS readiness check"
+          className="inline-flex min-h-[34px] items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
+          <span className="hidden min-[380px]:inline">ATS</span>
+          <span className="font-mono tabular-nums text-primary-text">{ats?.total ?? 0}%</span>
+        </button>
+
+        <span className="hidden min-[360px]:block h-4 w-px bg-border shrink-0" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() => setMobilePane((prev) => (prev === 'preview' ? 'editor' : 'preview'))}
+          aria-label={mobilePane === 'preview' ? 'Switch to editor' : 'Switch to preview'}
+          className="lg:hidden inline-flex min-h-[34px] items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {mobilePane === 'preview' ? (
+            <>
+              <Edit3 className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
+              <span className="hidden min-[390px]:inline">Edit</span>
+            </>
+          ) : (
+            <>
+              <Eye className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
+              <span className="hidden min-[390px]:inline">Preview</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSaveCloud}
+          disabled={syncState === 'saving'}
+          aria-label="Save resume to cloud"
+          className="inline-flex min-h-[34px] items-center gap-1 sm:gap-1.5 rounded-full border border-border bg-surface px-2 sm:px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary/40 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {syncState === 'saving' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text shrink-0" aria-hidden="true" />
+          ) : (
+            <Save className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
+          )}
+          <span className="hidden min-[360px]:inline">
+            {syncState === 'saving' ? 'Saving' : 'Save'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleExportPdf}
+          disabled={pdfBusy}
+          aria-label="Export PDF"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {pdfBusy ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{pdfBusy ? 'PDF...' : 'PDF'}</span>
+        </button>
+      </FloatingContextDock>
     </div>
   );
 }

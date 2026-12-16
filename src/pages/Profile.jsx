@@ -45,7 +45,7 @@ export default function Profile() {
   useSeo({
     title: 'Profile | Resume PRO',
     description: 'Manage your profile details, subscription, and account settings.',
-    canonicalUrl: window.location?.href,
+    canonicalUrl: typeof window !== 'undefined' ? window.location?.href : '',
   })
 
   injectJsonLd('profile-jsonld', {
@@ -331,7 +331,7 @@ export default function Profile() {
                   className="w-20 h-20 rounded-full object-cover border-2 border-primary/40 shadow-md"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-3xl font-black text-slate-900">
+                <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-medium text-primary-foreground">
                   {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
                 </div>
               )}
@@ -339,19 +339,19 @@ export default function Profile() {
               <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-background" />
               {/* Crown for premium */}
               {isPremiumUser(user) && (
-                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-lg">
+                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-sm">
                   <Crown className="h-3 w-3 text-primary-foreground" />
                 </div>
               )}
             </div>
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-black text-foreground break-words">{formData.name || 'User'}</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-normal text-foreground break-words">{formData.name || 'User'}</h1>
               <p className="text-muted text-sm break-all">{formData.email || 'No email'}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer transition">
+            <label className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-hover cursor-pointer transition-colors">
               {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text" /> : <Upload className="h-3.5 w-3.5 text-primary-text" />}
               {uploadingAvatar ? 'Uploading...' : user?.avatar ? 'Change Photo' : 'Upload Photo'}
               <input
@@ -370,7 +370,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleRemoveAvatar}
                 disabled={uploadingAvatar}
-                className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition disabled:opacity-50"
+                className="min-h-[40px] inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-50"
                 title="Remove avatar"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -382,72 +382,58 @@ export default function Profile() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <motion.div
-            whileHover={{ y: -4 }}
-            className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
-          >
-            <FileText className="h-5 w-5 text-primary-text mb-2" />
-            <div className="text-2xl font-black text-foreground">{resumeCount}</div>
+          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
+            <FileText className="h-4 w-4 text-primary-text mb-2" />
+            <div className="text-2xl font-mono font-medium tabular-nums text-foreground">{resumeCount}</div>
             <div className="text-xs text-muted">{resumeCount === 1 ? 'Resume' : 'Resumes'}</div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            whileHover={{ y: -4 }}
-            className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
-          >
-            <Award className="h-5 w-5 text-primary-text mb-2" />
-            <div className="text-2xl font-black" style={{ color: getScoreColor(avgAtsScore) }}>
+          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
+            <Award className="h-4 w-4 text-primary-text mb-2" />
+            <div className="text-2xl font-mono font-medium tabular-nums" style={{ color: getScoreColor(avgAtsScore) }}>
               {avgAtsScore}%
             </div>
-            <div className="text-xs text-muted-foreground">ATS Score</div>
-          </motion.div>
+            <div className="text-xs text-muted">ATS Score</div>
+          </div>
 
-          <motion.div
-            whileHover={{ y: -4 }}
-            className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
-          >
-            <Crown className="h-5 w-5 text-primary mb-2" />
-            <div className="text-2xl font-black text-foreground">
+          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
+            <Crown className="h-4 w-4 text-primary-text mb-2" />
+            <div className="text-2xl font-medium text-foreground">
               {isPremiumUser(user) ? (
-                <span className="bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent">
-                  PRO
-                </span>
+                <span className="text-primary-text">PRO</span>
               ) : (
                 'FREE'
               )}
             </div>
-            <div className="text-xs text-muted-foreground">Plan</div>
-          </motion.div>
+            <div className="text-xs text-muted">Plan</div>
+          </div>
 
-          <motion.div
-            whileHover={{ y: -4 }}
-            className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
-          >
-            <Calendar className="h-5 w-5 text-primary mb-2" />
-            <div className="text-2xl font-black text-foreground">
+          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
+            <Calendar className="h-4 w-4 text-primary-text mb-2" />
+            <div className="text-xl font-medium text-foreground">
               {user?.createdAt ? (
-                <span className="text-sm text-foreground">
+                <span className="text-sm font-mono tabular-nums text-foreground">
                   {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                 </span>
               ) : (
                 '—'
               )}
             </div>
-            <div className="text-xs text-muted-foreground">Member Since</div>
-          </motion.div>
+            <div className="text-xs text-muted">Member Since</div>
+          </div>
         </div>
 
         {/* Personal Information */}
-        <section className="mb-8 rounded-3xl border border-border bg-card shadow-card p-6">
+        <section className="mb-8 rounded-2xl border border-border bg-card shadow-card p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-black flex items-center gap-2 text-foreground">
-              <User className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-medium flex items-center gap-2 text-foreground">
+              <User className="h-4 w-4 text-primary-text" />
               Personal Information
             </h2>
             <button
               onClick={() => isEditing ? handleSaveProfile() : setIsEditing(true)}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:brightness-110 transition disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:bg-primary-hover transition-colors disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -554,9 +540,9 @@ export default function Profile() {
         </section>
 
         {/* Account & Security */}
-        <section className="mb-8 rounded-3xl border border-border bg-card shadow-card p-6">
-          <h2 className="text-xl font-black flex items-center gap-2 mb-6 text-foreground">
-            <Shield className="h-5 w-5 text-primary" />
+        <section className="mb-8 rounded-2xl border border-border bg-card shadow-card p-6">
+          <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
+            <Shield className="h-4 w-4 text-primary-text" />
             Account Security
           </h2>
 
@@ -606,9 +592,9 @@ export default function Profile() {
         </section>
 
         {/* Quick Links */}
-        <section className="rounded-3xl border border-border bg-card shadow-card p-6">
-          <h2 className="text-xl font-black flex items-center gap-2 mb-6 text-foreground">
-            <Settings className="h-5 w-5 text-primary" />
+        <section className="rounded-2xl border border-border bg-card shadow-card p-6">
+          <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
+            <Settings className="h-4 w-4 text-primary-text" />
             Quick Links
           </h2>
 

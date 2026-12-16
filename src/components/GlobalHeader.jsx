@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, LayoutGroup, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion'
+import { isMotionDomAvailable } from '../lib/motionConfig.js'
 import { isPremiumUser } from '../lib/premium.js'
 import { apiListApplications, apiListInterviews } from '../lib/apiCareer.js'
 import { getDueReminders } from '../lib/career/careerHelpers.js'
@@ -28,14 +29,13 @@ import {
 } from 'lucide-react'
 
 const dropdownVariants = {
-  hidden: { opacity: 0, y: 10, scale: 0.97 },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    transition: { type: 'spring', duration: 0.22, bounce: 0.08 },
+    transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] },
   },
-  exit: { opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.14 } },
+  exit: { opacity: 0, y: 4, transition: { duration: 0.12 } },
 }
 
 const mobileMenuVariants = {
@@ -43,9 +43,9 @@ const mobileMenuVariants = {
   visible: {
     height: 'auto',
     opacity: 1,
-    transition: { height: { type: 'spring', duration: 0.28, bounce: 0 }, opacity: { duration: 0.18 } },
+    transition: { height: { duration: 0.2, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.16 } },
   },
-  exit: { height: 0, opacity: 0, transition: { height: { duration: 0.18 }, opacity: { duration: 0.12 } } },
+  exit: { height: 0, opacity: 0, transition: { height: { duration: 0.16 }, opacity: { duration: 0.1 } } },
 }
 
 function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSelectNotification, onClose }) {
@@ -59,10 +59,10 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
       exit="exit"
       role="region"
       aria-label="Notifications"
-      className="fixed inset-x-3 top-[5.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-80 rounded-2xl border border-border bg-card shadow-2xl overflow-hidden z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-border bg-card shadow-card-hover overflow-hidden z-50"
     >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3.5 bg-card/90 backdrop-blur-md">
-        <h3 className="font-semibold text-sm text-foreground">Notifications</h3>
+      <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-card">
+        <h3 className="font-medium text-sm text-foreground">Notifications</h3>
         <div className="flex items-center gap-2">
           {unreadCount > 0 && onMarkAllRead && (
             <button
@@ -71,7 +71,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
                 e.stopPropagation()
                 onMarkAllRead()
               }}
-              className="min-h-[32px] px-2 rounded-lg text-xs font-medium text-primary-text hover:bg-surface-hover hover:underline transition-colors cursor-pointer"
+              className="min-h-[32px] px-2 rounded-md text-xs font-medium text-primary-text hover:bg-surface-hover transition-colors cursor-pointer"
             >
               Mark all read
             </button>
@@ -80,17 +80,17 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
             type="button"
             onClick={onClose}
             aria-label="Close notifications"
-            className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-hover"
+            className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-surface-hover"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
-      <div className="max-h-[min(22rem,calc(100dvh-10rem))] overflow-y-auto divide-y divide-border/50">
+      <div className="max-h-[min(22rem,calc(100dvh-10rem))] overflow-y-auto divide-y divide-border/60">
         {unreadCount === 0 && notifications.length === 0 ? (
           <div className="p-8 text-center text-muted">
-            <Bell className="mx-auto h-8 w-8 mb-2 opacity-30" aria-hidden="true" />
-            <p className="text-xs font-medium">All caught up!</p>
+            <Bell className="mx-auto h-6 w-6 mb-2 opacity-40" aria-hidden="true" />
+            <p className="text-xs font-medium">No new notifications</p>
           </div>
         ) : (
           notifications.map((notif) => (
@@ -149,14 +149,14 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
       exit="exit"
       role="menu"
       aria-label="Account menu"
-      className="fixed inset-x-3 top-[5.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-64 max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl border border-border bg-card p-2 shadow-2xl z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-hover z-50"
     >
-      <div className="border-b border-border px-3 py-3 mb-1">
-        <div className="text-sm font-semibold text-foreground truncate">{user?.name || 'User Profile'}</div>
+      <div className="border-b border-border px-3 py-2.5 mb-1">
+        <div className="text-sm font-medium text-foreground truncate">{user?.name || 'User Profile'}</div>
         <div className="text-xs text-muted truncate mt-0.5">{user?.email}</div>
         {isPremium && (
-          <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-primary/15 border border-primary/25 px-2 py-1 text-[11px] font-semibold text-primary-text w-fit">
-            <Star className="h-3 w-3 fill-primary text-primary-text" aria-hidden="true" />
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
+            <Star className="h-3 w-3 text-primary-text" aria-hidden="true" />
             Premium Member
           </div>
         )}
@@ -169,7 +169,7 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
             to={item.to}
             role="menuitem"
             onClick={onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-surface-hover hover:text-foreground transition-all group min-h-[40px]"
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground/85 hover:bg-surface-hover hover:text-foreground transition-colors group min-h-[38px]"
           >
             <item.icon className="h-4 w-4 text-muted group-hover:text-foreground transition-colors shrink-0" aria-hidden="true" />
             <span className="truncate">{item.label}</span>
@@ -185,7 +185,7 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
             onClose()
             onLogout()
           }}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-error hover:bg-error/10 transition-all cursor-pointer min-h-[40px]"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-error hover:bg-error/10 transition-colors cursor-pointer min-h-[38px]"
         >
           <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
           Logout
@@ -209,8 +209,8 @@ function UserAvatar({ user, onClick, active }) {
       onClick={onClick}
       aria-expanded={active}
       aria-haspopup="menu"
-      className={`group relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-sm font-bold text-slate-950 transition-all hover:scale-105 cursor-pointer ring-offset-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden ${
-        active ? 'ring-2 ring-amber-400' : 'hover:ring-2 hover:ring-amber-400/50'
+      className={`group relative flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground transition-colors cursor-pointer ring-offset-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden ${
+        active ? 'ring-2 ring-primary' : 'hover:bg-primary-hover'
       }`}
       aria-label="Toggle user panel"
     >
@@ -237,6 +237,14 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [notifPanelOpen, setNotifPanelOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
+  const [scrolled, setScrolled] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
+  const { scrollY } = useScroll()
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const nextScrolled = latest > 10
+    setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled))
+  })
 
   const userMenuRef = useRef(null)
   const notifPanelRef = useRef(null)
@@ -245,7 +253,17 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
   useEffect(() => {
     let active = true
-    const NOTIF_KEY = 'royalNotifications'
+    if (!userId) {
+      setNotifications([])
+      try {
+        localStorage.removeItem('royalNotifications')
+      } catch {
+        // ignore storage errors
+      }
+      return () => { active = false }
+    }
+
+    const NOTIF_KEY = `royalNotifications_${userId}`
     try {
       const stored = localStorage.getItem(NOTIF_KEY)
       if (stored) {
@@ -256,8 +274,6 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
     } catch {
       setNotifications([])
     }
-
-    if (!userId) return () => { active = false }
 
     const loadReminders = () => {
       Promise.all([
@@ -329,8 +345,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const handleMarkRead = (id) => {
     const updated = notifications.map((n) => (n.id === id ? { ...n, read: true } : n))
     setNotifications(updated)
+    if (!userId) return
     try {
-      localStorage.setItem('royalNotifications', JSON.stringify(updated))
+      localStorage.setItem(`royalNotifications_${userId}`, JSON.stringify(updated))
     } catch {
       // ignore storage quota errors
     }
@@ -339,8 +356,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const handleMarkAllRead = () => {
     const updated = notifications.map((n) => ({ ...n, read: true }))
     setNotifications(updated)
+    if (!userId) return
     try {
-      localStorage.setItem('royalNotifications', JSON.stringify(updated))
+      localStorage.setItem(`royalNotifications_${userId}`, JSON.stringify(updated))
     } catch {
       // ignore storage quota errors
     }
@@ -359,60 +377,72 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
   const hasUnread = notifications.some((n) => !n.read)
 
   return (
-    <header className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] sm:w-[95%] max-w-[1360px] z-50 rounded-2xl border border-border bg-card/90 backdrop-blur-xl shadow-card-hover transition-all duration-300">
-      <div className="mx-auto flex h-16 w-full items-center justify-between px-2.5 sm:px-5 lg:px-6 gap-1.5 sm:gap-2">
+    <header
+      className={`fixed top-0 inset-x-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
+        scrolled
+          ? 'border-border bg-card/98 shadow-card backdrop-blur-md'
+          : 'border-border/80 bg-card/95 backdrop-blur-sm'
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1360px] w-full items-center justify-between px-3 min-[360px]:px-4 sm:px-6 lg:px-8 gap-1.5 min-[360px]:gap-2">
         <Link
           to={user ? '/career' : '/'}
-          className="flex items-center gap-2 sm:gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl min-w-0 shrink"
+          className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg min-w-0 shrink"
         >
-          <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all group-hover:bg-primary/15 group-hover:scale-105 ring-1 ring-primary/25 overflow-hidden p-1">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-background overflow-hidden p-1 transition-transform duration-150 group-hover:scale-[1.03]">
             <img src="/resumePro.png" alt="Resume PRO Icon" className="h-full w-full object-contain" />
           </div>
-          <span className="text-[15px] min-[360px]:text-base sm:text-lg font-bold tracking-tight text-foreground whitespace-nowrap truncate">
-            Resume <span className="text-primary-text">PRO</span>
+          <span className="text-[15px] min-[360px]:text-base font-semibold tracking-tight text-foreground whitespace-nowrap truncate">
+            Resume PRO
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:gap-1 lg:flex">
-          {navLinks.map((link) => {
-            const isActive = isNavItemActive(link, location.pathname)
-            const Icon = link.icon
-            return (
-              <Link
-                key={link.to}
-                to={link.to}
-                aria-current={isActive ? 'page' : undefined}
-                className={`group relative rounded-xl px-3 xl:px-3.5 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary flex items-center gap-2 whitespace-nowrap ${
-                  isActive ? 'text-foreground font-semibold' : 'text-muted hover:text-foreground'
-                }`}
-              >
-                <Icon
-                  className={`h-4 w-4 transition-colors shrink-0 ${
-                    isActive ? 'text-primary-text' : 'text-muted group-hover:text-foreground'
+        <LayoutGroup id="desktop-header-nav">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+            {navLinks.map((link) => {
+              const isActive = isNavItemActive(link, location.pathname)
+              const Icon = link.icon
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative group rounded-lg px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary flex items-center gap-2 whitespace-nowrap ${
+                    isActive
+                      ? 'text-foreground font-medium'
+                      : 'text-muted hover:text-foreground hover:bg-surface-hover/50 font-normal'
                   }`}
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">{link.label}</span>
-                <span
-                  className={`absolute bottom-0 left-1/2 h-[2px] -translate-x-1/2 bg-primary transition-all duration-300 rounded-full ${
-                    isActive ? 'w-1/2' : 'w-0 group-hover:w-1/2'
-                  }`}
-                />
-                {isActive && (
-                  <motion.span layoutId="desktop-nav-pill" className="absolute inset-0 rounded-xl bg-foreground/5" />
-                )}
-              </Link>
-            )
-          })}
-        </nav>
+                >
+                  {isActive &&
+                    (!shouldReduceMotion && isMotionDomAvailable() ? (
+                      <motion.span
+                        layoutId="header-active-nav"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-surface-hover"
+                      />
+                    ) : (
+                      <span className="absolute inset-0 rounded-lg bg-surface-hover" />
+                    ))}
+                  <Icon
+                    className={`relative z-10 h-3.5 w-3.5 transition-colors shrink-0 ${
+                      isActive ? 'text-primary-text' : 'text-muted group-hover:text-foreground'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="relative z-10">{link.label}</span>
+                </Link>
+              )
+            })}
+          </nav>
+        </LayoutGroup>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {isPremium && (
             <Link
               to="/premium/dashboard"
-              className="hidden items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/10 hover:brightness-110 transition-all sm:inline-flex"
+              className="hidden items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary-text hover:bg-primary/15 transition-colors sm:inline-flex"
             >
-              <Crown className="h-3 w-3 fill-slate-950" aria-hidden="true" />
+              <Crown className="h-3 w-3" aria-hidden="true" />
               PRO
             </Link>
           )}
@@ -420,7 +450,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
@@ -430,7 +460,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           {!isPremium && user && (
             <Link
               to="/plans"
-              className="hidden items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/15 hover:bg-primary/25 px-3 py-2 text-xs font-bold text-primary-text transition-all md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover px-3 py-1.5 text-xs font-medium text-foreground transition-colors md:inline-flex"
             >
               <Zap className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
               <span className="lg:hidden xl:inline">Upgrade to PRO</span>
@@ -446,7 +476,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                 setUserMenuOpen(false)
                 setMobileMenuOpen(false)
               }}
-              className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`relative inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 notifPanelOpen ? 'bg-surface-hover text-foreground' : ''
               }`}
               aria-label="View notifications"
@@ -455,7 +485,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {hasUnread && (
-                <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background animate-pulse" />
+                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
               )}
             </button>
 
@@ -517,7 +547,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           ) : (
             <Link
               to="/auth"
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-3 sm:px-4 text-xs sm:text-sm font-bold text-primary-foreground shadow-lg shadow-primary/10 hover:bg-primary-hover transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap"
+              className="inline-flex h-8 min-[360px]:h-9 items-center justify-center rounded-lg bg-primary px-2.5 min-[360px]:px-3.5 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap"
             >
               Sign In
             </Link>
@@ -530,7 +560,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
               setUserMenuOpen(false)
               setNotifPanelOpen(false)
             }}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer"
             aria-label={mobileMenuOpen ? 'Close main navigation menu' : 'Open main navigation menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
@@ -548,11 +578,11 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="border-t border-border bg-card/95 backdrop-blur-2xl lg:hidden overflow-hidden rounded-b-2xl"
+            className="border-t border-border bg-card lg:hidden overflow-hidden"
           >
             <nav
               aria-label="Mobile navigation"
-              className="flex flex-col p-3 sm:p-4 gap-1 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain"
+              className="flex flex-col p-3 sm:p-4 gap-1 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain"
             >
               {navLinks.map((link) => {
                 const isActive = isNavItemActive(link, location.pathname)
@@ -562,9 +592,9 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                     key={link.to}
                     to={link.to}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all min-h-[44px] ${
+                    className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors min-h-[44px] ${
                       isActive
-                        ? 'bg-surface-hover text-foreground font-semibold'
+                        ? 'bg-surface-hover text-foreground font-medium'
                         : 'text-muted hover:bg-surface-hover hover:text-foreground'
                     }`}
                   >
@@ -575,31 +605,31 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
               })}
 
               {user ? (
-                <div className="mt-2 pt-2 border-t border-border/70 flex flex-col gap-1">
+                <div className="mt-2 pt-2 border-t border-border flex flex-col gap-1">
                   <Link
                     to="/career/documents"
-                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-all min-h-[44px]"
+                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
                   >
                     <FolderOpen className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
                     <span>Documents</span>
                   </Link>
                   <Link
                     to="/profile"
-                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-all min-h-[44px]"
+                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
                   >
                     <User className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
                     <span>Account Profile</span>
                   </Link>
                   <Link
                     to="/settings"
-                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-all min-h-[44px]"
+                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
                   >
                     <Settings className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
                     <span>Settings</span>
                   </Link>
                   <Link
                     to={isPremium ? '/premium/dashboard' : '/plans'}
-                    className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-primary-text hover:bg-primary/10 transition-all min-h-[44px]"
+                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-primary-text hover:bg-primary/10 transition-colors min-h-[44px]"
                   >
                     {isPremium ? (
                       <Crown className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
@@ -614,7 +644,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                       setMobileMenuOpen(false)
                       onLogout()
                     }}
-                    className="mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-error hover:bg-error/10 transition-all min-h-[44px] text-left"
+                    className="mt-1 flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-error hover:bg-error/10 transition-colors min-h-[44px] text-left"
                   >
                     <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Sign Out</span>
@@ -623,7 +653,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
               ) : (
                 <Link
                   to="/auth"
-                  className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-md min-h-[44px]"
+                  className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors min-h-[44px]"
                 >
                   Sign In
                 </Link>

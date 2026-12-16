@@ -10,6 +10,7 @@ import {
   SIDEBAR_SECTION_KEYS,
   getTemplatePreset,
 } from '../../lib/resume/templatePresets.js';
+import { isSafeImageSrc } from '../../lib/validators.js';
 
 function SectionBlock({ title, accent, border, children, isAts = false, centered = false, gapPx = 14 }) {
   if (!children) return null;
@@ -589,7 +590,7 @@ function ResumePrintable({
         }}
       >
         <div className={`flex items-center gap-5 ${preset.centeredHeader ? 'flex-col text-center' : ''}`}>
-          {basics.showPhoto && basics.photoUrl && !isAtsHeader ? (
+          {basics.showPhoto && isSafeImageSrc(basics.photoUrl) && !isAtsHeader ? (
             <img
               src={basics.photoUrl}
               alt={basics.fullName || 'Profile'}

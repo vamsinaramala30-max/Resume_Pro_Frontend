@@ -35,6 +35,11 @@ import {
   EmptyState,
   ErrorState,
   SuccessBanner,
+  SegmentedTabs,
+  StaggerGrid,
+  StaggerItem,
+  SpatialTiltSurface,
+  ScrollHairlineRule,
 } from '../components/ui/index.jsx';
 import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
 import {
@@ -307,105 +312,80 @@ export default function Skills() {
           )}
 
           {/* Section Tabs */}
-          <div
-            role="tablist"
-            aria-label="Skills hub sections"
-            className="inline-flex flex-wrap rounded-2xl border border-border bg-card p-1.5 shadow-card gap-1"
-          >
-            {[
+          <SegmentedTabs
+            ariaLabel="Skills hub sections"
+            value={activeTab}
+            onChange={setActiveTab}
+            className="bg-card shadow-card"
+            tabs={[
               { id: 'assessments', label: `Assessments & Reports (${requirements.length})`, icon: BarChart3 },
               { id: 'history', label: `Attempt History (${history.length})`, icon: History },
               { id: 'inventory', label: `Profile & Resume Inventory (${inventorySummary.totalUniqueSkills})`, icon: Layers },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition min-h-[40px] ${
-                    active
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted hover:text-foreground hover:bg-surface-hover'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+            ]}
+          />
 
           {/* ==================== TAB 1: ASSESSMENTS & DASHBOARD ==================== */}
           {activeTab === 'assessments' && (
             <div className="space-y-6">
-              {/* KPI Summary Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Selected Skills</CardDescription>
-                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums">
-                      {summary.completedCount ?? 0} / {summary.totalSelectedSkills ?? 0}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs text-muted">
-                      Completed &amp; passed independent assessments
-                    </p>
-                  </CardContent>
-                </Card>
+              {/* Architectural KPI Summary Ledger */}
+              <StaggerGrid
+                stagger={0.045}
+                className="rounded-2xl border border-border bg-border shadow-card grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden"
+              >
+                <StaggerItem className="bg-card p-5 flex flex-col justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                    Selected Skills
+                  </span>
+                  <div className="text-2xl sm:text-3xl font-mono font-medium tabular-nums text-foreground">
+                    {summary.completedCount ?? 0} / {summary.totalSelectedSkills ?? 0}
+                  </div>
+                  <p className="text-xs text-muted">
+                    Completed &amp; passed independent assessments
+                  </p>
+                </StaggerItem>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Average Best Score</CardDescription>
-                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums text-primary-text">
-                      {summary.averageBestScore !== null && summary.averageBestScore !== undefined
-                        ? `${summary.averageBestScore}%`
-                        : '—'}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs text-muted">
-                      {summary.assessedSkillsCount > 0
-                        ? `Calculated across ${summary.assessedSkillsCount} assessed skill${summary.assessedSkillsCount === 1 ? '' : 's'}`
-                        : 'No completed attempts yet'}
-                    </p>
-                  </CardContent>
-                </Card>
+                <StaggerItem className="bg-card p-5 flex flex-col justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                    Average Best Score
+                  </span>
+                  <div className="text-2xl sm:text-3xl font-mono font-medium tabular-nums text-primary-text">
+                    {summary.averageBestScore !== null && summary.averageBestScore !== undefined
+                      ? `${summary.averageBestScore}%`
+                      : '—'}
+                  </div>
+                  <p className="text-xs text-muted">
+                    {summary.assessedSkillsCount > 0
+                      ? `Calculated across ${summary.assessedSkillsCount} assessed skill${summary.assessedSkillsCount === 1 ? '' : 's'}`
+                      : 'No completed attempts yet'}
+                  </p>
+                </StaggerItem>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Overall Proficiency</CardDescription>
-                    <CardTitle className="text-2xl font-extrabold">
-                      {summary.overallProficiency || 'Pending'}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs text-muted">
-                      Foundation · Developing · Proficient · Advanced
-                    </p>
-                  </CardContent>
-                </Card>
+                <StaggerItem className="bg-card p-5 flex flex-col justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                    Overall Proficiency
+                  </span>
+                  <div className="font-display text-2xl sm:text-3xl font-normal text-foreground">
+                    {summary.overallProficiency || 'Pending'}
+                  </div>
+                  <p className="text-xs text-muted">
+                    Foundation · Developing · Proficient · Advanced
+                  </p>
+                </StaggerItem>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Pending / Retakes</CardDescription>
-                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums">
-                      {(summary.pendingCount ?? 0) + (summary.inProgressCount ?? 0) + (summary.failedCount ?? 0)}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs text-muted">
-                      {summary.failedCount > 0
-                        ? `${summary.failedCount} need retake`
-                        : 'Independent status per skill'}
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
+                <StaggerItem className="bg-card p-5 flex flex-col justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                    Pending / Retakes
+                  </span>
+                  <div className="text-2xl sm:text-3xl font-mono font-medium tabular-nums text-foreground">
+                    {(summary.pendingCount ?? 0) + (summary.inProgressCount ?? 0) + (summary.failedCount ?? 0)}
+                  </div>
+                  <p className="text-xs text-muted">
+                    {summary.failedCount > 0
+                      ? `${summary.failedCount} need retake`
+                      : 'Independent status per skill'}
+                  </p>
+                </StaggerItem>
+              </StaggerGrid>
 
               {/* Career Onboarding Context Bar */}
               {dashboard?.onboarding?.completed ? (
@@ -456,9 +436,10 @@ export default function Skills() {
 
               {/* Independent Skill Assessment Cards */}
               {requirements.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-4">
+                  <ScrollHairlineRule label="SKILL MODULES" meta={`${requirements.length} REGISTERED`} />
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-extrabold text-foreground">
+                    <h2 className="font-display text-xl font-normal text-foreground">
                       Your Skill Assessments
                     </h2>
                     <Button type="button" variant="outline" size="sm" onClick={() => setAddModalOpen(true)}>
@@ -467,7 +448,7 @@ export default function Skills() {
                     </Button>
                   </div>
 
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <StaggerGrid stagger={0.045} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {requirements.map((req) => {
                       const skill = req.skill;
                       if (!skill) return null;
@@ -478,7 +459,9 @@ export default function Skills() {
                       const activeAtt = activeAttempts[req.skillId];
 
                       return (
-                        <Card key={req.id} className="flex flex-col justify-between">
+                        <StaggerItem key={req.id} className="h-full">
+                          <SpatialTiltSurface maxTilt={1.3} className="h-full">
+                            <Card className="h-full flex flex-col justify-between border-t-2 border-t-primary/45">
                           <CardHeader className="pb-3 space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
@@ -573,9 +556,11 @@ export default function Skills() {
                             </div>
                           </CardContent>
                         </Card>
+                          </SpatialTiltSurface>
+                        </StaggerItem>
                       );
                     })}
-                  </div>
+                  </StaggerGrid>
                 </div>
               )}
 

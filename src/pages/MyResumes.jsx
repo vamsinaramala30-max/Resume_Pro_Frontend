@@ -1,11 +1,17 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   Crown, FileText, Trash2, Edit, Calendar, Plus, Copy, Search,
   Pencil, Star, FileUp, ArrowUpDown,
 } from 'lucide-react';
 import { Button, Card, Modal, Input, ErrorState } from '../components/ui/index.jsx';
+import {
+  SegmentedTabs,
+  StaggerGrid,
+  StaggerItem,
+  SpatialTiltSurface,
+  RegistrationCorners,
+} from '../components/ui/MotionPrimitives.jsx';
 import ImportResumeModal from '../components/resume/ImportResumeModal.jsx';
 import { useAuth } from '../lib/authStore.js';
 import { useToasts } from '../lib/toastStore.js';
@@ -210,17 +216,17 @@ export default function MyResumes() {
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
           <div>
-            <div className="text-primary-text font-black text-sm uppercase tracking-wider flex items-center gap-2 mb-2">
-              <FileText className="h-4 w-4" />
+            <div className="text-primary-text font-mono text-xs flex items-center gap-1.5 mb-1.5">
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               Document Vault
             </div>
-            <h1 className="text-4xl font-black text-foreground tracking-tight">My Resumes</h1>
+            <h1 className="font-display text-3xl sm:text-4xl font-normal text-foreground tracking-tight">My Resumes</h1>
             <div className="flex flex-wrap items-center gap-3 mt-1.5">
               <p className="text-muted text-sm leading-relaxed">
                 Manage, rename, duplicate, and organize your cloud-synchronized resumes.
               </p>
-              <span className="inline-flex items-center rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-bold text-muted">
-                {maxFreeResumes ? `${resumes.length} / ${maxFreeResumes} Free Resumes` : `${resumes.length} Resumes • Unlimited Pro`}
+              <span className="inline-flex items-center rounded-md border border-border bg-surface px-2.5 py-0.5 text-xs font-mono text-muted tabular-nums">
+                {maxFreeResumes ? `${resumes.length} / ${maxFreeResumes} Free Resumes` : `${resumes.length} Resumes · Pro`}
               </span>
             </div>
           </div>
@@ -229,14 +235,14 @@ export default function MyResumes() {
             <button
               type="button"
               onClick={() => navigate('/career/documents')}
-              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2.5 font-bold text-xs sm:text-sm transition-all"
+              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2 font-medium text-xs sm:text-sm transition-colors"
             >
               Folders &amp; Docs
             </button>
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2.5 font-bold text-xs sm:text-sm transition-all whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2 font-medium text-xs sm:text-sm transition-colors whitespace-nowrap"
             >
               <FileUp className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
               Import PDF / DOCX
@@ -244,7 +250,7 @@ export default function MyResumes() {
             <button
               type="button"
               onClick={handleCreateNewResume}
-              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground px-5 py-2.5 font-bold text-sm transition-all shadow-lg"
+              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2 font-medium text-sm transition-colors"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               Create New Resume
@@ -273,33 +279,25 @@ export default function MyResumes() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1 text-xs font-bold max-w-full">
-                {[
+              <SegmentedTabs
+                ariaLabel="Filter resumes"
+                value={filterBy}
+                onChange={setFilterBy}
+                tabs={[
                   { id: 'all', label: 'All' },
                   { id: 'master', label: 'Master' },
                   { id: 'free', label: 'Standard' },
-                  { id: 'pro', label: 'PRO' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFilterBy(f.id)}
-                    className={`min-h-[36px] rounded-lg px-2.5 sm:px-3 py-1.5 transition ${
-                      filterBy === f.id ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-foreground'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+                  { id: 'pro', label: 'Pro' },
+                ]}
+              />
 
-              <div className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs">
+              <div className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs">
                 <ArrowUpDown className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   aria-label="Sort resumes"
-                  className="bg-transparent font-bold text-base sm:text-xs text-foreground outline-none cursor-pointer"
+                  className="bg-transparent font-medium text-base sm:text-xs text-foreground outline-none cursor-pointer"
                 >
                   <option value="updated">Recently Updated</option>
                   <option value="title">Title (A–Z)</option>
@@ -313,7 +311,7 @@ export default function MyResumes() {
         {loading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-3xl border border-border bg-card p-5 animate-pulse h-48" />
+              <div key={i} className="rounded-2xl border border-border bg-card p-5 animate-pulse h-48" />
             ))}
           </div>
         ) : error ? (
@@ -323,9 +321,9 @@ export default function MyResumes() {
             onRetry={loadResumes}
           />
         ) : filtered.length === 0 ? (
-          <Card className="bg-card border-border p-10 text-center rounded-3xl">
-            <FileText className="h-14 w-14 text-muted mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-foreground mb-2">
+          <Card className="bg-card border-border p-10 text-center rounded-2xl">
+            <FileText className="h-12 w-12 text-muted mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-foreground mb-2">
               {resumes.length === 0 ? 'No resumes saved yet' : 'No matching resumes'}
             </h3>
             <p className="text-muted text-sm max-w-md mx-auto mb-6">
@@ -341,7 +339,7 @@ export default function MyResumes() {
                     setSearch('');
                     setFilterBy('all');
                   }}
-                  className="rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-xs font-bold text-foreground"
+                  className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground"
                 >
                   Clear Filters
                 </button>
@@ -350,115 +348,269 @@ export default function MyResumes() {
             </div>
           </Card>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((resume) => {
-              const score = resume.atsScore || (resume.payload ? calculateATSScore(resume.payload).total : 0);
+          (() => {
+            const renderAtsRing = (score) => {
+              const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+              const radius = 15;
+              const circumference = 2 * Math.PI * radius;
+              const offset = circumference - (clamped / 100) * circumference;
+              const strokeColor = getScoreColor(clamped);
               return (
-                <motion.div
-                  key={resume.id}
-                  whileHover={{ y: -4 }}
-                  className="rounded-3xl border border-border bg-card p-5 flex flex-col justify-between shadow-card hover:border-primary/40 transition duration-200 min-h-[225px]"
-                >
-                  <div>
-                    <div className="flex justify-between items-start gap-2 mb-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            resume.premium
-                              ? 'bg-primary/15 text-primary-text border border-primary/25'
-                              : 'bg-surface-elevated text-muted border border-border'
-                          }`}
-                        >
-                          {resume.premium ? <><Crown className="h-2.5 w-2.5" /> PRO</> : 'Standard'}
-                        </span>
-                        <span className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-semibold text-muted uppercase">
-                          {resume.templateId || 'ats'}
-                        </span>
-                      </div>
+                <div className="inline-flex items-center gap-2">
+                  <svg className="h-9 w-9 -rotate-90 shrink-0" viewBox="0 0 38 38" aria-hidden="true">
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r={radius}
+                      fill="none"
+                      stroke="var(--border)"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r={radius}
+                      fill="none"
+                      stroke={strokeColor}
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={offset}
+                    />
+                  </svg>
+                  <span className="font-mono text-xs font-medium tabular-nums text-foreground">
+                    {clamped}%
+                  </span>
+                </div>
+              );
+            };
 
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleMaster(resume)}
-                          disabled={busyId === resume.id}
-                          title={resume.isMaster ? 'Unpin Master Resume' : 'Mark as Master Resume'}
-                          aria-label={resume.isMaster ? 'Unpin master resume' : 'Mark as master resume'}
-                          className={`p-1 rounded-full transition ${
-                            resume.isMaster
-                              ? 'text-amber-500 bg-amber-500/10'
-                              : 'text-muted hover:text-foreground'
-                          }`}
-                        >
-                          <Star className={`h-3.5 w-3.5 ${resume.isMaster ? 'fill-amber-500' : ''}`} />
-                        </button>
-                        <div
-                          className="text-xs font-bold px-2.5 py-0.5 rounded-full"
-                          style={{ color: getScoreColor(score), backgroundColor: `${getScoreColor(score)}15` }}
-                        >
-                          {score}% ATS
+            const renderActionRow = (resume, compact = true) => (
+              <div className={`flex gap-2 ${compact ? 'mt-5 pt-4 border-t border-border' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => handleEdit(resume)}
+                  className="flex-1 min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium py-2 px-4 hover:bg-primary-hover transition-colors cursor-pointer"
+                >
+                  <Edit className="h-3.5 w-3.5" aria-hidden="true" /> Edit in Studio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDuplicate(resume)}
+                  disabled={busyId === resume.id}
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center gap-1 rounded-lg bg-surface border border-border text-xs font-medium text-foreground px-3 py-2 hover:bg-surface-hover transition-colors disabled:opacity-50 cursor-pointer"
+                  title="Duplicate"
+                  aria-label={`Duplicate ${resume.title || 'resume'}`}
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(resume)}
+                  disabled={busyId === resume.id}
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center gap-1 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs font-medium text-rose-700 dark:text-rose-400 px-3 py-2 hover:bg-rose-500/20 transition-colors disabled:opacity-50 cursor-pointer"
+                  title="Delete"
+                  aria-label={`Delete ${resume.title || 'resume'}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            );
+
+            const [leadResume, ...restResumes] = filtered;
+            const leadScore = leadResume
+              ? leadResume.atsScore || (leadResume.payload ? calculateATSScore(leadResume.payload).total : 0)
+              : 0;
+            const expCount = Array.isArray(leadResume?.payload?.experience) ? leadResume.payload.experience.length : null;
+            const eduCount = Array.isArray(leadResume?.payload?.education) ? leadResume.payload.education.length : null;
+            const skillCount = Array.isArray(leadResume?.payload?.skills) ? leadResume.payload.skills.length : null;
+
+            return (
+              <div className="space-y-8">
+                {leadResume && (
+                  <SpatialTiltSurface maxTilt={1.2}>
+                    <div className="relative rounded-2xl border border-border border-t-4 border-t-primary bg-card p-6 sm:p-7 shadow-card-hover grid gap-6 lg:grid-cols-12 items-center overflow-hidden">
+                      <RegistrationCorners className="hidden sm:block" />
+                      <div className="lg:col-span-7 space-y-4 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-primary-text">
+                            {leadResume.isMaster ? 'Pinned Master Dossier' : 'Lead Resume Draft'}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                              leadResume.premium
+                                ? 'bg-primary/10 text-primary-text border border-primary/25'
+                                : 'bg-surface text-muted border border-border'
+                            }`}
+                          >
+                            {leadResume.premium ? <><Crown className="h-2.5 w-2.5" /> Pro</> : 'Standard'}
+                          </span>
+                          <span className="inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted uppercase">
+                            {leadResume.templateId || 'ats'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h2 className="font-display text-2xl sm:text-3xl font-normal text-foreground truncate">
+                              {leadResume.title || 'Untitled Resume'}
+                            </h2>
+                            {leadResume.payload?.basics?.fullName && (
+                              <p className="text-sm text-muted truncate mt-1">
+                                {leadResume.payload.basics.fullName}
+                                {leadResume.payload.basics.headline ? ` · ${leadResume.payload.basics.headline}` : ''}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleMaster(leadResume)}
+                              disabled={busyId === leadResume.id}
+                              title={leadResume.isMaster ? 'Unpin Master Resume' : 'Mark as Master Resume'}
+                              aria-label={leadResume.isMaster ? 'Unpin master resume' : 'Mark as master resume'}
+                              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                                leadResume.isMaster
+                                  ? 'text-primary-text bg-primary/10'
+                                  : 'text-muted hover:text-foreground hover:bg-surface-hover'
+                              }`}
+                            >
+                              <Star className={`h-4 w-4 ${leadResume.isMaster ? 'fill-primary' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openRenameModal(leadResume)}
+                              title="Rename resume"
+                              aria-label={`Rename ${leadResume.title || 'resume'}`}
+                              className="p-2 text-muted hover:text-primary-text hover:bg-surface-hover rounded-lg cursor-pointer"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3 border-t border-border pt-3.5 font-mono text-xs">
+                          <div>
+                            <span className="block text-[10px] text-muted">Experience</span>
+                            <span className="text-foreground font-medium tabular-nums">
+                              {expCount !== null ? `${expCount} roles` : 'Synced'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-muted">Education</span>
+                            <span className="text-foreground font-medium tabular-nums">
+                              {eduCount !== null ? `${eduCount} entries` : 'Synced'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-muted">Skill Groups</span>
+                            <span className="text-foreground font-medium tabular-nums">
+                              {skillCount !== null ? `${skillCount} sets` : 'Synced'}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-black text-foreground truncate mb-1">
-                        {resume.title || 'Untitled Resume'}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => openRenameModal(resume)}
-                        title="Rename resume"
-                        aria-label={`Rename ${resume.title || 'resume'}`}
-                        className="p-1 text-muted hover:text-primary-text rounded-lg shrink-0"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="lg:col-span-5 rounded-xl border border-border bg-surface/75 p-4 sm:p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-muted block">
+                              ATS Readiness
+                            </span>
+                            <span className="text-xs text-muted flex items-center gap-1.5 mt-1 font-mono tabular-nums">
+                              <Calendar className="h-3.5 w-3.5" />
+                              {new Date(leadResume.updatedAt || leadResume.createdAt || Date.now()).toLocaleDateString()}
+                            </span>
+                          </div>
+                          {renderAtsRing(leadScore)}
+                        </div>
+                        {renderActionRow(leadResume, false)}
+                      </div>
                     </div>
-                    {resume.payload?.basics?.fullName && (
-                      <p className="text-xs text-foreground/80 font-medium truncate">
-                        {resume.payload.basics.fullName}
-                        {resume.payload.basics.headline ? ` • ${resume.payload.basics.headline}` : ''}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted flex items-center gap-1.5 mt-1">
-                      <Calendar className="h-3.5 w-3.5" />
-                      Updated {new Date(resume.updatedAt || resume.createdAt || Date.now()).toLocaleDateString()}
-                    </p>
-                  </div>
+                  </SpatialTiltSurface>
+                )}
 
-                  <div className="flex gap-2 mt-6 pt-4 border-t border-border">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(resume)}
-                      className="flex-1 min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold py-2.5 hover:brightness-110 transition"
-                    >
-                      <Edit className="h-3.5 w-3.5" aria-hidden="true" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(resume)}
-                      disabled={busyId === resume.id}
-                      className="min-h-[42px] min-w-[42px] flex items-center justify-center gap-1 rounded-xl bg-surface-elevated border border-border text-xs font-bold text-foreground px-3 py-2.5 hover:bg-surface-hover transition disabled:opacity-50"
-                      title="Duplicate"
-                      aria-label={`Duplicate ${resume.title || 'resume'}`}
-                    >
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(resume)}
-                      disabled={busyId === resume.id}
-                      className="min-h-[42px] min-w-[42px] flex items-center justify-center gap-1 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-700 dark:text-rose-400 px-3 py-2.5 hover:bg-rose-500/20 transition disabled:opacity-50"
-                      title="Delete"
-                      aria-label={`Delete ${resume.title || 'resume'}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+                {restResumes.length > 0 && (
+                  <StaggerGrid stagger={0.045} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {restResumes.map((resume) => {
+                      const score = resume.atsScore || (resume.payload ? calculateATSScore(resume.payload).total : 0);
+                      return (
+                        <StaggerItem key={resume.id} className="h-full">
+                          <SpatialTiltSurface maxTilt={1.5} className="h-full">
+                            <div className="h-full rounded-2xl border border-border bg-card p-5 flex flex-col justify-between shadow-card hover:border-primary/45 transition-colors min-h-[215px]">
+                              <div>
+                                <div className="flex justify-between items-start gap-2 mb-3">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                                        resume.premium
+                                          ? 'bg-primary/10 text-primary-text border border-primary/25'
+                                          : 'bg-surface text-muted border border-border'
+                                      }`}
+                                    >
+                                      {resume.premium ? <><Crown className="h-2.5 w-2.5" /> Pro</> : 'Standard'}
+                                    </span>
+                                    <span className="inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted uppercase">
+                                      {resume.templateId || 'ats'}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleMaster(resume)}
+                                      disabled={busyId === resume.id}
+                                      title={resume.isMaster ? 'Unpin Master Resume' : 'Mark as Master Resume'}
+                                      aria-label={resume.isMaster ? 'Unpin master resume' : 'Mark as master resume'}
+                                      className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                        resume.isMaster
+                                          ? 'text-primary-text bg-primary/10'
+                                          : 'text-muted hover:text-foreground'
+                                      }`}
+                                    >
+                                      <Star className={`h-3.5 w-3.5 ${resume.isMaster ? 'fill-primary' : ''}`} />
+                                    </button>
+                                    {renderAtsRing(score)}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2">
+                                  <h3 className="text-base font-medium text-foreground truncate mb-0.5">
+                                    {resume.title || 'Untitled Resume'}
+                                  </h3>
+                                  <button
+                                    type="button"
+                                    onClick={() => openRenameModal(resume)}
+                                    title="Rename resume"
+                                    aria-label={`Rename ${resume.title || 'resume'}`}
+                                    className="p-1 text-muted hover:text-primary-text rounded-md shrink-0 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                                {resume.payload?.basics?.fullName && (
+                                  <p className="text-xs text-foreground/80 truncate">
+                                    {resume.payload.basics.fullName}
+                                    {resume.payload.basics.headline ? ` • ${resume.payload.basics.headline}` : ''}
+                                  </p>
+                                )}
+                                <p className="text-xs text-muted flex items-center gap-1.5 mt-1 font-mono tabular-nums">
+                                  <Calendar className="h-3.5 w-3.5" />
+                                  Updated {new Date(resume.updatedAt || resume.createdAt || Date.now()).toLocaleDateString()}
+                                </p>
+                              </div>
+
+                              {renderActionRow(resume, true)}
+                            </div>
+                          </SpatialTiltSurface>
+                        </StaggerItem>
+                      );
+                    })}
+                  </StaggerGrid>
+                )}
+              </div>
+            );
+          })()
         )}
       </div>
 

@@ -155,7 +155,7 @@ export function ScoreHistoryTrendChart({ items = [] }) {
             {new Date(only.createdAt).toLocaleDateString()} · {only.proficiencyLevel}
           </p>
         </div>
-        <span className="text-lg font-black text-primary-text tabular-nums">{only.scorePercent}%</span>
+        <span className="text-lg font-mono font-medium text-primary-text tabular-nums">{only.scorePercent}%</span>
       </div>
     );
   }
@@ -180,7 +180,7 @@ export function ScoreHistoryTrendChart({ items = [] }) {
       <div className="w-full overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-40 min-w-[300px]"
+          className="w-full h-40 min-w-[240px]"
           role="img"
           aria-label={`Score trend across ${items.length} assessment attempts`}
         >

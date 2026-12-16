@@ -1,21 +1,15 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronUp } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
-/**
- * ScrollToTop Component
- * Shows a floating button when user scrolls down
- */
 export default function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
   useEffect(() => {
     const toggleVisibility = () => {
-      if (window.scrollY > 500) {
-        setIsVisible(true)
-      } else {
-        setIsVisible(false)
-      }
+      const next = window.scrollY > 480
+      setIsVisible((prev) => (prev === next ? prev : next))
     }
 
     window.addEventListener('scroll', toggleVisibility, { passive: true })
@@ -23,22 +17,26 @@ export default function ScrollToTop() {
   }, [])
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({
+      top: 0,
+      behavior: shouldReduceMotion ? 'auto' : 'smooth',
+    })
   }
 
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.button
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ duration: 0.2 }}
+          type="button"
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           onClick={scrollToTop}
-          className="back-to-top fixed bottom-6 right-6 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-royal-gold text-royal-navy shadow-lg shadow-royal-gold/30 hover:shadow-xl hover:shadow-royal-gold/50 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-royal-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          className="back-to-top fixed bottom-20 right-4 sm:right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-card-hover hover:bg-surface-hover hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="Scroll to top"
         >
-          <ChevronUp className="h-5 w-5" />
+          <ChevronUp className="h-4 w-4" aria-hidden="true" />
         </motion.button>
       )}
     </AnimatePresence>

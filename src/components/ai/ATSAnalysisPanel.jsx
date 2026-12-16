@@ -78,8 +78,8 @@ export default function ATSAnalysisPanel({
         </div>
         <div className="flex items-center gap-2">
           <span
-            className="text-lg font-black px-3 py-1 rounded-xl"
-            style={{ color: getScoreColor(ats.total), backgroundColor: `${getScoreColor(ats.total)}15` }}
+            className="text-base font-mono font-medium tabular-nums px-3 py-1 rounded-lg border border-border"
+            style={{ color: getScoreColor(ats.total), backgroundColor: `${getScoreColor(ats.total)}12` }}
           >
             {ats.total}% ({ats.grade})
           </span>
@@ -100,9 +100,9 @@ export default function ATSAnalysisPanel({
       {/* Breakdown Bars */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {Object.entries(ats.breakdown || {}).map(([key, item]) => (
-          <div key={key} className="rounded-xl border border-border bg-surface-elevated p-2.5 text-xs">
-            <div className="font-semibold text-muted capitalize">{key}</div>
-            <div className="font-black text-foreground mt-0.5">
+          <div key={key} className="rounded-xl border border-border bg-surface p-2.5 text-xs">
+            <div className="font-medium text-muted capitalize">{key}</div>
+            <div className="font-mono font-medium tabular-nums text-foreground mt-0.5">
               {item.score}/{item.max}
             </div>
           </div>
@@ -248,10 +248,10 @@ export default function ATSAnalysisPanel({
               </div>
               <div className="grid sm:grid-cols-2 gap-2.5">
                 {report.criteriaBreakdown.map((item) => (
-                  <div key={item.id} className="rounded-lg border border-border/70 bg-surface-elevated p-2.5 space-y-1">
+                  <div key={item.id} className="rounded-lg border border-border bg-surface p-2.5 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-foreground">{item.label}</span>
-                      <span className="font-black text-primary tabular-nums">{item.score}%</span>
+                      <span className="font-medium text-foreground">{item.label}</span>
+                      <span className="font-mono font-medium text-primary-text tabular-nums">{item.score}%</span>
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-background overflow-hidden">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, item.score)}%` }} />

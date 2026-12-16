@@ -26,11 +26,11 @@ export function PageHeader({
     >
       <div className="space-y-1.5 min-w-0">
         {eyebrow && (
-          <p className="text-xs font-bold uppercase tracking-widest text-primary-text">
+          <p className="font-mono text-xs text-primary-text tracking-wide">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        <h1 className="font-display text-[clamp(1.65rem,3.4vw,2.35rem)] font-normal tracking-tight text-foreground leading-[1.12]">
           {title}
         </h1>
         {description && (
@@ -59,7 +59,7 @@ export function SectionTabs({ items = [], ariaLabel = 'Section navigation', clas
     <nav
       aria-label={ariaLabel}
       className={cn(
-        'flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-card',
+        'flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-card',
         className,
       )}
     >

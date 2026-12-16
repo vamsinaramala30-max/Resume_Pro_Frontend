@@ -1,6 +1,7 @@
 import { apiRequest, extractApiErrorMessage, getApiBase, getApiBaseSync, refreshAccessToken } from './apiClient.js';
 import { readJSON, STORAGE_KEYS } from './storage.js';
 import { clearAuthSession } from './authStore.js';
+import { isJwtExpired } from './jwt.js';
 
 export { getApiBase, getApiBaseSync as getAPIUrl };
 
@@ -159,8 +160,14 @@ export async function apiAIStream(messages, resumeContext, { signal } = {}) {
     });
 
   const auth = readJSON(STORAGE_KEYS.auth, null);
-  let response = await send(auth?.token);
-  if (response.status === 401 && auth?.token) {
+  let activeToken = auth?.token || null;
+  if (activeToken && isJwtExpired(activeToken)) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) activeToken = refreshed;
+  }
+
+  let response = await send(activeToken);
+  if (response.status === 401 && activeToken) {
     const newToken = await refreshAccessToken();
     if (newToken) {
       response = await send(newToken);

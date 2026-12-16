@@ -153,18 +153,19 @@ export default function Contact() {
     <div className="px-4 py-6 sm:py-10 pb-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="text-center">
-          <h1 className="text-3xl sm:text-5xl font-black text-foreground">
-            Contact <span className="text-primary-text">Us</span>
+          <div className="font-mono text-xs text-primary-text mb-2">Support</div>
+          <h1 className="font-display text-3xl sm:text-5xl font-normal text-foreground">
+            Contact Us
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            Questions about your resume, your plan or a problem? Send us a message and we will reply by email.
+          <p className="mx-auto mt-3 max-w-2xl text-base text-muted">
+            Questions about your resume, your plan, or a problem? Send us a message and we will reply by email.
           </p>
         </header>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-5">
+        <div className="mt-10 grid gap-8 lg:grid-cols-5">
           <section className="min-w-0 lg:col-span-3" aria-labelledby="contact-form-heading">
-            <div className="rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
-              <h2 id="contact-form-heading" className="text-2xl font-bold text-foreground">Send us a message</h2>
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-8 shadow-card min-w-0">
+              <h2 id="contact-form-heading" className="text-xl font-medium text-foreground">Send us a message</h2>
               <p className="mt-1 text-sm text-muted-foreground">Fields marked <span className="text-error">*</span> are required.</p>
 
               {status.type === 'success' ? (
@@ -218,7 +219,7 @@ export default function Contact() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-4 font-bold text-primary-foreground transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {isSubmitting ? (
                       <>
@@ -238,8 +239,8 @@ export default function Contact() {
           </section>
 
           <aside className="min-w-0 space-y-6 lg:col-span-2" aria-label="Other ways to reach us">
-            <div className="rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
-              <h2 className="text-xl font-bold text-foreground">Prefer to write directly?</h2>
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-8 shadow-card min-w-0">
+              <h2 className="text-lg font-medium text-foreground">Prefer to write directly?</h2>
               <ul className="mt-5 space-y-3">
                 {contactInfo.map((item) => (
                   <li key={item.label} className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface-elevated p-3.5 sm:p-4 transition hover:border-primary/30 min-w-0">
@@ -267,22 +268,22 @@ export default function Contact() {
             </div>
 
             {WHATSAPP_NUMBER ? (
-              <div className="rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
-                <h2 className="text-xl font-bold text-foreground">Chat on WhatsApp</h2>
-                <p className="mt-2 text-sm text-muted-foreground">For quick questions during business hours.</p>
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
+                <h2 className="text-lg font-medium text-foreground">Chat on WhatsApp</h2>
+                <p className="mt-2 text-sm text-muted">For quick questions during business hours.</p>
                 <a
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hello, I want to contact you.`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group mt-5 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 py-4 font-bold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/70 focus-visible:ring-offset-2"
+                  className="inline-flex w-full items-center justify-center gap-2.5 mt-5 rounded-lg bg-[#25D366] px-6 py-3.5 text-sm font-medium text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/70 focus-visible:ring-offset-2"
                 >
-                  <MessageCircle className="h-5 w-5 transition group-hover:scale-110" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   Chat on WhatsApp
                 </a>
               </div>
             ) : null}
 
-            <div className="flex items-start gap-4 rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
+            <div className="flex items-start gap-4 rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-card min-w-0">
               <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
                 <Clock className="h-5 w-5" aria-hidden="true" />
               </span>

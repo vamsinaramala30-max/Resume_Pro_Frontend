@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, memo, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Sparkles,
   X,
   Send,
   Trash2,
@@ -28,30 +27,10 @@ const QUICK_ACTIONS = [
   { text: 'Suggest next career steps or projects based on my background.', label: 'Career Advice' },
 ]
 
-const buttonVariants = {
-  hover: { scale: 1.1 },
-  tap: { scale: 0.95 },
-}
-
-const pulseVariants = {
-  pulse: {
-    boxShadow: [
-      '0 0 0 0 rgba(251, 191, 36, 0.4)',
-      '0 0 0 15px rgba(251, 191, 36, 0)',
-      '0 0 0 30px rgba(251, 191, 36, 0)',
-    ],
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      ease: 'easeOut',
-    },
-  },
-}
-
 const DEFAULT_WELCOME = {
   id: 'welcome',
   role: 'assistant',
-  text: "Hi! I'm ResumeCopilot, your AI career and resume assistant.\n\nI read your active resume draft and profile to give tailored guidance on:\n• Resume impact & clarity\n• ATS optimization & keyword strategy\n• Career positioning & interview prep\n• Explaining why each improvement helps\n\nAsk a question or pick a quick action below!",
+  text: "ResumeCopilot reads your active resume draft and profile to help with impact bullets, ATS keyword fit, and career prep.\n\nAsk a question or pick a quick action below.",
   timestamp: Date.now(),
 }
 
@@ -92,6 +71,20 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const [copiedId, setCopiedId] = useState(null)
   const [quotaInfo, setQuotaInfo] = useState({ usage: null, available: null, loading: false, error: '' })
   const toggleBtnRef = useRef(null)
+  const prevUserIdRef = useRef(user?.id || null)
+
+  // Clear in-memory chat history & quota state on logout or user switch
+  useEffect(() => {
+    const curUserId = user?.id || null
+    if (prevUserIdRef.current && prevUserIdRef.current !== curUserId) {
+      abortControllerRef.current?.abort()
+      setMessages([DEFAULT_WELCOME])
+      setQuotaInfo({ usage: null, available: null, loading: false, error: '' })
+      setError(null)
+      setLastFailedText('')
+    }
+    prevUserIdRef.current = curUserId
+  }, [user?.id])
 
   useEffect(() => {
     if (!open) return undefined
@@ -149,15 +142,6 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   // Focus input when opened
   useEffect(() => {
     if (open) inputRef.current?.focus()
-  }, [open])
-
-  // Escape key handler
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && open) setOpen(false)
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
   }, [open])
 
   // Cleanup on unmount
@@ -261,36 +245,36 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
             aria-label="Resume Pro AI Assistant"
-            className="fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[400px] h-[min(570px,calc(100dvh-6.5rem))] rounded-3xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
+            className="fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[400px] h-[min(570px,calc(100dvh-6.5rem))] rounded-2xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border flex-shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
-                  <Sparkles className="h-4 w-4 text-slate-900" />
+                <div className="w-9 h-9 rounded-lg border border-primary/25 bg-primary/10 text-primary-text flex items-center justify-center">
+                  <Bot className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-foreground">ResumeCopilot</div>
-                  <div className="text-xs text-muted-foreground">AI Career &amp; Resume Coach</div>
+                  <div className="text-sm font-medium text-foreground">ResumeCopilot</div>
+                  <div className="text-xs text-muted">Resume &amp; career assistant</div>
                 </div>
               </div>
               <div className="flex gap-1">
                 <button
                   onClick={clearConversation}
                   title="Clear conversation"
-                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition"
+                  className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setOpen(false)}
                   aria-label="Close chat"
-                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition"
+                  className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -331,8 +315,8 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                   <div
                     className={
                       m.role === 'user'
-                        ? 'max-w-[85%] rounded-2xl px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-900 font-semibold text-sm'
-                        : 'max-w-[85%] rounded-2xl px-4 py-2 bg-surface-elevated border border-border text-foreground text-sm'
+                        ? 'max-w-[85%] rounded-xl px-3.5 py-2 bg-primary text-primary-foreground font-medium text-sm'
+                        : 'max-w-[85%] rounded-xl px-3.5 py-2 bg-surface border border-border text-foreground text-sm'
                     }
                     style={{ whiteSpace: 'pre-wrap' }}
                   >
@@ -343,21 +327,21 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
 
               {isThinking && (
                 <div className="flex justify-start">
-                  <div className="max-w-[85%] rounded-2xl px-4 py-2 bg-surface-elevated border border-border text-sm text-muted-foreground flex items-center gap-2">
+                  <div className="max-w-[85%] rounded-xl px-3.5 py-2 bg-surface border border-border text-sm text-muted flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Analyzing your profile...</span>
+                    <span>Reviewing your profile</span>
                   </div>
                 </div>
               )}
 
               {error && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-error/10 border border-error/25 text-error text-xs">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="flex-1">{error}</span>
                   {token && (
                     <button
                       onClick={retryLastMessage}
-                      className="inline-flex items-center gap-1 px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 rounded font-bold shrink-0"
+                      className="inline-flex items-center gap-1 px-2 py-1 bg-error/15 hover:bg-error/25 rounded font-medium shrink-0"
                     >
                       <RefreshCw className="h-3 w-3" /> Retry
                     </button>
@@ -392,15 +376,15 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                   onKeyDown={handleKeyDown}
                   rows={1}
                   aria-label="Ask AI assistant"
-                  placeholder="Ask about your resume, ATS, or career..."
+                  placeholder="Ask about your resume, ATS, or role"
                   disabled={isThinking}
-                  className="flex-1 min-h-[44px] resize-none rounded-2xl border border-border bg-surface-elevated px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] resize-none rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={isThinking || !input.trim()}
                   aria-label="Send message"
-                  className="h-11 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 font-semibold text-slate-900 transition hover:brightness-110 disabled:opacity-50 flex items-center justify-center min-w-[44px]"
+                  className="h-11 px-4 rounded-xl bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50 flex items-center justify-center min-w-[44px]"
                 >
                   {isThinking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
                 </button>
@@ -410,19 +394,16 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
         )}
       </AnimatePresence>
 
-      <motion.button
+      <button
         ref={toggleBtnRef}
         type="button"
         onClick={() => setOpen(!open)}
-        whileHover={buttonVariants.hover}
-        whileTap={buttonVariants.tap}
         aria-expanded={open}
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
-        className="relative w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-slate-900 shadow-xl shadow-amber-500/25 flex items-center justify-center"
+        className="relative w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-card-hover hover:bg-primary-hover transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <motion.div variants={pulseVariants} animate="pulse" className="absolute inset-0 rounded-full" />
-        {open ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
-      </motion.button>
+        {open ? <X className="w-5 h-5" aria-hidden="true" /> : <Bot className="w-5 h-5" aria-hidden="true" />}
+      </button>
     </div>
   )
 })

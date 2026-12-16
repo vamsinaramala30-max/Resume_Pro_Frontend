@@ -338,21 +338,21 @@ export default function JobAssistance() {
 
         {loading ? (
           <div className="space-y-4 animate-pulse">
-            <div className="h-44 rounded-3xl border border-border bg-card" />
-            <div className="h-72 rounded-3xl border border-border bg-card" />
+            <div className="h-44 rounded-2xl border border-border bg-card" />
+            <div className="h-72 rounded-2xl border border-border bg-card" />
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-3xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
+          <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
             <AlertCircle className="h-8 w-8 text-error mx-auto" />
             <p className="text-sm font-medium text-error">{error}</p>
-            <button type="button" onClick={loadWorkspace} className="inline-flex items-center gap-1.5 rounded-xl border border-error/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover">
+            <button type="button" onClick={loadWorkspace} className="inline-flex items-center gap-1.5 rounded-lg border border-error/30 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-hover">
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
           </div>
         ) : (
           <div className="space-y-6">
             {/* Integrity Notice & AI Quota */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5">
               <p className="text-xs text-muted">
                 All resume recommendations, skill gaps, cover letters, and interview questions are grounded strictly in your saved resumes—no qualifications or outcomes are ever fabricated.
               </p>
@@ -367,17 +367,17 @@ export default function JobAssistance() {
             </div>
 
             {/* Job & Resume Connector */}
-            <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-card space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 className="text-lg font-black text-foreground flex items-center gap-2">
-                  <Briefcase className="h-5 w-5 text-primary" />
+                <h2 className="text-base font-medium text-foreground flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 text-primary-text" />
                   1. Connect Job Opportunity &amp; Resume
                 </h2>
                 <button
                   type="button"
                   onClick={runResumeMatch}
                   disabled={matching}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 disabled:opacity-50 w-fit"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors disabled:opacity-50 w-fit"
                 >
                   {matching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                   {matching ? 'Analyzing...' : 'Recommend Resume & Check Gaps'}
@@ -462,27 +462,27 @@ export default function JobAssistance() {
                   ) : (
                     <div className="grid lg:grid-cols-2 gap-4">
                       <div className="space-y-2.5">
-                        <h3 className="text-xs font-black uppercase tracking-wider text-muted">
+                        <h3 className="text-xs font-medium text-muted">
                           Recommended Existing Resumes
                         </h3>
                         {matchResult.rankedResumes.map((r, idx) => (
                           <div
                             key={r.resumeId}
-                            className={`rounded-2xl border p-4 space-y-2 ${
-                              idx === 0 ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface-elevated'
+                            className={`rounded-xl border p-4 space-y-2 ${
+                              idx === 0 ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
-                                <FileText className="h-4 w-4 text-primary shrink-0" />
-                                <span className="text-sm font-bold text-foreground truncate">{r.title}</span>
+                                <FileText className="h-4 w-4 text-primary-text shrink-0" />
+                                <span className="text-sm font-medium text-foreground truncate">{r.title}</span>
                                 {idx === 0 && (
-                                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                                  <span className="rounded-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
                                     Best Fit
                                   </span>
                                 )}
                               </div>
-                              <span className="text-sm font-black text-primary">{r.matchScore}% match</span>
+                              <span className="text-sm font-mono font-medium text-primary-text tabular-nums">{r.matchScore}% match</span>
                             </div>
                             <ul className="text-xs text-muted list-disc pl-4 space-y-0.5">
                               {r.reasons.map((reason, i) => (
@@ -512,8 +512,8 @@ export default function JobAssistance() {
                       </div>
 
                       {activeRanked && (
-                        <div className="rounded-2xl border border-border bg-surface-elevated p-4 space-y-3">
-                          <h3 className="text-xs font-black uppercase tracking-wider text-muted">
+                        <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+                          <h3 className="text-xs font-medium text-muted">
                             Skill &amp; Requirement Gap Check ({activeRanked.title})
                           </h3>
 
@@ -665,18 +665,18 @@ export default function JobAssistance() {
 
             {/* Bottom Grid: Phase 4 Cover Letter Generator + AI Interview Prep */}
             <div className="grid lg:grid-cols-2 gap-6">
-              {/* Job-Specific Cover Letter (Phase 4 AI) */}
-              <section className="rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
+              {/* Job-Specific Cover Letter */}
+              <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-black text-foreground flex items-center gap-2">
+                  <h2 className="text-base font-medium text-foreground flex items-center gap-2">
                     <Mail className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                    2. Job-Specific Cover Letter (Phase 4 AI)
+                    2. Tailored Cover Letter
                   </h2>
                   <select
                     aria-label="Cover letter tone"
                     value={tone}
                     onChange={(e) => setTone(e.target.value)}
-                    className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-base sm:text-xs font-bold text-foreground"
+                    className="min-h-[40px] rounded-lg border border-border bg-surface px-2.5 py-1.5 text-base sm:text-xs font-medium text-foreground"
                   >
                     <option value="professional">Professional</option>
                     <option value="enthusiastic">Enthusiastic</option>
@@ -778,9 +778,9 @@ export default function JobAssistance() {
               </section>
 
               {/* Interview Preparation Questions & Experience Gap Coaching */}
-              <section className="rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
+              <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-black text-foreground flex items-center gap-2">
+                  <h2 className="text-base font-medium text-foreground flex items-center gap-2">
                     <HelpCircle className="h-4 w-4 text-primary-text" aria-hidden="true" />
                     3. Interview Prep &amp; Experience Gap Coach
                   </h2>
@@ -788,7 +788,7 @@ export default function JobAssistance() {
                     aria-label="Interview stage"
                     value={prepStage}
                     onChange={(e) => setPrepStage(e.target.value)}
-                    className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-base sm:text-xs font-bold text-foreground"
+                    className="min-h-[40px] rounded-lg border border-border bg-surface px-2.5 py-1.5 text-base sm:text-xs font-medium text-foreground"
                   >
                     <option value="recruiter_screen">Recruiter Screen</option>
                     <option value="technical">Technical</option>
@@ -827,7 +827,7 @@ export default function JobAssistance() {
                           aria-label="Target interview"
                           value={targetInterviewId}
                           onChange={(e) => setTargetInterviewId(e.target.value)}
-                          className="w-full sm:w-auto min-w-[200px] min-h-[40px] flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-base sm:text-xs text-foreground"
+                          className="w-full sm:w-auto sm:min-w-[200px] min-w-0 min-h-[40px] flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-base sm:text-xs text-foreground"
                         >
                           <option value="">Attach questions to scheduled interview...</option>
                           {interviews.map((iv) => (
@@ -849,21 +849,21 @@ export default function JobAssistance() {
 
                     {prepResult.experienceGaps?.length > 0 && (
                       <div className="space-y-2">
-                        <div className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                        <div className="text-xs font-medium text-primary-text">
                           Experience Requirements &amp; Honest Mitigations
                         </div>
                         {prepResult.experienceGaps.map((g, i) => (
-                          <div key={i} className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs space-y-1">
-                            <div className="font-bold text-foreground">{g.requirement}</div>
+                          <div key={i} className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs space-y-1">
+                            <div className="font-medium text-foreground">{g.requirement}</div>
                             <div className="text-muted">{g.gapSummary}</div>
-                            <div className="text-emerald-300">Truthful angle: {g.truthfulMitigation}</div>
+                            <div className="text-emerald-700 dark:text-emerald-400">Truthful angle: {g.truthfulMitigation}</div>
                           </div>
                         ))}
                       </div>
                     )}
 
                     <div className="space-y-2.5">
-                      <div className="text-xs font-black uppercase tracking-wider text-muted">
+                      <div className="text-xs font-medium text-muted">
                         Practice Questions ({prepResult.questions?.length || 0})
                       </div>
                       {(prepResult.questions || []).map((q, idx) => (

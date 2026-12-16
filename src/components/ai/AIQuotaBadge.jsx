@@ -1,21 +1,21 @@
 import { Link } from 'react-router-dom';
-import { Sparkles, AlertTriangle, RefreshCw, Crown } from 'lucide-react';
+import { Sparkles, AlertTriangle, RefreshCw } from 'lucide-react';
 
 export default function AIQuotaBadge({ usage, available, loading, error, onRefresh, compact = false }) {
   if (loading && !usage) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-[11px] font-medium text-muted">
-        <Sparkles className="h-3 w-3 text-primary animate-pulse" />
-        Checking AI quota...
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-muted">
+        <Sparkles className="h-3.5 w-3.5 text-muted" strokeWidth={1.5} aria-hidden="true" />
+        Checking AI quota
       </span>
     );
   }
 
   if (available === false) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-500">
-        <AlertTriangle className="h-3 w-3" />
-        AI Provider Not Configured
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
+        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+        AI unavailable
       </span>
     );
   }
@@ -25,10 +25,10 @@ export default function AIQuotaBadge({ usage, available, loading, error, onRefre
       <button
         type="button"
         onClick={onRefresh}
-        className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20"
+        className="inline-flex items-center gap-1.5 rounded-md border border-error/30 bg-error/10 px-2.5 py-1 text-xs font-medium text-error hover:bg-error/15 transition-colors"
       >
-        <RefreshCw className="h-3 w-3" />
-        Retry Quota Check
+        <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+        Retry quota check
       </button>
     );
   }
@@ -42,23 +42,21 @@ export default function AIQuotaBadge({ usage, available, loading, error, onRefre
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums ${
           depleted
-            ? 'border-rose-500/30 bg-rose-500/10 text-rose-500'
+            ? 'border-error/30 bg-error/10 text-error'
             : remaining <= 2
-            ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
-            : 'border-primary/25 bg-primary/10 text-primary'
+            ? 'border-warning/30 bg-warning/10 text-warning'
+            : 'border-border bg-surface-elevated text-muted-foreground'
         }`}
       >
-        <Sparkles className="h-3 w-3" />
         {compact ? `${remaining}/${limit} AI left` : `${remaining} of ${limit} AI requests left today`}
       </span>
       {!usage.isPremium && (depleted || !compact) && (
         <Link
           to="/plans"
-          className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-card px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/10 transition"
+          className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-primary-text hover:bg-surface-elevated transition-colors"
         >
-          <Crown className="h-3 w-3" />
           {depleted ? 'Upgrade for 150/day' : 'Pro: 150/day'}
         </Link>
       )}

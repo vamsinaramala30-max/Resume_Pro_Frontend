@@ -18,8 +18,10 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Modal } from '../../components/ui/Modal.jsx';
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
+import { EDITORIAL_EASE, isMotionDomAvailable } from '../../lib/motionConfig.js';
 import {
   apiListInterviews,
   apiCreateInterview,
@@ -338,7 +340,7 @@ export default function InterviewManager() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search interviews"
               placeholder="Search company, position, interviewer, or notes..."
-              className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-sm text-foreground outline-none focus:border-primary"
+              className="w-full min-h-[44px] rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -347,7 +349,7 @@ export default function InterviewManager() {
               aria-label="Filter by stage"
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
-              className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+              className="min-h-[42px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
             >
               <option value="all">All Stages</option>
               {Object.entries(INTERVIEW_STAGE_LABELS).map(([k, lbl]) => (
@@ -358,7 +360,7 @@ export default function InterviewManager() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+              className="min-h-[42px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
             >
               <option value="all">All Statuses</option>
               <option value="scheduled">Scheduled</option>
@@ -376,21 +378,21 @@ export default function InterviewManager() {
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-3xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
+          <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
             <AlertCircle className="h-8 w-8 text-error mx-auto" />
             <p className="text-sm font-medium text-error">{error}</p>
-            <button type="button" onClick={loadData} className="inline-flex items-center gap-1.5 rounded-xl border border-error/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover">
+            <button type="button" onClick={loadData} className="inline-flex items-center gap-1.5 rounded-lg border border-error/30 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-hover">
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border border-border bg-card p-10 text-center space-y-3">
+          <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
             <CalendarClock className="h-12 w-12 text-muted mx-auto" />
-            <h3 className="text-lg font-bold text-foreground">No interviews scheduled</h3>
+            <h3 className="text-lg font-medium text-foreground">No interviews scheduled</h3>
             <p className="text-xs text-muted max-w-md mx-auto">
               Track interview rounds, interviewer details, preparation notes, and calendar invites in one place.
             </p>
-            <button type="button" onClick={openCreateModal} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground">
+            <button type="button" onClick={openCreateModal} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors">
               <Plus className="h-3.5 w-3.5" /> Schedule First Interview
             </button>
           </div>
@@ -398,34 +400,47 @@ export default function InterviewManager() {
           <div className="space-y-4">
             {filtered.map((iv) => {
               const isExpanded = expandedId === iv.id;
+              const notesDrawer = (
+                <InterviewNotesDrawer
+                  interview={iv}
+                  onSaveNotes={(notes) => handleSaveInlineNotes(iv, notes)}
+                  onOpenAssistant={() =>
+                    navigate(
+                      iv.applicationId
+                        ? `/career/assistant?applicationId=${iv.applicationId}`
+                        : '/career/assistant'
+                    )
+                  }
+                />
+              );
               return (
                 <article
                   key={iv.id}
-                  className="rounded-2xl border border-border bg-card p-5 shadow-card space-y-4"
+                  className="rounded-xl border border-border bg-card p-5 shadow-card space-y-4"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold uppercase text-primary">
+                        <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary-text">
                           {INTERVIEW_STAGE_LABELS[iv.stage] || iv.stage}
                         </span>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${
                             iv.status === 'completed'
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                               : iv.status === 'cancelled'
                                 ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-                                : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400'
+                                : 'border-primary/30 bg-primary/10 text-primary-text'
                           }`}
                         >
                           {iv.status}
                         </span>
-                        <span className="text-xs font-semibold text-muted">
+                        <span className="text-xs font-mono text-muted tabular-nums">
                           {iv.durationMinutes} min • Reminder {iv.reminderMinutesBefore}m prior
                         </span>
                       </div>
 
-                      <h3 className="text-base font-black text-foreground">
+                      <h3 className="text-base font-medium text-foreground">
                         {iv.position} <span className="text-primary-text">@ {iv.company}</span>
                       </h3>
 
@@ -482,18 +497,22 @@ export default function InterviewManager() {
                     </div>
                   </div>
 
-                  {isExpanded && (
-                    <InterviewNotesDrawer
-                      interview={iv}
-                      onSaveNotes={(notes) => handleSaveInlineNotes(iv, notes)}
-                      onOpenAssistant={() =>
-                        navigate(
-                          iv.applicationId
-                            ? `/career/assistant?applicationId=${iv.applicationId}`
-                            : '/career/assistant'
-                        )
-                      }
-                    />
+                  {isMotionDomAvailable() ? (
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                          className="overflow-hidden"
+                        >
+                          {notesDrawer}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  ) : (
+                    isExpanded && notesDrawer
                   )}
                 </article>
               );

@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from './Button'
 import { getFocusableElements, trapFocusOnKeyDown } from '../../lib/focusTrap.js'
+import { EDITORIAL_EASE, isMotionDomAvailable } from '../../lib/motionConfig.js'
 
 const SIZE_CLASSES = {
   sm: 'max-w-md',
@@ -29,6 +31,8 @@ export function Modal({
   const panelRef = useRef(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const shouldReduceMotion = useReducedMotion()
+  const canMotion = isMotionDomAvailable() && !shouldReduceMotion
 
   useEffect(() => {
     if (!open) return undefined
@@ -69,68 +73,141 @@ export function Modal({
     }
   }, [open, closeOnEscape])
 
-  if (!open) return null
-
-  return (
-    <div
-      className="fixed inset-0 z-[2500] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? titleId : undefined}
-      aria-describedby={description ? descId : undefined}
-      onMouseDown={(e) => {
-        if (closeOnBackdrop && e.target === e.currentTarget) {
-          onCloseRef.current?.()
-        }
-      }}
-    >
+  if (!canMotion) {
+    if (!open) return null
+    return (
       <div
-        ref={panelRef}
-        tabIndex={-1}
-        className={cn(
-          'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-elevation-5 overflow-hidden outline-none max-h-[92dvh] sm:max-h-[90vh] flex flex-col',
-          SIZE_CLASSES[size] || SIZE_CLASSES.md,
-          className,
-        )}
+        className="fixed inset-0 z-[2500] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/55 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descId : undefined}
+        onMouseDown={(e) => {
+          if (closeOnBackdrop && e.target === e.currentTarget) {
+            onCloseRef.current?.()
+          }
+        }}
       >
-        {(title || onClose) && (
-          <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
-            <div className="min-w-0">
-              {title && (
-                <h2 id={titleId} className="text-base sm:text-lg font-bold text-foreground break-words">
-                  {title}
-                </h2>
-              )}
-              {description && (
-                <p id={descId} className="mt-1 text-xs sm:text-sm text-muted">
-                  {description}
-                </p>
+        <div
+          ref={panelRef}
+          tabIndex={-1}
+          className={cn(
+            'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-elevation-5 overflow-hidden outline-none max-h-[92dvh] sm:max-h-[90vh] flex flex-col',
+            SIZE_CLASSES[size] || SIZE_CLASSES.md,
+            className,
+          )}
+        >
+          {(title || onClose) && (
+            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
+              <div className="min-w-0">
+                {title && (
+                  <h2 id={titleId} className="text-base sm:text-lg font-medium text-foreground break-words">
+                    {title}
+                  </h2>
+                )}
+                {description && (
+                  <p id={descId} className="mt-1 text-xs sm:text-sm text-muted">
+                    {description}
+                  </p>
+                )}
+              </div>
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={() => onCloseRef.current?.()}
+                  aria-label="Close dialog"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors shrink-0 -mr-1 -mt-1"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
             </div>
-            {onClose && (
-              <button
-                type="button"
-                onClick={() => onCloseRef.current?.()}
-                aria-label="Close dialog"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground transition-colors shrink-0 -mr-1 -mt-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          )}
+          <div className={cn('p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1', bodyClassName)}>
+            {children}
           </div>
-        )}
-
-        <div className={cn('p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1', bodyClassName)}>
-          {children}
+          {footer && (
+            <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 border-t border-border bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
+              {footer}
+            </div>
+          )}
         </div>
-
-        {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 border-t border-border bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
-            {footer}
-          </div>
-        )}
       </div>
-    </div>
+    )
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+          className="fixed inset-0 z-[2500] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/55 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
+          aria-describedby={description ? descId : undefined}
+          onMouseDown={(e) => {
+            if (closeOnBackdrop && e.target === e.currentTarget) {
+              onCloseRef.current?.()
+            }
+          }}
+        >
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, y: 12, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.985 }}
+            transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+            className={cn(
+              'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-elevation-5 overflow-hidden outline-none max-h-[92dvh] sm:max-h-[90vh] flex flex-col',
+              SIZE_CLASSES[size] || SIZE_CLASSES.md,
+              className,
+            )}
+          >
+            {(title || onClose) && (
+              <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
+                <div className="min-w-0">
+                  {title && (
+                    <h2 id={titleId} className="text-base sm:text-lg font-medium text-foreground break-words">
+                      {title}
+                    </h2>
+                  )}
+                  {description && (
+                    <p id={descId} className="mt-1 text-xs sm:text-sm text-muted">
+                      {description}
+                    </p>
+                  )}
+                </div>
+                {onClose && (
+                  <button
+                    type="button"
+                    onClick={() => onCloseRef.current?.()}
+                    aria-label="Close dialog"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors shrink-0 -mr-1 -mt-1"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className={cn('p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1', bodyClassName)}>
+              {children}
+            </div>
+
+            {footer && (
+              <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 border-t border-border bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
+                {footer}
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 

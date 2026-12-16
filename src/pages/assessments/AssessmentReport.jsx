@@ -215,7 +215,7 @@ export default function AssessmentReport() {
                   {attempt.difficultyMode} · Attempt #{attempt.attemptNumber} · v{result.assessmentVersion}
                 </Badge>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+              <h1 className="font-display text-2xl sm:text-3xl font-normal text-foreground">
                 {skill.name} Assessment Report
               </h1>
               <p className="text-sm text-muted max-w-2xl leading-relaxed">
@@ -224,14 +224,14 @@ export default function AssessmentReport() {
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 shrink-0">
-              <div className="rounded-2xl border border-border bg-surface-elevated px-6 py-4 text-center min-w-[140px]">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <div className="rounded-xl border border-border bg-surface px-6 py-4 text-center min-w-[140px]">
+                <div className="text-xs font-medium text-muted">
                   Final Score
                 </div>
-                <div className="text-3xl sm:text-4xl font-black text-primary-text tabular-nums mt-0.5">
+                <div className="text-3xl sm:text-4xl font-mono font-medium text-primary-text tabular-nums mt-0.5">
                   {result.scorePercent}%
                 </div>
-                <div className="text-[11px] text-muted mt-0.5">
+                <div className="text-xs text-muted mt-0.5 tabular-nums">
                   Pass mark: {result.passingScorePercent}%
                 </div>
               </div>

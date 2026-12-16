@@ -1,7 +1,7 @@
 import { Camera, Link2, Loader2, Plus, Trash2 } from 'lucide-react';
 import { EditorInput } from '../SectionFormControls.jsx';
 import { makeId } from '../../../lib/resume/schemaV2.js';
-import { isValidEmail, isValidOptionalWebUrl } from '../../../lib/validators.js';
+import { isValidEmail, isValidOptionalWebUrl, isSafeImageSrc } from '../../../lib/validators.js';
 
 const BASICS_FIELDS = [
   { key: 'fullName', label: 'Full Name', required: true, placeholder: 'e.g. Priya Nair', autoComplete: 'name' },
@@ -39,7 +39,7 @@ export default function BasicsSection({
       {/* Profile Photo Upload */}
       <div className="rounded-xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="h-16 w-16 rounded-2xl border border-border bg-surface-elevated overflow-hidden flex items-center justify-center shrink-0">
-          {basics.photoUrl ? (
+          {isSafeImageSrc(basics.photoUrl) ? (
             <img
               src={basics.photoUrl}
               alt={basics.fullName ? `${basics.fullName} profile photo` : 'Profile photo'}

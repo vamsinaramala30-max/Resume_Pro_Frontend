@@ -34,6 +34,7 @@ import { APPLICATION_STATUS_META } from '../../lib/career/careerHelpers.js';
 import { useAuth } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
 import { useSeo } from '../../lib/seo.js';
+import { toSafeWebHref } from '../../lib/validators.js';
 
 const EMPTY_FORM = {
   company: '',
@@ -370,21 +371,21 @@ export default function JobTracker() {
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-3xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
+          <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-8 text-center space-y-3">
             <AlertCircle className="h-8 w-8 text-error mx-auto" />
             <p className="text-sm font-medium text-error">{error}</p>
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-error/30 bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-error/30 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-hover"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border border-border bg-card p-10 text-center space-y-3">
+          <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
             <Briefcase className="h-12 w-12 text-muted mx-auto" />
-            <h3 className="text-lg font-bold text-foreground">
+            <h3 className="text-lg font-medium text-foreground">
               {applications.length === 0 ? 'No job applications tracked yet' : 'No matching applications'}
             </h3>
             <p className="text-xs text-muted max-w-md mx-auto">
@@ -393,7 +394,7 @@ export default function JobTracker() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
             >
               <Plus className="h-3.5 w-3.5" /> Add First Job Opportunity
             </button>
@@ -406,31 +407,31 @@ export default function JobTracker() {
               return (
                 <article
                   key={app.id}
-                  className="rounded-2xl border border-border bg-card p-5 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-primary/40 transition"
+                  className="rounded-xl border border-border bg-card p-5 shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-primary/40 transition-colors"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${meta.badgeClass}`}>
+                      <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}>
                         {meta.label}
                       </span>
-                      <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[10px] font-bold uppercase text-muted">
+                      <span className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
                         {app.priority} priority
                       </span>
                       {app.workMode && app.workMode !== 'unspecified' && (
-                        <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[10px] font-semibold uppercase text-muted">
+                        <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted">
                           {app.workMode}
                         </span>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <h3 className="text-base font-black text-foreground">{app.position}</h3>
-                      <span className="text-sm font-semibold text-primary">@ {app.company}</span>
-                      {app.jobUrl && (
+                      <h3 className="text-base font-medium text-foreground">{app.position}</h3>
+                      <span className="text-sm font-medium text-primary-text">@ {app.company}</span>
+                      {toSafeWebHref(app.jobUrl) && (
                         <a
-                          href={app.jobUrl}
+                          href={toSafeWebHref(app.jobUrl)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs text-muted hover:text-primary"
                         >
                           <ExternalLink className="h-3 w-3" /> Listing
@@ -470,7 +471,7 @@ export default function JobTracker() {
                       aria-label={`Change status for ${app.company}`}
                       value={app.status}
                       onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                      className="rounded-xl border border-border bg-surface-elevated px-2.5 py-2 text-xs font-bold text-foreground"
+                      className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-2.5 py-2 text-base sm:text-xs font-bold text-foreground"
                     >
                       {APPLICATION_STATUS_META.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -482,34 +483,34 @@ export default function JobTracker() {
                     <button
                       type="button"
                       onClick={() => navigate(`/career/assistant?applicationId=${app.id}`)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-primary/15 border border-primary/30 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/25"
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-primary/15 border border-primary/30 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/25 cursor-pointer"
                     >
-                      <Sparkles className="h-3.5 w-3.5" /> Assist
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Assist
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigate(`/career/interviews?applicationId=${app.id}`)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer"
                     >
-                      <CalendarClock className="h-3.5 w-3.5 text-primary" /> Interview
+                      <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Interview
                     </button>
 
                     <button
                       type="button"
                       onClick={() => openEditModal(app)}
                       aria-label={`Edit ${app.position}`}
-                      className="p-2 rounded-xl border border-border bg-surface-elevated text-foreground hover:bg-surface-hover"
+                      className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated text-foreground hover:bg-surface-hover cursor-pointer"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(app)}
                       aria-label={`Delete ${app.position}`}
-                      className="p-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
+                      className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -517,28 +518,33 @@ export default function JobTracker() {
             })}
           </div>
         ) : (
-          /* Kanban View */
-          <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-7 gap-3 overflow-x-auto pb-2">
-            {APPLICATION_STATUS_META.map((col) => {
-              const colItems = filtered.filter((a) => a.status === col.id);
-              return (
-                <section
-                  key={col.id}
-                  aria-label={`${col.label} column`}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (draggedId) {
-                      handleStatusChange(draggedId, col.id);
-                      setDraggedId(null);
-                    }
-                  }}
-                  className="rounded-2xl border border-border bg-surface-elevated/60 p-3 min-h-[340px] flex flex-col gap-2.5"
-                >
+          /* Adaptive Horizontal Snap Kanban Pipeline (Swipeable on Mobile/Tablet, Full Grid on 2XL) */
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs text-muted 2xl:hidden">
+              <span className="font-mono text-[11px]">Swipe columns horizontally</span>
+              <span className="font-mono text-[11px] tabular-nums">{filtered.length} tracked</span>
+            </div>
+            <div className="flex 2xl:grid 2xl:grid-cols-7 gap-3 overflow-x-auto snap-x snap-mandatory pb-3">
+              {APPLICATION_STATUS_META.map((col) => {
+                const colItems = filtered.filter((a) => a.status === col.id);
+                return (
+                  <section
+                    key={col.id}
+                    aria-label={`${col.label} column`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (draggedId) {
+                        handleStatusChange(draggedId, col.id);
+                        setDraggedId(null);
+                      }
+                    }}
+                    className="w-[82vw] max-w-[290px] sm:w-[270px] 2xl:w-auto shrink-0 snap-start rounded-2xl border border-border border-t-2 border-t-primary/40 bg-surface-elevated/60 p-3 min-h-[220px] sm:min-h-[300px] flex flex-col gap-2.5"
+                  >
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                    <span className="text-xs font-medium text-foreground">
                       {col.label}
                     </span>
-                    <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-bold text-muted">
+                    <span className="rounded-md bg-card border border-border px-2 py-0.5 text-[11px] font-mono text-muted tabular-nums">
                       {colItems.length}
                     </span>
                   </div>
@@ -549,13 +555,13 @@ export default function JobTracker() {
                         key={app.id}
                         draggable={!isTouch}
                         onDragStart={isTouch ? undefined : () => setDraggedId(app.id)}
-                        className={`rounded-xl border border-border bg-card p-3 space-y-2 shadow-sm hover:border-primary/40 transition ${
+                        className={`rounded-xl border border-border bg-card p-3 space-y-2 shadow-sm hover:border-primary/40 transition-colors ${
                           isTouch ? '' : 'cursor-grab active:cursor-grabbing'
                         }`}
                       >
                         <div>
-                          <div className="text-xs font-black text-foreground line-clamp-1">{app.position}</div>
-                          <div className="text-[11px] font-semibold text-primary-text truncate">{app.company}</div>
+                          <div className="text-xs font-medium text-foreground line-clamp-1">{app.position}</div>
+                          <div className="text-[11px] font-medium text-primary-text truncate">{app.company}</div>
                         </div>
                         {app.deadlineAt && (
                           <div className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
@@ -601,6 +607,7 @@ export default function JobTracker() {
                 </section>
               );
             })}
+            </div>
           </div>
         )}
       </div>

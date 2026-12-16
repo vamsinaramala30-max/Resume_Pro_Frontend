@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Crown, Check, Loader2 } from 'lucide-react';
+import { Crown, Check, Loader2, X } from 'lucide-react';
 import { apiGetPlans, apiPaymentCreateOrder, apiPaymentVerify } from '../../lib/apiPayment.js';
 import { useAuth, updateAuthUser } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
@@ -96,22 +96,30 @@ export default function PremiumUpgradeModal({ open, onClose }) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-black/50" onClick={onClose} />
           <motion.div
-            className="relative w-full max-w-2xl rounded-3xl border border-border bg-card p-6 shadow-2xl space-y-5"
-            initial={{ y: 16, scale: 0.98 }}
-            animate={{ y: 0, scale: 1 }}
-            exit={{ y: 16, scale: 0.98 }}
+            className="relative w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-card-hover space-y-5"
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 10, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div className="flex items-center gap-3">
-                <Crown className="w-6 h-6 text-primary" />
+                <Crown className="w-5 h-5 text-primary-text" strokeWidth={1.5} />
                 <div>
-                  <h2 className="text-xl font-black text-foreground">Upgrade to Resume PRO</h2>
-                  <p className="text-xs text-muted">Unlock all templates, unlimited resumes &amp; 150 AI calls/day.</p>
+                  <h2 className="text-lg font-medium text-foreground">Upgrade to Resume PRO</h2>
+                  <p className="text-xs text-muted">Access all templates, unlimited resumes, and 150 AI requests per day</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="text-muted hover:text-foreground px-2 py-1" aria-label="Close">✕</button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-elevated transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -122,19 +130,19 @@ export default function PremiumUpgradeModal({ open, onClose }) {
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedId(p.id)}
-                    className={`rounded-2xl border p-4 text-left transition ${
-                      active ? 'border-primary bg-primary/10' : 'border-border bg-surface-elevated'
+                    className={`rounded-xl border p-4 text-left transition-colors ${
+                      active ? 'border-primary bg-primary/10' : 'border-border bg-surface-elevated hover:bg-surface-hover'
                     }`}
                   >
-                    <div className="font-bold text-foreground">{p.name}</div>
-                    <div className="text-2xl font-black text-primary mt-1">
+                    <div className="font-medium text-foreground">{p.name}</div>
+                    <div className="text-2xl font-medium tabular-nums text-foreground mt-1">
                       {p.symbol}{p.amountMajor?.toLocaleString('en-IN')}
                       <span className="text-xs text-muted font-normal">/{p.billingCycle === 'yearly' ? 'year' : 'month'}</span>
                     </div>
-                    <ul className="mt-3 space-y-1 text-xs text-muted">
+                    <ul className="mt-3 space-y-1.5 text-xs text-muted">
                       {(p.features || []).slice(0, 3).map((f) => (
                         <li key={f} className="flex items-center gap-1.5">
-                          <Check className="w-3.5 h-3.5 text-primary" /> {f}
+                          <Check className="w-3.5 h-3.5 text-primary-text" strokeWidth={1.5} /> {f}
                         </li>
                       ))}
                     </ul>
@@ -147,9 +155,9 @@ export default function PremiumUpgradeModal({ open, onClose }) {
               type="button"
               onClick={startCheckout}
               disabled={busy}
-              className="w-full rounded-xl bg-primary text-primary-foreground font-bold py-3 text-sm hover:brightness-110 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full rounded-lg bg-primary text-primary-foreground font-medium py-2.5 text-sm hover:bg-primary-hover transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : 'Continue to Razorpay Checkout'}
+              {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing</> : 'Continue to Razorpay Checkout'}
             </button>
           </motion.div>
         </motion.div>

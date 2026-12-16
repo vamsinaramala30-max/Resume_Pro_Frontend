@@ -1,8 +1,7 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  BadgeCheck,
   Check,
   Crown,
   Download,
@@ -12,1186 +11,1423 @@ import {
   Briefcase,
   Layers,
   Terminal,
+  ChevronRight,
 } from 'lucide-react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js'
+import {
+  ScrollProgressRule,
+  EditorialReveal,
+  StaggerGrid,
+  StaggerItem,
+  ScrollSpreadDeck,
+  InteractiveCarousel,
+  SegmentedTabs,
+  AccordionItem,
+  SpatialTiltSurface,
+  FloatingSectionRail,
+  RegistrationCorners,
+  ScrollHairlineRule,
+  ParallaxPlateNumeral,
+  PinnedStoryStage,
+} from '../components/ui/MotionPrimitives.jsx'
 
-// ==========================================
-// CONFIGURATION CONSTANTS & METADATA
-// ==========================================
-
-const STATS = [
-  { value: '10K+', label: 'resumes created', highlight: true, detail: 'Worldwide deployments' },
-  { value: '98%', label: 'client success rate', highlight: false, detail: 'Interview invitations' },
-  { value: '3.8s', label: 'average build time', highlight: false, detail: 'Cloud render speed' },
-  { value: '92%', label: 'progress rate', highlight: false, detail: 'Career acceleration' },
+const HOME_CHAPTERS = [
+  { id: 'hero', label: 'Overview' },
+  { id: 'trusted', label: 'Tracks' },
+  { id: 'features', label: 'Craft' },
+  { id: 'builder', label: 'Studio' },
+  { id: 'templates', label: 'Layouts' },
+  { id: 'ats', label: 'ATS' },
+  { id: 'testimonials', label: 'Stories' },
+  { id: 'pricing', label: 'Plans' },
+  { id: 'faq', label: 'FAQ' },
 ]
 
-const TRUST_BADGES = [
-  { title: 'ATS-optimized', sub: 'Clean structure + keyword-ready sections', icon: ShieldCheck },
-  { title: 'Premium templates', sub: 'Consistent typography + spacing system', icon: Crown },
-  { title: 'Fast exports', sub: 'PDF-ready for every application', icon: Download },
+const CAPABILITY_STRIP = [
+  { label: '9 resume layouts', detail: 'Free and Pro templates synced across web and PDF' },
+  { label: 'A4 print fidelity', detail: 'Margins, hierarchy, and line wraps match export' },
+  { label: 'Targeted tailoring', detail: 'Role-specific ATS checks and bullet rewrites' },
+]
+
+const WORKFLOW_PROFILES = [
+  {
+    name: 'Software Engineering',
+    focus: 'Systems, latency, ownership & architecture bullets',
+    pattern: 'Leads with scale metrics, database choices, reliability trade-offs, and deployment scope.',
+    recommended: 'Technical Systems',
+  },
+  {
+    name: 'Product Management',
+    focus: 'Roadmap outcomes, adoption & cross-team execution',
+    pattern: 'Pairs problem diagnosis with conversion, retention, and cross-functional shipping evidence.',
+    recommended: 'Modern Single-Column',
+  },
+  {
+    name: 'Product & UX Design',
+    focus: 'Research synthesis, design systems & funnel lifts',
+    pattern: 'Highlights token architecture, usability research findings, accessibility standards, and outcomes.',
+    recommended: 'Product & Design',
+  },
+  {
+    name: 'Data & Analytics',
+    focus: 'Pipelines, experimentation & decision impact',
+    pattern: 'Surfaces SQL/modeling workflows, experiment design, and downstream business clarity.',
+    recommended: 'Minimal ATS Baseline',
+  },
+  {
+    name: 'Graduates & Internships',
+    focus: 'Projects, coursework & structured single-page clarity',
+    pattern: 'Organizes academic capstones, open-source PRs, and internships tightly inside one clean A4 sheet.',
+    recommended: 'Executive Classic',
+  },
+  {
+    name: 'Engineering Leadership',
+    focus: 'Org scaling, delivery cadence & technical strategy',
+    pattern: 'Balances hands-on architectural governance with hiring, mentorship, and multi-team delivery.',
+    recommended: 'Executive Classic',
+  },
 ]
 
 const FEATURES = [
   {
     icon: Sparkles,
-    title: 'AI Resume Builder',
-    desc: 'Guided sections with smart suggestions—built to convert real human reviewers and machine parses alike.',
-    category: 'Intelligence',
-    badge: 'Core Engine'
+    title: 'AI bullet coaching',
+    desc: 'Rewrite experience bullets for clarity and measurable impact without inventing facts.',
+    detail: 'Compares passive responsibilities against active outcomes and prompts specifically for metrics you already own.',
+    category: 'Writing',
+    to: '/builder',
+    cta: 'Open builder',
   },
   {
     icon: ShieldCheck,
-    title: 'ATS Optimization',
-    desc: 'Structure and keywords that scan cleanly across historical and cutting-edge parsing applications.',
-    category: 'Compliance',
-    badge: '99.8% Pass'
+    title: 'ATS parser checks',
+    desc: 'Verify heading hierarchy, section ordering, and keyword alignment before submitting.',
+    detail: 'Catches non-standard headings, missing contact metadata, and broken chronology prior to export.',
+    category: 'Readability',
+    to: '/builder',
+    cta: 'Check resume',
   },
   {
     icon: Crown,
-    title: 'Template Showcase',
-    desc: 'Premium luxury layouts with consistent typographic geometry, perfect vertical grids, and robust configurations.',
-    category: 'Design',
-    badge: 'Exclusive'
+    title: 'Curated A4 templates',
+    desc: 'Clean single-column and editorial layouts engineered for consistent print pagination.',
+    detail: 'Switch typography, density, and accent balance seamlessly across 9 A4 presets without losing field data.',
+    category: 'Typography',
+    to: '/templates',
+    cta: 'Browse layouts',
   },
   {
     icon: Download,
-    title: 'Export & Share',
-    desc: 'PDF-ready output for every application pathway. Instant distribution options via optimized edge nodes.',
-    category: 'Infrastructure',
-    badge: 'Ultra Fast'
+    title: 'PDF & DOCX export',
+    desc: 'Download print-ready PDFs or editable Word files whenever a role requires a specific format.',
+    detail: 'Selectable vector text inside every exported PDF alongside structured Word (.docx) documents.',
+    category: 'Export',
+    to: '/builder',
+    cta: 'Try export',
   },
   {
     icon: Zap,
-    title: 'Real-time Analytics',
-    desc: 'Track and verify structural score, impact ratios, and keyword strength dynamically as you type.',
-    category: 'Intelligence',
-    badge: 'Live Vector'
+    title: 'Live section scoring',
+    desc: 'See immediate feedback on resume completeness, keyword density, and bullet strength as you edit.',
+    detail: 'Live breakdown tracks Contact, Summary, Experience, Skills, and Education completeness continuously.',
+    category: 'Diagnostics',
+    to: '/builder',
+    cta: 'Open workspace',
   },
   {
     icon: Briefcase,
-    title: 'Targeted Tailoring',
-    desc: 'Inject localized keyword signals aligned dynamically to specific job descriptions with one click.',
-    category: 'Optimization',
-    badge: 'Automated'
+    title: 'Job-matched tailoring',
+    desc: 'Paste a job description to surface missing skills and adjust phrasing for that opening.',
+    detail: 'Review side-by-side suggested edits and approve only the exact bullet or skill updates you want.',
+    category: 'Tailoring',
+    to: '/builder',
+    cta: 'Tailor draft',
   },
   {
     icon: Layers,
-    title: 'Version Ledger',
-    desc: 'Maintain concurrent variations of your professional ledger safely isolated in decentralized storage state panels.',
-    category: 'Storage',
-    badge: 'Encrypted'
+    title: 'Cloud version history',
+    desc: 'Save multiple tailored drafts in your account and restore earlier snapshots anytime.',
+    detail: 'Pin your primary master resume and branch targeted application drafts cleanly in one library.',
+    category: 'Versions',
+    to: '/resumes',
+    cta: 'View drafts',
   },
   {
     icon: Terminal,
-    title: 'Developer Profiles',
-    desc: 'Tailored Markdown, JSON, and schema extensions designed to render technical structures without visual breaking.',
-    category: 'Syntax',
-    badge: 'Extensible'
-  }
+    title: 'Role assessments',
+    desc: 'Complete onboarding and role skill checks inside the workspace to guide targeted practice.',
+    detail: 'Independent topic evaluations surface verified strengths alongside actionable skill practice links.',
+    category: 'Readiness',
+    to: '/skills',
+    cta: 'Explore skills',
+  },
 ]
 
-const REVIEWS_COLLECTION = [
-  { name: 'Maya R.', role: 'Senior Product Manager', firm: 'Northstar Solutions', quote: 'ATS scores jumped instantly. My callback rate doubled within two weeks. The semantic density suggestions are remarkable.', initial: 'M' },
-  { name: 'Ethan K.', role: 'Staff Engineer', firm: 'Apex Hiring Systems', quote: 'The typography and spacing are insanely consistent. It looks premium in every PDF engine output I verified. Phenomenal system.', initial: 'E' },
-  { name: 'Sara L.', role: 'UX Designer', firm: 'Cobalt Media', quote: 'The AI suggestions feel like a recruiter’s eye—clear, targeted, and fast. It bypassed the rigid structure of classic apps.', initial: 'S' },
-  { name: 'Marcus V.', role: 'Director of Engineering', firm: 'Stone & Co LLC', quote: 'Excellent semantic compilation. The output structure matches exact parsing expectations while displaying highly tailored visuals.', initial: 'M' },
-  { name: 'Elena P.', role: 'VP of Growth', firm: 'Verve Tech', quote: 'The glassmorphic container workflow feels premium and responsive. Highly recommended for executive level summaries.', initial: 'E' },
-  { name: 'David W.', role: 'Solutions Architect', firm: 'Brightline Group', quote: 'Finally, a resume platform that treats system design and layout architecture as first-class engineering targets.', initial: 'D' }
+const SIGNATURE_TEMPLATES = [
+  {
+    key: 'executive',
+    name: 'Executive Classic',
+    tag: 'Serif display · Single column',
+    desc: 'Balanced serif hierarchy paired with crisp chronological roles for senior leadership.',
+    lines: ['w-3/4', 'w-full', 'w-5/6', 'w-2/3'],
+  },
+  {
+    key: 'modern',
+    name: 'Modern Single-Column',
+    tag: 'Sans + Mono · High scan rate',
+    desc: 'Clean vertical rhythm engineered for rapid ATS screening and technical recruiting.',
+    lines: ['w-2/3', 'w-5/6', 'w-full', 'w-4/5'],
+  },
+  {
+    key: 'technical',
+    name: 'Technical Systems',
+    tag: 'Dense stack · Architecture focus',
+    desc: 'Structured core skills blocks paired with latency, scale, and shipping outcomes.',
+    lines: ['w-4/5', 'w-full', 'w-3/4', 'w-5/6'],
+  },
 ]
 
-const CORPORATE_PARTNERS = [
-  { name: 'Northstar', industry: 'Enterprise Cloud' },
-  { name: 'Apex Hiring', industry: 'Human Logistics' },
-  { name: 'Stone & Co', industry: 'Strategic Capital' },
-  { name: 'Cobalt', industry: 'Cybersecurity' },
-  { name: 'Verve', industry: 'Automated Commerce' },
-  { name: 'Brightline', industry: 'Infrastructure Architecture' }
+const HERO_ANATOMY_ZONES = [
+  {
+    id: 'typography',
+    code: '01 Type',
+    title: 'Editorial serif & hierarchy scale',
+    note: 'Name, role, and summary sit on crisp baseline spacing so recruiters parse seniority immediately.',
+  },
+  {
+    id: 'bullets',
+    code: '02 Bullets',
+    title: 'Outcome-first work evidence',
+    note: 'Structured bullet tokens keep metrics legible without awkward wrapping across A4 boundaries.',
+  },
+  {
+    id: 'parser',
+    code: '03 Parser',
+    title: 'Single-flow AST reading order',
+    note: 'Predictable heading nodes and metrics export cleanly to searchable UTF-8 PDFs and DOCX files.',
+  },
+]
+
+const STUDIO_BEATS = [
+  {
+    id: 'raw',
+    num: '01',
+    eyebrow: 'Draft Input',
+    meta: 'Bullet Framing',
+    title: 'Turn rough experience notes into clear proof',
+    description:
+      'Compare raw responsibility drafts against tightened, action-first bullets framed strictly around your own metrics.',
+  },
+  {
+    id: 'parsed',
+    num: '02',
+    eyebrow: 'Live Check',
+    meta: 'ATS Readability',
+    title: 'Calibrate section hierarchy as you type',
+    description:
+      'Watch reading order, completeness scores, and role clarity update continuously inside the workspace.',
+  },
+  {
+    id: 'proof',
+    num: '03',
+    eyebrow: 'Print Proof',
+    meta: '210 × 297 mm',
+    title: 'Export deterministic PDF & DOCX editions',
+    description:
+      'Fixed A4 aspect preview matches exported line breaks, margins, and typography pixel-for-pixel.',
+  },
+]
+
+const TEMPLATE_SHOWCASE = [
+  { name: 'Executive Classic', desc: 'Balanced serif headings paired with crisp chronological job blocks.', activePct: 'w-2/5', tag: 'Free' },
+  { name: 'Modern Single-Column', desc: 'Clean typographic spacing built for fast recruiter and ATS scanning.', activePct: 'w-3/5', tag: 'Free' },
+  { name: 'Minimal ATS Baseline', desc: 'High-contrast single flow focused strictly on content density.', activePct: 'w-2/4', tag: 'Free' },
+  { name: 'Technical Systems', desc: 'Structured stack grouping alongside detailed architecture outcomes.', activePct: 'w-4/5', tag: 'Pro' },
+  { name: 'Product & Design', desc: 'Generous whitespace for cross-functional scope and impact summaries.', activePct: 'w-1/3', tag: 'Pro' },
+  { name: 'Academic & Research', desc: 'Extended support for publications, certifications, and teaching work.', activePct: 'w-3/4', tag: 'Pro' },
+]
+
+const WORKFLOW_NOTES = [
+  {
+    persona: 'Senior Product Manager',
+    focus: 'Outcome rewriting',
+    quote: 'Turning a two-page list of responsibilities into a tight one-page story with clear product metrics made screening calls noticeably faster.',
+  },
+  {
+    persona: 'Staff Backend Engineer',
+    focus: 'ATS alignment',
+    quote: 'Single-column heading structure kept system architecture skills intact cleanly across PDF downloads and automated application parsers.',
+  },
+  {
+    persona: 'Product Designer',
+    focus: 'Print consistency',
+    quote: 'Typography scale, margins, and line breaks stayed identical between the live editor canvas and the final PDF sent to hiring managers.',
+  },
+  {
+    persona: 'Engineering Manager',
+    focus: 'Version snapshots',
+    quote: 'Keeping separate platform and general leadership versions in one workspace removed the need to maintain duplicate word processor files.',
+  },
+  {
+    persona: 'Growth & Analytics Lead',
+    focus: 'Role tailoring',
+    quote: 'Running a quick keyword comparison against each job description highlights missing domain terms in seconds without fluff.',
+  },
+  {
+    persona: 'Solutions Architect',
+    focus: 'Structured import',
+    quote: 'Uploading an existing draft into clean sections saved hours of manual reformatting before an application deadline.',
+  },
 ]
 
 const PRESET_FAQS = [
-  { q: 'Will my resume still look premium in PDF?', a: 'Yes—templates are built with mathematically consistent spacing and high-fidelity ATS-safe typography so the production export remains structurally identical to screen layouts across legacy formats.' },
-  { q: 'How does ATS optimization work?', a: 'We standardize structural heading hierarchy, predictable bullet vectors, and scanning order layers while embedding rich typographic weights for manual reviewers.' },
-  { q: 'Can I update after starting?', a: 'Absolutely. Edit sections at any point. Scoring matrices, optimization indicators, and context recommendations update asynchronously with zero network latency.' },
-  { q: 'Is this suitable for senior roles?', a: 'Yes. Premium hierarchical configurations fully support cross-functional leadership frameworks, complex impact tracking tables, and multi-page technical appendix workflows.' },
-  { q: 'Can I connect local databases or APIs?', a: 'The framework structure allows direct configuration with local development endpoints and isolated states, operating without forcing lock-in to external clouds.' },
-  { q: 'Is my data isolated securely?', a: 'All data arrays are held in tightly controlled state scopes, bypassing unsafe third-party tracking script hooks for ultimate asset isolation.' }
+  {
+    q: 'Will my resume look the same in the exported PDF?',
+    a: 'Yes. Every layout renders on fixed A4 geometry inside the workspace so line wraps, margins, and typography remain consistent when exported to PDF or DOCX.',
+  },
+  {
+    q: 'How does the ATS check work?',
+    a: 'It inspects section headings, date formatting, keyword overlap against your target role, and concise bullet structure so screening software parses every field cleanly.',
+  },
+  {
+    q: 'Can I save and compare different versions?',
+    a: 'Yes. Free accounts include up to 3 cloud-saved resumes, and Pro removes the limit while adding named version snapshots you can restore later.',
+  },
+  {
+    q: 'Does the AI rewrite fabricate metrics or experience?',
+    a: 'No. Suggestions focus on sharper action verbs, cleaner phrasing, and prompting you for real outcomes rather than inventing numbers.',
+  },
+  {
+    q: 'Are DOCX downloads supported as well as PDF?',
+    a: 'Yes. You can export high-fidelity PDFs or structured Word (.docx) documents directly from the workspace builder.',
+  },
+  {
+    q: 'What is included in the Starter plan?',
+    a: 'Starter is free and includes 3 cloud-saved resumes, 3 core ATS-safe templates, live split-screen A4 preview, and 10 AI assistant requests per day.',
+  },
 ]
 
-// ==========================================
-// UTILITY HELPERS & MICRO-COMPONENTS
-// ==========================================
-
-function Reveal({ children, className = '', delay = 0 }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-15% 0px' }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-// Visual text blur highlight engine utility
 function SectionHeader({ eyebrow, title, desc, alignment = 'center' }) {
   const isLeft = alignment === 'left'
   return (
-    <div className={`space-y-4 ${isLeft ? 'text-left' : 'text-center'}`}>
-      <div className={`inline-flex items-center gap-2 rounded-full border border-border/30 dark:border-white/10 bg-surface-elevated/50 dark:bg-slate-900/50 px-4 py-1.5 text-xs font-medium text-muted dark:text-slate-300 backdrop-blur-xl ${isLeft ? '' : 'mx-auto'}`}>
-        <span className="text-primary-text" aria-hidden="true">✦</span>
-        <span className="tracking-wide uppercase text-[10px] tracking-[0.2em]">{eyebrow}</span>
-      </div>
-      <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground leading-tight">
+    <EditorialReveal className={`space-y-3 ${isLeft ? 'text-left' : 'text-center'}`}>
+      <div className="text-xs font-mono text-primary-text tracking-wide">{eyebrow}</div>
+      <h2 className="font-display font-display-section font-normal text-foreground">
         {title}
       </h2>
       <p className={`max-w-2xl text-muted text-sm sm:text-base leading-relaxed ${isLeft ? '' : 'mx-auto'}`}>
         {desc}
       </p>
-    </div>
+    </EditorialReveal>
   )
 }
-
-function AnimatedGoldText({ children }) {
-  return (
-    <span className="inline-block relative z-20 font-black text-foreground">
-      <span className="text-primary-text">{children}</span>
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 z-0 opacity-80 select-none pointer-events-none"
-        style={{
-          filter: 'blur(12px)',
-          background: 'linear-gradient(90deg, rgba(244,197,66,0.95) 0%, rgba(255,255,255,0.4) 40%, rgba(34,211,238,0.4) 70%, rgba(244,197,66,0.95) 100%)',
-          backgroundSize: '200% 100%',
-          backgroundPosition: '0% 50%',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-          animation: 'bb-gold-pan-extended 4s ease-in-out infinite',
-        }}
-      >
-        {children}
-      </span>
-      <style>{`
-        @keyframes bb-gold-pan-extended {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-      `}</style>
-    </span>
-  )
-}
-
-// ==========================================
-// BACKGROUND LAYER
-// ==========================================
-
-function PremiumBackgroundLayer() {
-  const reduce = useReducedMotion()
-
-  useEffect(() => {
-    if (reduce || typeof window === 'undefined') return undefined
-    const isFinePointer = window.matchMedia?.('(pointer: fine)').matches
-    if (!isFinePointer) return undefined
-    const handleMouseMove = (e) => {
-      document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`)
-      document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`)
-    }
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
-    return () => window.removeEventListener('mousemove', handleMouseMove)
-  }, [reduce])
-
-  return (
-    <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      {/* Base deep background */}
-      <div className="absolute inset-0 bg-background" />
-
-      {/* Glowing Auroral Waves */}
-      <div className="absolute inset-0 opacity-10 dark:opacity-40 bg-[radial-gradient(ellipse_at_80%_15%,rgba(244,197,66,0.06)_0%,rgba(15,23,42,0.01)_45%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_80%_15%,rgba(244,197,66,0.18)_0%,rgba(15,23,42,0.3)_45%,transparent_70%)]" />
-      <div className="absolute inset-0 opacity-10 dark:opacity-30 bg-[radial-gradient(ellipse_at_90%_40%,rgba(56,189,248,0.05)_0%,rgba(2,6,23,0.1)_50%,transparent_80%)] dark:bg-[radial-gradient(ellipse_at_90%_40%,rgba(56,189,248,0.15)_0%,rgba(2,6,23,0.8)_50%,transparent_80%)]" />
-
-      {/* Organic Wave Curves Layer */}
-      <div className="absolute right-0 top-0 w-full h-[800px] opacity-15 dark:opacity-25 mix-blend-multiply dark:mix-blend-screen pointer-events-none" style={{
-        background: 'radial-gradient(ellipse at top right, rgba(244,197,66,0.12), transparent 60%), radial-gradient(circle at 85% 35%, rgba(14,165,233,0.1), transparent 50%)',
-        filter: 'blur(40px)'
-      }} />
-
-      {/* Decorative flowing cosmic paths simulation */}
-      <svg className="absolute top-0 right-0 w-[60%] h-[700px] opacity-[0.08] dark:opacity-20 pointer-events-none hidden md:block" viewBox="0 0 600 700" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M100 -50 C 300 150, 250 400, 650 480" stroke="url(#goldGradient)" strokeWidth="1.5" strokeDasharray="4 4" />
-        <path d="M200 -80 C 450 120, 320 520, 700 590" stroke="url(#skyGradient)" strokeWidth="1" />
-        <path d="M50 -20 C 250 300, 180 580, 580 690" stroke="url(#goldGradient)" strokeWidth="0.75" opacity="0.6" />
-        <defs>
-          <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F4C542" stopOpacity="0" />
-            <stop offset="50%" stopColor="#F4C542" stopOpacity="1" />
-            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="skyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="1" />
-            <stop offset="100%" stopColor="#7C3AED" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-      </svg>
-
-      {/* Dynamic Grid breathing structure */}
-      <div className="absolute inset-0 opacity-[0.06] dark:opacity-[0.12] [background-image:linear-gradient(rgba(15,23,42,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.08)_1px,transparent_1px)] dark:[background-image:linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:56px_56px] animate-[bb-grid-breathe_12s_ease-in-out_infinite]" />
-
-      {/* High-fidelity Star Dust Layer (desktop dark mode) */}
-      <div className="absolute inset-0 opacity-0 dark:md:opacity-60 hidden dark:md:block">
-        {Array.from({ length: 20 }).map((_, i) => {
-          const size = 1 + (i % 3) * 0.5
-          const left = (i * 29 + 11) % 100
-          const top = (i * 47 + 7) % 100
-          const delay = (i % 6) * 0.4
-          const duration = 7 + (i % 4) * 1.2
-          return (
-            <span
-              key={i}
-              className="absolute rounded-full bg-white/80"
-              style={{
-                width: size,
-                height: size,
-                left: `${left}%`,
-                top: `${top}%`,
-                animation: reduce ? undefined : `bb-star-twinkle-opt ${duration}s ease-in-out ${delay}s infinite`,
-                opacity: 0.25,
-              }}
-            />
-          )
-        })}
-      </div>
-
-      {/* Local Ambient Blurs */}
-      <div className="absolute -top-32 left-[5%] h-96 w-96 rounded-full bg-[#F4C542]/5 dark:bg-[#F4C542]/10 blur-[120px]" />
-      <div className="absolute top-[35%] right-[5%] h-[450px] w-[450px] rounded-full bg-sky-500/5 dark:bg-sky-500/10 blur-[140px]" />
-      <div className="absolute bottom-[10%] left-[20%] h-96 w-96 rounded-full bg-purple-600/[0.02] dark:bg-purple-600/5 blur-[100px]" />
-
-      {/* Interactive mouse tracking glow layer */}
-      {!reduce && (
-        <div
-          className="fixed inset-0 mix-blend-screen opacity-[0.12] pointer-events-none will-change-transform"
-          style={{
-            background: 'radial-gradient(550px circle at var(--mouse-x, 50vw) var(--mouse-y, 30vh), rgba(244,197,66,0.8), transparent 65%)',
-          }}
-        />
-      )}
-
-      {/* Fine Film Grain Texture Overlay */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
-        backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"120\"><filter id=\"grain\"><feTurbulence type=\"fractalNoise\" baseFrequency=\".85\" numOctaves=\"2\" stitchTiles=\"stitch\"/></filter><rect width=\"120\" height=\"120\" filter=\"url(%23grain)\" opacity=\".4\"/></svg>')",
-      }} />
-
-      <style>{`
-        @keyframes bb-grid-breathe {
-          0%, 100% { opacity: 0.12; transform: translateY(0); }
-          50% { opacity: 0.18; transform: translateY(-2px); }
-        }
-        @keyframes bb-star-twinkle-opt {
-          0%, 100% { transform: scale(1); opacity: 0.2; }
-          50% { transform: scale(1.5); opacity: 0.6; }
-        }
-      `}</style>
-    </div>
-  )
-}
-
-// ==========================================
-// PRIMARY HOMEPAGE EXPORTED COMPONENT VIEW
-// ==========================================
 
 export default function Home({ user }) {
-  const resumeModes = useMemo(() => {
-    return [
+  const shouldReduceMotion = useReducedMotion()
+  const canMotion = isMotionDomAvailable() && !shouldReduceMotion
+
+  const resumeModes = useMemo(
+    () => [
       {
         key: 'Product',
-        title: 'Royal Product Resume',
-        subtitle: 'Impact • Strategy • Execution',
-        bullets: ['Led roadmap outcomes for globally distributed ledger teams', 'Shipped high-velocity conversion rate optimization frameworks', 'Scaled data metrics-driven pipeline engineering operations'],
+        candidate: 'Aarav Mehta',
+        role: 'Senior Product Manager · Bengaluru',
+        contact: 'aarav.mehta@example.in · github.com/aaravm',
+        title: 'Product Resume',
+        summary: 'Product lead focused on B2B onboarding, checkout conversion, and cross-functional delivery.',
+        rawBullet: 'Managed merchant onboarding product updates and worked with payments engineers.',
+        refinedBullet: 'Redesigned self-serve merchant onboarding, cutting activation drop-off from 38% to 21% in two quarters',
+        bullets: [
+          'Redesigned self-serve merchant onboarding, cutting activation drop-off from 38% to 21% in two quarters',
+          'Shipped GST invoicing and multi-currency payouts across 14,000+ active seller accounts',
+          'Partnered with platform engineering to halve webhook retry failures during peak billing cycles',
+        ],
         score: 92,
-        metrics: { ats: 94, clarity: 91, impact: 92 }
+        metrics: { ats: 94, clarity: 91, impact: 92 },
       },
       {
         key: 'Design',
-        title: 'Royal Design Resume',
-        subtitle: 'Craft • Clarity • Systems',
-        bullets: ['Designed multi-tier dynamic architecture design systems', 'Converted intensive qualitative research loops into intuitive layouts', 'Improved end-to-end checkout conversion flows by 24.5%'],
+        candidate: 'Kavya Nair',
+        role: 'Staff Product Designer · Mumbai',
+        contact: 'kavya.nair@example.in · kavyanair.design',
+        title: 'Design Resume',
+        summary: 'Systems designer specializing in accessible component libraries and high-trust financial workflows.',
+        rawBullet: 'Updated UI components across apps and ran design reviews for KYC pages.',
+        refinedBullet: 'Unified 4 legacy web products onto one token-driven design system used across 22 engineering squads',
+        bullets: [
+          'Unified 4 legacy web products onto one token-driven design system used across 22 engineering squads',
+          'Simplified KYC document review flows, lifting first-pass verification completion by 24%',
+          'Established WCAG AA contrast checks and keyboard focus specs directly in shared Figma libraries',
+        ],
         score: 95,
-        metrics: { ats: 96, clarity: 98, impact: 92 }
+        metrics: { ats: 96, clarity: 97, impact: 92 },
       },
       {
         key: 'Engineering',
-        title: 'Royal Engineering Resume',
-        subtitle: 'Scale • Reliability • Shipping',
-        bullets: ['Built resilient asynchronous microservice processing pipelines', 'Reduced pipeline visual compilation response down to sub-millisecond rates', 'Owned comprehensive production operations across edge clusters'],
+        candidate: 'Rohan Kulkarni',
+        role: 'Principal Systems Engineer · Hyderabad',
+        contact: 'rohan.k@example.in · github.com/rkulkarni',
+        title: 'Engineering Resume',
+        summary: 'Backend architect building deterministic billing pipelines, search indexes, and resilient APIs.',
+        rawBullet: 'Improved backend PDF workers and fixed database locking bugs on checkout.',
+        refinedBullet: 'Re-architected asynchronous PDF rendering workers in Node and Chromium, lowering p95 latency from 4.2s to 890ms',
+        bullets: [
+          'Re-architected asynchronous PDF rendering workers in Node and Chromium, lowering p95 latency from 4.2s to 890ms',
+          'Eliminated double-charge race conditions with idempotent Postgres advisory locks on checkout paths',
+          'Owned zero-downtime schema migrations across 180M+ rows with automated rollback checks',
+        ],
         score: 94,
-        metrics: { ats: 98, clarity: 92, impact: 95 }
+        metrics: { ats: 98, clarity: 92, impact: 95 },
       },
-    ]
-  }, [])
+    ],
+    []
+  )
 
   const [modeKey, setModeKey] = useState('Product')
-  const mode = useMemo(() => resumeModes.find((m) => m.key === modeKey) || resumeModes[0], [resumeModes, modeKey])
+  const [heroLens, setHeroLens] = useState('typography')
+  const [studioBeatId, setStudioBeatId] = useState('raw')
+  const [activeTrackIdx, setActiveTrackIdx] = useState(0)
+  const [activeFeatureIdx, setActiveFeatureIdx] = useState(0)
+  const [draftStage, setDraftStage] = useState('refined')
+  const [selectedDeckIndex, setSelectedDeckIndex] = useState(1)
+  const [openFaqIdx, setOpenFaqIdx] = useState(0)
 
-  return (
-    <div className="relative z-10 min-h-screen text-foreground overflow-x-clip bg-background font-sans selection:bg-primary/30 selection:text-primary-foreground">
-      {/* Visual background layers */}
-      <PremiumBackgroundLayer />
+  const activeLens = HERO_ANATOMY_ZONES.find((z) => z.id === heroLens) || HERO_ANATOMY_ZONES[0]
 
+  const mode = useMemo(
+    () => resumeModes.find((m) => m.key === modeKey) || resumeModes[0],
+    [resumeModes, modeKey]
+  )
 
-      {/* Main Content Layout */}
-      <div className="relative pt-4 sm:pt-6 pb-20 sm:pb-24 z-10">
+  const modeTabs = useMemo(
+    () => resumeModes.map((m) => ({ id: m.key, label: m.key })),
+    [resumeModes]
+  )
 
-        {/* ==========================================
-            HERO MAIN HERO SECTION 
-           ========================================== */}
-        <section id="hero" style={{ scrollMarginTop: "6rem" }} aria-labelledby="hero-heading" className="pt-4 sm:pt-6 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto grid gap-10 sm:gap-12 lg:gap-16 lg:grid-cols-[1.1fr_0.9fr] items-center relative z-10">
+  const activeFeature = FEATURES[activeFeatureIdx] || FEATURES[0]
+  const ActiveFeatureIcon = activeFeature.icon
 
-            {/* Left Column Text Block Elements Wrapper */}
-            <div className="space-y-6 sm:space-y-8 text-left min-w-0">
-              <Reveal delay={0.05}>
-                <div className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full border border-primary/20 bg-surface-elevated/50 dark:bg-slate-900/50 px-3.5 sm:px-4 py-1.5 text-xs text-foreground/80 backdrop-blur-xl shadow-lg max-w-full">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-primary-text shrink-0" aria-hidden="true">✦</span>
-                  <span className="font-medium tracking-wide text-muted dark:text-slate-300 text-[11px] sm:text-xs">⚡ Build resumes faster with modern AI workflow.</span>
-                </div>
-              </Reveal>
-
-              <Reveal delay={0.15}>
-                <h1
-                  id="hero-heading"
-                  className="text-3xl min-[375px]:text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[1.07] text-foreground"
-                >
-                  Build a professional resume <br className="hidden sm:inline" />
-                  <AnimatedGoldText>step by step</AnimatedGoldText>, in minutes.
-                </h1>
-              </Reveal>
-
-              <Reveal delay={0.25}>
-                <p className="max-w-xl text-sm sm:text-base md:text-lg leading-relaxed text-muted">
-                  Choose a template, fill in your details and see your resume update as you type. Download it as a PDF when you are ready.
-                </p>
-              </Reveal>
-
-              {/* Action Buttons Hub Block Section */}
-              <Reveal delay={0.3}>
-                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:max-w-md">
-                  <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }} className="flex-1">
-                    <Link
-                      to={user ? "/select" : "/auth"}
-                      className="w-full min-h-[46px] inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 focus:outline-none"
-                    >
-                      <span>{user ? "Go to Dashboard \u2192" : "Get Started \u2192"}</span>
-                    </Link>
-                  </motion.div>
-
-                  <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }} className="flex-1">
-                    <Link
-                      to={user ? "/select" : "/plans"}
-                      className="w-full min-h-[46px] inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3.5 text-xs font-bold text-foreground transition hover:border-primary/45 hover:bg-surface-hover focus:outline-none"
-                    >
-                      <span>Explore Plans</span>
-                    </Link>
-                  </motion.div>
-                </div>
-              </Reveal>
-
-              {/* Grid Metrics Display Widget Element Block Array */}
-              <Reveal delay={0.35}>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl pt-2">
-                  {STATS.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className={`rounded-2xl border border-border bg-card/60 dark:bg-slate-900/40 p-4 backdrop-blur-sm transition-all hover:border-border/80 dark:hover:border-white/10 ${stat.highlight ? 'border-primary/30 shadow-lg shadow-primary/5' : ''
-                        }`}
-                    >
-                      <div className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{stat.value}</div>
-                      <div className="mt-1 text-[10px] uppercase font-bold tracking-wider text-muted">{stat.label}</div>
-                      <div className="text-[9px] text-muted/80 mt-0.5 font-medium">{stat.detail}</div>
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-
-              {/* Segmented Horizon Trust Elements Block Grid Array Map */}
-              <Reveal delay={0.4}>
-                <div className="grid gap-3 sm:grid-cols-3 pt-4 border-t border-border/50 max-w-2xl">
-                  {TRUST_BADGES.map((t) => {
-                    const BadgeIcon = t.icon
-                    return (
-                      <div
-                        key={t.title}
-                        className="rounded-xl border border-border bg-card/30 dark:bg-white/[0.01] p-3 backdrop-blur-md"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
-                            <BadgeIcon className="h-3.5 w-3.5" />
-                          </span>
-                          <div className="text-xs font-bold text-foreground">{t.title}</div>
-                        </div>
-                        <div className="mt-1 text-[11px] leading-relaxed text-muted">{t.sub}</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </Reveal>
-            </div>
-
-            {/* Right Column Interactive Dynamic Live Preview Display Element */}
-            <div className="relative group/container">
-              <div className="absolute -inset-1 rounded-[32px] bg-gradient-to-tr from-primary/10 to-sky-500/10 opacity-30 blur-2xl group-hover/container:opacity-40 transition-opacity duration-500 pointer-events-none" />
-
-              <Reveal delay={0.2}>
-                <div className="relative z-20">
-                  <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
-                  <div className="absolute -right-12 top-12 h-32 w-32 rounded-full bg-sky-500/5 blur-3xl" />
-
-                  <div
-                    aria-hidden="true"
-                    className="absolute -top-32 left-1/2 h-[200px] w-[600px] -translate-x-1/2 rotate-[-8deg] opacity-25 pointer-events-none"
-                    style={{
-                      background: 'linear-gradient(90deg, transparent 0%, rgba(197, 160, 89, 0.15) 35%, rgba(56,189,248,0.15) 60%, transparent 100%)',
-                      filter: 'blur(8px)',
-                    }}
-                  />
-
-                  <div className="relative space-y-4">
-                    <div className="rounded-2xl bg-card border border-border p-4 sm:p-5 shadow-card hover:shadow-card-hover transition-all">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
-                        <div>
-                          <div className="text-[9px] uppercase font-bold tracking-[0.25em] text-muted">Interactive Resume Preview</div>
-                          <div className="mt-1 text-xl font-black text-foreground tracking-tight">{mode.title}</div>
-                          <div className="text-xs text-muted mt-0.5">{mode.subtitle}</div>
-                        </div>
-                        <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[9px] uppercase font-black tracking-widest text-primary-text self-start sm:self-center">
-                          Live Active
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Resume Content Selection Filters">
-                        {resumeModes.map((m) => (
-                          <button
-                            key={m.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={m.key === modeKey}
-                            onClick={() => setModeKey(m.key)}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-bold tracking-wide transition focus:outline-none ${m.key === modeKey
-                              ? 'bg-primary/15 text-primary-text border border-primary/30 shadow-inner'
-                              : 'bg-surface-elevated text-muted border border-transparent hover:bg-surface-hover hover:text-foreground'
-                              }`}
-                          >
-                            {m.key}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="mt-4 space-y-2">
-                        {mode.bullets.map((bulletString, bIdx) => (
-                          <div key={bIdx} className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/20 p-2.5">
-                            <Check className="h-3.5 w-3.5 text-primary-text shrink-0 mt-0.5" />
-                            <span className="text-xs leading-relaxed font-medium text-foreground/90">{bulletString}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 grid-cols-2">
-                      {[
-                        { icon: Sparkles, label: 'AI-assisted writing' },
-                        { icon: ShieldCheck, label: 'ATS optimization' },
-                        { icon: Crown, label: 'Premium typography' },
-                        { icon: Download, label: 'Instant export' }
-                      ].map((item, i) => {
-                        const FeatureIcon = item.icon
-                        return (
-                          <div
-                            key={i}
-                            className="rounded-xl border border-border bg-card/60 p-3 transition hover:border-primary/30"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary-text">
-                                <FeatureIcon className="h-3.5 w-3.5" />
-                              </span>
-                              <span className="font-bold text-xs text-foreground">{item.label}</span>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-muted">Total Structural Performance Index</span>
-                        <span className="font-black text-foreground">{mode.score}%</span>
-                      </div>
-
-                      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-background border border-border">
-                        <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-500 to-primary"
-                          initial={false}
-                          animate={{ width: `${mode.score}%` }}
-                          transition={{ duration: 0.55, ease: 'easeOut' }}
-                        />
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-3 gap-2">
-                        {[
-                          { label: 'ATS Vector', value: mode.metrics.ats },
-                          { label: 'Semantic Clarity', value: mode.metrics.clarity },
-                          { label: 'Quantified Impact', value: mode.metrics.impact },
-                        ].map((subMetric, sIdx) => (
-                          <div key={sIdx} className="rounded-xl border border-border bg-background/50 p-2 text-center">
-                            <div className="text-[10px] font-bold text-muted uppercase tracking-wide">{subMetric.label}</div>
-                            <div className="mt-0.5 text-sm font-black text-foreground">{subMetric.value}%</div>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap gap-2 justify-center sm:justify-start">
-                        {[
-                          { icon: BadgeCheck, text: 'ATS-ready standard profiles' },
-                          { icon: Zap, text: 'Optimized response parameters' }
-                        ].map((tagObj, tIdx) => {
-                          const TagIcon = tagObj.icon
-                          return (
-                            <div key={tIdx} className="flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-[10px] font-medium text-muted">
-                              <TagIcon className="h-3 w-3 text-primary-text" />
-                              <span>{tagObj.text}</span>
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
-
-          </div>
-        </section>
-
-        {/* ==========================================
-            CORPORATE BRAND SECTION PARTNERS 
-           ========================================== */}
-        <section id="trusted" style={{ scrollMarginTop: "6rem" }} aria-label="Corporate Deployment Partners Validation Framework" className="px-4 pb-20 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto border-t border-border pt-16">
-            <Reveal>
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-                <div className="space-y-2">
-                  <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary-text">Used by professionals</div>
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Built for every kind of job seeker.</h2>
-                </div>
-                <p className="max-w-xl text-xs sm:text-sm text-muted leading-relaxed">
-                  Resume PRO is made for students, first-time applicants and experienced professionals.
-                </p>
+  const signatureDeckCards = useMemo(
+    () =>
+      SIGNATURE_TEMPLATES.map((tpl, idx) => ({
+        key: tpl.key,
+        content: (
+          <div className="space-y-4 h-full flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-primary-text">
+                  {String(idx + 1).padStart(2, '0')} · Preset
+                </span>
+                <span className="font-mono text-[11px] text-muted">{tpl.tag}</span>
               </div>
-            </Reveal>
+              <h3 className="font-display text-xl font-normal text-foreground">{tpl.name}</h3>
+              <p className="text-xs text-muted leading-relaxed">{tpl.desc}</p>
+            </div>
 
-            <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {CORPORATE_PARTNERS.map((partner, i) => (
-                <motion.div
-                  key={partner.name}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.05 }}
-                  whileHover={{ scale: 1.02, backgroundColor: 'var(--surface-hover)' }}
-                  className="rounded-2xl border border-border bg-card/60 dark:bg-slate-900/20 px-4 py-4 text-center backdrop-blur-xl transition-all"
-                >
-                  <div className="text-sm font-bold text-foreground">{partner.name}</div>
-                  <div className="text-[9px] uppercase font-semibold text-muted/80 tracking-wider mt-0.5">{partner.industry}</div>
-                </motion.div>
+            <div className="rounded-lg border border-border bg-surface p-3.5 space-y-2">
+              {tpl.lines.map((wClass, lIdx) => (
+                <div
+                  key={lIdx}
+                  className={`h-1.5 rounded-full ${lIdx === 0 ? 'bg-primary/65' : 'bg-border/70'} ${wClass}`}
+                />
               ))}
             </div>
           </div>
+        ),
+      })),
+    []
+  )
+
+  return (
+    <div className="relative min-h-screen text-foreground overflow-x-clip bg-background font-sans">
+      <ScrollProgressRule />
+      <FloatingSectionRail sections={HOME_CHAPTERS} />
+
+      <div className="pt-4 sm:pt-8 pb-20 sm:pb-24">
+        {/* Hero — Asymmetric Editorial Composition + Layered Floating Paper Surface */}
+        <section
+          id="hero"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-labelledby="hero-heading"
+          className="pt-4 sm:pt-8 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto grid gap-12 lg:gap-16 lg:grid-cols-[1.06fr_0.94fr] items-center">
+            <div className="space-y-6 sm:space-y-7 text-left min-w-0">
+              <EditorialReveal delay={0.02} y={8}>
+                <div className="font-mono text-xs text-primary-text">
+                  Editorial A4 Resume Workspace
+                </div>
+              </EditorialReveal>
+
+              <EditorialReveal delay={0.06} y={12}>
+                <h1
+                  id="hero-heading"
+                  className="font-display font-display-hero font-normal text-foreground"
+                >
+                  Write a structured resume,{' '}
+                  <em className="italic text-primary-text">ready for print</em> and parser review
+                </h1>
+              </EditorialReveal>
+
+              <EditorialReveal delay={0.1} y={10}>
+                <p className="max-w-xl text-base sm:text-lg leading-relaxed text-muted">
+                  Choose an A4 template, organize your experience with clear hierarchy, check ATS readability, and export pixel-accurate PDF or DOCX files in minutes.
+                </p>
+              </EditorialReveal>
+
+              <EditorialReveal delay={0.14} y={10}>
+                <div className="flex flex-col sm:flex-row gap-3 sm:max-w-md pt-1">
+                  <Link
+                    to={user ? '/select' : '/auth'}
+                    className="group flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span>{user ? 'Open Workspace' : 'Start Building Free'}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+
+                  <Link
+                    to="/templates"
+                    className="flex-1 min-h-[46px] inline-flex items-center justify-center rounded-lg border border-border bg-card px-5 py-3 text-sm font-medium text-foreground hover:bg-surface-hover transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    Browse Templates
+                  </Link>
+                </div>
+              </EditorialReveal>
+
+              <StaggerGrid
+                stagger={0.06}
+                className="grid gap-4 sm:grid-cols-3 pt-6 border-t border-border max-w-2xl"
+              >
+                {CAPABILITY_STRIP.map((item) => (
+                  <StaggerItem key={item.label} className="space-y-1">
+                    <div className="text-sm font-medium text-foreground">{item.label}</div>
+                    <p className="text-xs leading-relaxed text-muted">{item.detail}</p>
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
+            </div>
+
+            {/* Stacked Spatial A4 Paper Sheet Preview with Living Anatomy Inspector */}
+            <EditorialReveal delay={0.12} className="min-w-0 relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute -inset-x-6 -top-6 bottom-6 rounded-3xl atelier-dot-grid opacity-55 [mask-image:radial-gradient(closest-side,black,transparent)]"
+              />
+              <div className="relative space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SegmentedTabs
+                    tabs={modeTabs}
+                    value={modeKey}
+                    onChange={setModeKey}
+                    ariaLabel="Sample resume role preview"
+                  />
+                  <span className="font-mono text-[11px] text-muted tabular-nums">
+                    A4 · 210 × 297 mm
+                  </span>
+                </div>
+
+                <SpatialTiltSurface maxTilt={2.8} className="relative pt-2 pb-5 sm:pb-7">
+                  <RegistrationCorners className="hidden sm:block" />
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:block absolute inset-x-5 top-0 bottom-8 rounded-xl border border-border bg-surface-elevated/80 -rotate-[1.8deg]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:block absolute inset-x-2.5 top-1 bottom-7 rounded-xl border border-border bg-card/90 rotate-[1.1deg]"
+                  />
+
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={mode.key}
+                      initial={!canMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={!canMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={!canMotion ? { duration: 0 } : { duration: 0.2, ease: EDITORIAL_EASE }}
+                      className="relative z-10 rounded-xl border border-border atelier-folio-paper shadow-card-hover p-5 sm:p-7 space-y-4"
+                    >
+                      <div
+                        className={`rounded-lg transition-all duration-200 ${
+                          heroLens === 'typography'
+                            ? 'ring-2 ring-primary/55 bg-[#8a5e14]/[0.04] -mx-2 px-2 py-1.5'
+                            : 'border-b border-[#e3ddd2] pb-3.5'
+                        } flex flex-col sm:flex-row sm:items-baseline justify-between gap-1`}
+                      >
+                        <div>
+                          <div className="font-display text-2xl font-medium tracking-tight text-[#1f1b16]">
+                            {mode.candidate}
+                          </div>
+                          <div className="text-xs font-medium text-[#6b6257] mt-0.5">{mode.role}</div>
+                        </div>
+                        <div className="font-mono text-[10px] text-[#6b6257]">{mode.contact}</div>
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-[#4f473e]">{mode.summary}</p>
+
+                      <div
+                        className={`space-y-2.5 pt-1 rounded-lg transition-all duration-200 ${
+                          heroLens === 'bullets'
+                            ? 'ring-2 ring-primary/55 bg-[#8a5e14]/[0.04] -mx-2 px-2 py-2'
+                            : ''
+                        }`}
+                      >
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#6b6257]">
+                          Selected Experience
+                        </div>
+                        <ul className="space-y-2">
+                          {mode.bullets.map((bullet, idx) => (
+                            <li key={idx} className="flex items-start gap-2.5 text-xs leading-relaxed text-[#2d2721]">
+                              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#8a5e14] shrink-0" aria-hidden="true" />
+                              <span>{bullet}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div
+                        className={`pt-3 border-t border-[#e3ddd2] grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums rounded-lg transition-all duration-200 ${
+                          heroLens === 'parser'
+                            ? 'ring-2 ring-primary/55 bg-[#8a5e14]/[0.04] -mx-2 px-2 py-2 border-t-transparent'
+                            : ''
+                        }`}
+                      >
+                        <div>
+                          <span className="text-[#6b6257] block text-[10px]">ATS Parse</span>
+                          <span className="font-semibold text-[#1f1b16]">{mode.metrics.ats}%</span>
+                        </div>
+                        <div>
+                          <span className="text-[#6b6257] block text-[10px]">Clarity</span>
+                          <span className="font-semibold text-[#1f1b16]">{mode.metrics.clarity}%</span>
+                        </div>
+                        <div>
+                          <span className="text-[#6b6257] block text-[10px]">Impact Fit</span>
+                          <span className="font-semibold text-[#8a5e14]">{mode.metrics.impact}%</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Overlapping Floating Inspection Slip */}
+                  <div
+                    className="hidden sm:flex items-center gap-3 rounded-lg border border-border bg-card/95 backdrop-blur-md shadow-card-hover px-3.5 py-2 absolute bottom-0 left-4 z-20"
+                    aria-hidden="true"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="font-mono text-[11px] text-foreground tabular-nums">
+                      Parser score {mode.score}/100 · Headings valid
+                    </span>
+                  </div>
+                </SpatialTiltSurface>
+
+                {/* Interactive Folio Anatomy Lens Bar */}
+                <div className="rounded-xl border border-border bg-card/90 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                      Inspect Folio Anatomy
+                    </span>
+                    <div className="flex flex-wrap gap-1" role="group" aria-label="Resume proof anatomy lens">
+                      {HERO_ANATOMY_ZONES.map((zone) => {
+                        const active = zone.id === heroLens
+                        return (
+                          <button
+                            key={zone.id}
+                            type="button"
+                            onClick={() => setHeroLens(zone.id)}
+                            onMouseEnter={() => setHeroLens(zone.id)}
+                            aria-pressed={active}
+                            className={`min-h-[30px] rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-surface text-muted hover:text-foreground border border-border'
+                            }`}
+                          >
+                            {zone.code}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted leading-relaxed">
+                    <strong className="text-foreground font-medium">{activeLens.title}:</strong>{' '}
+                    {activeLens.note}
+                  </p>
+                </div>
+              </div>
+            </EditorialReveal>
+          </div>
         </section>
 
-        {/* ==========================================
-            FEATURES DISCOVERY CAPABILITIES HUB 
-           ========================================== */}
-        <section id="features" style={{ scrollMarginTop: "6rem" }} aria-label="Advanced System Configurations Ecosystem Showcase" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <SectionHeader
-              eyebrow="Features"
-              title="Everything you need to create your resume."
-              desc="Templates, live preview, resume checks and PDF download in one place."
-            />
+        {/* Role Tracks — Hairline Interactive Ledger (Zero Card Grid Repetition) */}
+        <section
+          id="trusted"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Supported career tracks"
+          className="px-4 pb-20 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto border-t border-border pt-14 space-y-8">
+            <EditorialReveal className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="font-mono text-xs text-primary-text">Built for every career stage</div>
+                <h2 className="font-display text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
+                  Structured guidance across six role tracks
+                </h2>
+              </div>
+              <p className="max-w-xl text-sm text-muted leading-relaxed">
+                Select any discipline row to inspect how Resume PRO tailors hierarchy and outcome emphasis.
+              </p>
+            </EditorialReveal>
 
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((feat, idx) => {
-                const FeatureIcon = feat.icon
+            <div className="border-y border-border divide-y divide-border">
+              {WORKFLOW_PROFILES.map((track, idx) => {
+                const isSelected = idx === activeTrackIdx
                 return (
-                  <motion.div
-                    key={feat.title}
-                    initial={{ opacity: 0, y: 15 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.45, delay: idx * 0.04 }}
-                    whileHover={{ y: -5 }}
-                    className="group relative overflow-hidden rounded-2xl border border-border hover:border-primary/35 bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
-                  >
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.04),transparent_40%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.08),transparent_40%)] pointer-events-none" />
-
-                    <div className="relative z-10 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated border border-border text-primary-text">
-                          <FeatureIcon className="h-4 w-4" />
-                        </div>
-                        <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-md bg-surface-elevated text-muted border border-border/80">
-                          {feat.badge}
+                  <div key={track.name} className="transition-colors hover:bg-surface-hover/35">
+                    <button
+                      type="button"
+                      aria-expanded={isSelected}
+                      onClick={() => setActiveTrackIdx(idx)}
+                      className="w-full py-4 px-2 sm:px-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                    >
+                      <div className="flex items-baseline gap-3 min-w-0">
+                        <span className="font-mono text-xs text-primary-text tabular-nums shrink-0">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className={`text-base font-medium ${isSelected ? 'text-primary-text' : 'text-foreground'}`}>
+                          {track.name}
                         </span>
                       </div>
-
-                      <div>
-                        <div className="text-[10px] font-bold text-primary-text uppercase tracking-wide">{feat.category}</div>
-                        <h3 className="mt-1 text-base font-bold text-foreground tracking-tight">{feat.title}</h3>
-                        <p className="mt-2 text-xs text-muted leading-relaxed font-medium">{feat.desc}</p>
+                      <div className="flex items-center justify-between sm:justify-end gap-4 pl-6 sm:pl-0">
+                        <span className="text-xs text-muted">{track.focus}</span>
+                        <ChevronRight
+                          className={`h-4 w-4 text-muted shrink-0 transition-transform duration-150 ${isSelected ? 'rotate-90 text-primary-text' : ''}`}
+                          aria-hidden="true"
+                        />
                       </div>
+                    </button>
 
-                      <div className="pt-2 flex items-center justify-between text-[11px] font-bold text-muted group-hover:text-foreground transition-colors">
-                        <span>Initialize Element</span>
-                        <ArrowRight className="h-3 w-3 translate-x-[-4px] group-hover:translate-x-0 transition-transform" />
+                    {isSelected && (
+                      <div className="pb-4 px-2 sm:px-3 pl-8 sm:pl-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <p className="text-foreground/85 leading-relaxed max-w-2xl">{track.pattern}</p>
+                        <Link
+                          to="/templates"
+                          className="font-mono text-[11px] text-primary-text hover:underline shrink-0"
+                        >
+                          Paired layout: {track.recommended} →
+                        </Link>
                       </div>
-                    </div>
-                  </motion.div>
+                    )}
+                  </div>
                 )
               })}
             </div>
           </div>
         </section>
 
-        {/* ==========================================
-            PLATFORM DEEP DIVE INTERACTION LAYER 
-           ========================================== */}
-        <section id="builder" style={{ scrollMarginTop: "6rem" }} aria-label="Deep Technical Operation Panels" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] items-center">
+        {/* Capabilities — Asymmetric Sticky Editorial Spotlight + Interactive Index */}
+        <section
+          id="features"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Resume PRO features"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <ScrollHairlineRule label="PLATE 01 · CAPABILITIES" meta="08 INSTRUMENTS" />
+            <div className="relative flex items-end justify-between gap-6">
+              <SectionHeader
+                eyebrow="Workspace capabilities"
+                title="Everything needed to draft, verify, and export"
+                desc="Explore each tool on the index to inspect how editing, verification, and formatting connect."
+                alignment="left"
+              />
+              <ParallaxPlateNumeral number="01" className="hidden lg:block shrink-0" />
+            </div>
 
-              <div className="space-y-6">
-                <SectionHeader
-                  eyebrow="Resume Builder"
-                  title="Write a resume that screening software can read."
-                  desc="Get suggestions that help you describe your work clearly, with specific results where you have them."
-                  alignment="left"
-                />
+            <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
+              {/* Sticky Floating Spotlight Stage */}
+              <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-card space-y-5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary-text">
+                    <ActiveFeatureIcon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-xs text-muted tabular-nums">
+                    {String(activeFeatureIdx + 1).padStart(2, '0')} / {String(FEATURES.length).padStart(2, '0')} · {activeFeature.category}
+                  </span>
+                </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 pt-4">
-                  {[
-                    { icon: Sparkles, title: 'Smart dynamic alignment guidance', text: 'Convert fragmented milestones into compliant corporate vectors.' },
-                    { icon: ShieldCheck, title: 'Validated baseline frameworks', text: 'Consistent headings, spacing structures, and chronological orders.' },
-                    { icon: Crown, title: 'Premium alignment balance typography', text: 'Perfect readability vectors that preserve configuration state output inside PDF rendering layers.' },
-                    { icon: Zap, title: 'Asynchronous updates parameters', text: 'Modify structure segments effortlessly with instant layout redistribution.' },
-                  ].map((gridItem, gIdx) => {
-                    const GridIcon = gridItem.icon
-                    return (
-                      <motion.div
-                        key={gridItem.title}
-                        initial={{ opacity: 0, y: 12 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.4, delay: gIdx * 0.05 }}
-                        className="rounded-xl border border-border bg-card/60 dark:bg-slate-900/30 p-4 backdrop-blur-md transition-all hover:border-border/80 dark:hover:border-white/10"
-                      >
-                        <div className="flex gap-3">
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary-text shrink-0">
-                            <GridIcon className="h-3.5 w-3.5" />
+                <div className="space-y-2">
+                  <h3 className="font-display text-2xl font-normal text-foreground">
+                    {activeFeature.title}
+                  </h3>
+                  <p className="text-sm text-foreground/90 leading-relaxed">
+                    {activeFeature.desc}
+                  </p>
+                  <p className="text-xs text-muted leading-relaxed pt-2 border-t border-border/70">
+                    {activeFeature.detail}
+                  </p>
+                </div>
+
+                <Link
+                  to={activeFeature.to}
+                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
+                >
+                  <span>{activeFeature.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {/* Interactive Editorial Rows */}
+              <div className="lg:col-span-7 border-t border-border divide-y divide-border">
+                {FEATURES.map((feat, idx) => {
+                  const Icon = feat.icon
+                  const isActive = idx === activeFeatureIdx
+                  return (
+                    <button
+                      key={feat.title}
+                      type="button"
+                      onClick={() => setActiveFeatureIdx(idx)}
+                      onMouseEnter={() => setActiveFeatureIdx(idx)}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={`w-full py-4 px-3 flex items-start gap-4 text-left transition-colors cursor-pointer relative ${
+                        isActive ? 'bg-surface' : 'hover:bg-surface-hover/40'
+                      }`}
+                    >
+                      <span
+                        className={`mt-1 w-0.5 self-stretch rounded-full transition-colors ${
+                          isActive ? 'bg-primary' : 'bg-transparent'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <Icon
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${isActive ? 'text-primary-text' : 'text-muted'}`}
+                        aria-hidden="true"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-sm font-medium ${isActive ? 'text-foreground' : 'text-foreground/85'}`}>
+                            {feat.title}
                           </span>
-                          <div>
-                            <h4 className="text-xs font-bold text-foreground">{gridItem.title}</h4>
-                            <p className="mt-1 text-[11px] leading-relaxed text-muted font-medium">{gridItem.text}</p>
-                          </div>
+                          <span className="font-mono text-[11px] text-muted">{feat.category}</span>
                         </div>
-                      </motion.div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Advanced Real-time Technical State Simulator Container */}
-              <div className="relative">
-                <div className="rounded-3xl border border-border bg-card/60 p-5 sm:p-6 shadow-card hover:shadow-card-hover backdrop-blur-2xl relative overflow-hidden">
-                  <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
-                  <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-500/5 blur-3xl" />
-
-                  <Reveal className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-border pb-4">
-                      <div>
-                        <div className="text-[9px] uppercase font-mono text-muted tracking-widest">SYSTEM LEDGER SIMULATOR</div>
-                        <div className="mt-0.5 text-xl font-black text-foreground tracking-tight">Active Synthesis Matrix Feed</div>
+                        <p className="mt-1 text-xs text-muted leading-relaxed">{feat.desc}</p>
                       </div>
-                      <span className="rounded-md bg-surface-elevated border border-border px-2 py-1 text-[9px] uppercase tracking-wider font-mono text-primary-text">
-                        Asynchronous Mode
-                      </span>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {[
-                        { title: 'Quantified Impact Level', percentage: mode.score, variant: 'gold' },
-                        { title: 'ATS Compliance Core Pass', percentage: mode.metrics.ats, variant: 'sky' },
-                        { title: 'Semantic Compression Balance', percentage: mode.metrics.clarity, variant: 'purple' },
-                        { title: 'Visual Grid Integrity Factor', percentage: mode.metrics.impact, variant: 'gold' },
-                      ].map((barObj, bIdx) => (
-                        <div key={bIdx} className="rounded-xl border border-border bg-surface-elevated/50 p-3.5 space-y-2">
-                          <div className="flex items-center justify-between text-xs font-semibold">
-                            <span className="text-muted">{barObj.title}</span>
-                            <span className="text-foreground font-mono font-black">{barObj.percentage}%</span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-background border border-border">
-                            <motion.div
-                              className="h-full rounded-full bg-primary"
-                              initial={false}
-                              animate={{ width: `${barObj.percentage}%` }}
-                              transition={{ duration: 0.5, delay: bIdx * 0.05 }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      {[
-                        { head: 'Structure Matrix Pass Validated', body: 'Predictable document node flow layouts are mapped ready for immediate indexing checks.' },
-                        { head: 'Quantified Milestone Conversion', body: 'Milestone array elements prioritize active results over simple list descriptors.' }
-                      ].map((item, i) => (
-                        <div key={i} className="rounded-xl border border-border bg-surface-elevated/30 p-3 space-y-1">
-                          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/15 text-primary-text">
-                              <Check className="h-3 w-3 stroke-[2.5]" />
-                            </span>
-                            <span>{item.head}</span>
-                          </div>
-                          <p className="text-[11px] text-muted leading-relaxed font-medium pl-7">{item.body}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                      <Link
-                        to="/builder"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-black text-primary-foreground shadow-lg shadow-primary/10 transition hover:brightness-110"
-                      >
-                        <span>Open Workspace Builder</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        to="/templates"
-                        className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-xs font-bold text-foreground transition hover:bg-surface-hover hover:border-primary/50"
-                      >
-                        Browse Matrix Layout Gallery
-                      </Link>
-                    </div>
-                  </Reveal>
-                </div>
+                    </button>
+                  )
+                })}
               </div>
-
             </div>
           </div>
         </section>
 
-        {/* ==========================================
-            LAYOUT GALLERY SHOWCASE GRID 
-           ========================================== */}
-        <section id="templates" style={{ scrollMarginTop: "6rem" }} aria-label="Typographic Layout Profiles Portfolio" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <SectionHeader
-              eyebrow="Templates"
-              title="Clean templates with consistent spacing."
-              desc="Every template keeps fonts, alignment and margins tidy, so your resume looks the same in the PDF."
-            />
-
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { name: 'Executive Hierarchy Canvas', desc: 'Bold balance configurations paired with structured metadata pipelines.', activePct: 'w-2/5', trackingColor: 'bg-primary/70' },
-                { name: 'Modern Systems Ledger', desc: 'Optimized typography for quick assessment tracking and high callback frequency.', activePct: 'w-3/5', trackingColor: 'bg-sky-400/60' },
-                { name: 'Minimal Parser Baseline', desc: 'Strict chronological node layout maximizing scan parameters.', activePct: 'w-2/4', trackingColor: 'bg-purple-400/50' },
-                { name: 'Deep Research Appendix', desc: 'Expanded layout logic tailored for exhaustive profile data distribution workflows.', activePct: 'w-4/5', trackingColor: 'bg-primary/70' },
-                { name: 'Design Portfolio Nexus', desc: 'Visual clarity metrics paired with clean asset description matrices.', activePct: 'w-1/3', trackingColor: 'bg-sky-400/60' },
-                { name: 'Engineering Production Blueprint', desc: 'Tailored specifically to scale systems-focused quantified bullet indexes.', activePct: 'w-3/4', trackingColor: 'bg-emerald-400/50' },
-              ].map((tmpl, idx) => (
-                <motion.div
-                  key={tmpl.name}
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45, delay: idx * 0.03 }}
-                  whileHover={{ y: -4 }}
-                  className="group relative overflow-hidden rounded-2xl border border-border hover:border-primary/35 bg-card p-5 shadow-card hover:shadow-card-hover backdrop-blur-xl transition-all"
-                >
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.03),transparent_40%)] dark:bg-[radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.05),transparent_40%)] pointer-events-none" />
-
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary-text transition-colors">{tmpl.name}</h3>
-                      <span className="text-xs font-mono text-primary-text select-none">✦</span>
-                    </div>
-
-                    <p className="text-xs text-muted leading-relaxed font-medium">{tmpl.desc}</p>
-
-                    <div className="rounded-xl border border-border bg-background p-3.5 space-y-2 shadow-inner">
-                      <div className="flex items-center justify-between text-[10px] font-mono text-muted/80">
-                        <span>STRUCTURAL WIREFRAME</span>
-                        <span className="text-primary-text font-bold">READY</span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-surface-elevated overflow-hidden">
-                        <div className={`h-full rounded-full ${tmpl.trackingColor} ${tmpl.activePct}`} />
-                      </div>
-                      <div className="h-2 w-5/6 rounded-full bg-surface-elevated" />
-                      <div className="h-2 w-4/6 rounded-full bg-surface-elevated" />
-                    </div>
-
-                    <div className="pt-1 flex items-center justify-between text-xs font-bold text-muted group-hover:text-foreground transition-colors">
-                      <span>Mount Template Framework</span>
-                      <ArrowRight className="h-3 w-3 stroke-[2.5]" />
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+        {/* Studio — Sticky Multi-Beat Transformation Stage */}
+        <section
+          id="builder"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Resume builder workflow"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <ScrollHairlineRule label="PLATE 02 · STUDIO WORKFLOW" meta="DRAFT → PARSE → PRINT" />
+            <div className="relative flex items-end justify-between gap-6">
+              <SectionHeader
+                eyebrow="Split-screen editor"
+                title="See exact A4 pagination while you write"
+                desc="Select or scroll through each workflow stage to trace how notes transform into clean A4 output."
+                alignment="left"
+              />
+              <ParallaxPlateNumeral number="02" className="hidden lg:block shrink-0" />
             </div>
-          </div>
-        </section>
 
-        {/* ==========================================
-            ATS COMPLIANCE DATA MATRIX SYSTEM 
-           ========================================== */}
-        <section id="ats" style={{ scrollMarginTop: "6rem" }} aria-label="ATS Parser Calibration Matrix View" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid gap-12 lg:grid-cols-2 items-start">
-
-              <div className="space-y-6">
-                <SectionHeader
-                  eyebrow="ATS check"
-                  title="Find formatting problems before you apply."
-                  desc="Applicant tracking systems (ATS) read resumes automatically. Check your structure and keywords so your details are read correctly."
-                  alignment="left"
-                />
-
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-card relative overflow-hidden">
-                  <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
-
-                  <div className="relative space-y-4">
-                    <div className="flex items-center justify-between border-b border-border pb-3">
+            <PinnedStoryStage
+              steps={STUDIO_BEATS}
+              activeStepId={studioBeatId}
+              onSelectStep={setStudioBeatId}
+              renderPreview={(step) => (
+                <SpatialTiltSurface maxTilt={2} className="relative">
+                  <RegistrationCorners className="hidden sm:block" />
+                  <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 space-y-6 shadow-card-hover">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                       <div>
-                        <div className="text-[10px] font-mono text-muted">INDEX CHECKLIST</div>
-                        <h3 className="text-lg font-black text-foreground tracking-tight">Production Validation Matrix</h3>
-                      </div>
-                      <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                        Verified Match
-                      </span>
-                    </div>
-
-                    <div className="space-y-3">
-                      {[
-                        'Consistent document tree headers avoid nested overlap parameters.',
-                        'Spatial grid metrics remain anchored inside the PDF generator binary layer.',
-                        'Achievement strings implement active verb arrays paired with outcome indexes.',
-                        'Contextual keywords adapt sequentially without breaking natural scannability metrics.'
-                      ].map((item, index) => (
-                        <div key={index} className="flex gap-3 rounded-xl border border-border bg-surface-elevated/40 p-3">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary-text shrink-0 mt-0.5">
-                            <Check className="h-3 w-3 stroke-[2.5]" />
-                          </span>
-                          <div className="text-xs leading-relaxed text-foreground/90 font-medium">
-                            {item}
-                          </div>
+                        <div className="font-mono text-[11px] text-primary-text">
+                          STAGE {step.num} · {mode.key} draft
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-card hover:shadow-card-hover relative overflow-hidden"
-                >
-                  <div className="absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_20%_0%,rgba(197,160,89,0.06),transparent_50%),radial-gradient(circle_at_80%_80%,rgba(56,189,248,0.04),transparent_50%)] pointer-events-none" />
-
-                  <div className="relative space-y-6">
-                    <div>
-                      <div className="text-[10px] font-mono text-muted tracking-wider">CALIBRATION FEEDBACK HUB</div>
-                      <h3 className="text-2xl font-black text-foreground tracking-tight mt-0.5">Instant Optimization Directives</h3>
-                      <p className="text-xs text-muted mt-1 leading-relaxed font-medium">
-                        Toggle profile variants to observe dynamic score updates. Built locally with decoupled application architecture for extreme reliability.
-                      </p>
+                        <div className="mt-0.5 font-display text-2xl font-normal text-foreground">
+                          {mode.title}
+                        </div>
+                      </div>
+                      <SegmentedTabs
+                        tabs={modeTabs}
+                        value={modeKey}
+                        onChange={setModeKey}
+                        ariaLabel="Switch studio sample role"
+                      />
                     </div>
 
-                    <div className="space-y-3">
-                      {[
-                        { label: 'ATS Parser Threshold', metric: mode.metrics.ats, labelText: 'Structural alignment compliance', trackingIcon: ShieldCheck },
-                        { label: 'Recruiter Attention Index', metric: mode.metrics.impact, labelText: 'Quantified priority metrics', trackingIcon: Sparkles },
-                        { label: 'Typographic Balance Index', metric: mode.metrics.clarity, labelText: 'Grid weight layout compliance', trackingIcon: Crown },
-                      ].map((obj, idx) => {
-                        const IndicatorIcon = obj.trackingIcon
-                        return (
-                          <div key={idx} className="rounded-xl border border-border bg-surface-elevated/40 p-3.5 space-y-2.5">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2.5">
-                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface border border-border text-primary-text">
-                                  <IndicatorIcon className="h-4 w-4" />
+                    {step.id === 'raw' && (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-xs text-muted">
+                            Interactive Bullet Refinement
+                          </span>
+                          <SegmentedTabs
+                            ariaLabel="Compare bullet rewrite"
+                            value={draftStage}
+                            onChange={setDraftStage}
+                            tabs={[
+                              { id: 'raw', label: 'Raw note' },
+                              { id: 'refined', label: 'Tailored bullet' },
+                            ]}
+                          />
+                        </div>
+                        <div className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-2.5">
+                          <p className="text-sm text-foreground leading-relaxed border-l-2 border-primary pl-3.5 py-0.5">
+                            {draftStage === 'raw' ? mode.rawBullet : mode.refinedBullet}
+                          </p>
+                          <p className="text-xs text-muted leading-relaxed">
+                            {draftStage === 'raw'
+                              ? 'Generic duty phrasing omits scope, scale, and concrete engineering or product impact.'
+                              : 'Action-first framing clarifies scope and measurable outcomes strictly from facts you enter.'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {step.id === 'parsed' && (
+                      <div className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {[
+                            { title: 'Overall readiness', percentage: mode.score },
+                            { title: 'ATS structure', percentage: mode.metrics.ats },
+                            { title: 'Section clarity', percentage: mode.metrics.clarity },
+                            { title: 'Impact phrasing', percentage: mode.metrics.impact },
+                          ].map((barObj) => (
+                            <div key={barObj.title} className="rounded-xl border border-border bg-surface p-3.5 space-y-2">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-muted">{barObj.title}</span>
+                                <span className="text-foreground font-mono font-medium tabular-nums">
+                                  {barObj.percentage}%
                                 </span>
-                                <div>
-                                  <h4 className="text-xs font-bold text-foreground">{obj.label}</h4>
-                                  <p className="text-[10px] text-muted/80 font-medium">{obj.labelText}</p>
-                                </div>
                               </div>
-                              <span className="text-sm font-mono font-black text-foreground">{obj.metric}%</span>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-background border border-border">
+                                <motion.div
+                                  className="h-full w-full origin-left rounded-full bg-primary"
+                                  initial={{ scaleX: 0 }}
+                                  animate={{ scaleX: barObj.percentage / 100 }}
+                                  transition={
+                                    shouldReduceMotion
+                                      ? { duration: 0 }
+                                      : { duration: 0.45, ease: EDITORIAL_EASE }
+                                  }
+                                />
+                              </div>
                             </div>
-                            <div className="h-1.5 w-full rounded-full bg-background border border-border overflow-hidden">
-                              <motion.div
-                                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-primary"
-                                initial={false}
-                                animate={{ width: `${obj.metric}%` }}
-                                transition={{ duration: 0.5, delay: idx * 0.04 }}
-                              />
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-
-                    <div className="rounded-2xl border border-border bg-surface-elevated/60 p-4 space-y-3">
-                      <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                        <h4 className="text-xs font-bold text-foreground/80">Asynchronous System Recommendations</h4>
-                        <span className="text-[9px] font-mono uppercase bg-primary/10 text-primary-text px-2 py-0.5 rounded">AUTO</span>
+                          ))}
+                        </div>
                       </div>
+                    )}
 
-                      <div className="space-y-2">
-                        {[
-                          'Inject at least 1 quantified volume metric parameter into historical slots.',
-                          'Relocate anchor system metrics directly into the initial bullet vectors.',
-                          'Confirm profile target metadata objects match deployment job descriptions.'
-                        ].map((recText, rIdx) => (
-                          <div key={rIdx} className="flex gap-2 items-center text-xs text-foreground/90 font-medium">
-                            <span className="text-primary-text font-bold shrink-0 text-[11px]">✦</span>
-                            <span>{recText}</span>
-                          </div>
-                        ))}
+                    {step.id === 'proof' && (
+                      <div className="rounded-xl border border-border bg-[#ffffff] text-[#1f1b16] p-5 space-y-3 shadow-card">
+                        <div className="flex items-center justify-between border-b border-[#e3ddd2] pb-2.5">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-[#6b6257]">
+                            A4 Print Proof · 210 × 297 mm
+                          </span>
+                          <span className="font-mono text-[10px] text-[#8a5e14]">
+                            UTF-8 Vector Layer Valid
+                          </span>
+                        </div>
+                        <div className="font-display text-lg font-medium">{mode.candidate}</div>
+                        <ul className="space-y-1.5">
+                          {mode.bullets.slice(0, 2).map((b, i) => (
+                            <li key={i} className="text-xs text-[#2d2721] flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#8a5e14] shrink-0" />
+                              <span>{b}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="border-t border-border pt-4 grid gap-3 sm:grid-cols-2 text-xs">
+                      <div className="flex items-start gap-2.5">
+                        <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+                        <div>
+                          <div className="font-medium text-foreground">Standard heading order</div>
+                          <p className="text-muted mt-0.5 leading-relaxed">
+                            Contact, Summary, Experience, Skills, and Education nodes cleanly indexed.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+                        <div>
+                          <div className="font-medium text-foreground">Real A4 line wraps</div>
+                          <p className="text-muted mt-0.5 leading-relaxed">
+                            Deferred preview updates prevent page-break surprises during PDF export.
+                          </p>
+                        </div>
                       </div>
                     </div>
 
                     <div className="pt-1 flex flex-col sm:flex-row gap-3">
                       <Link
                         to="/builder"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-black text-primary-foreground shadow-lg shadow-primary/10 transition hover:brightness-110"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
                       >
-                        <span>Check ATS Score</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <span>Open Workspace Builder</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <Link
-                        to="/plans"
-                        className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-xs font-bold text-foreground transition hover:bg-surface-hover hover:border-primary/50"
+                        to="/templates"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
                       >
-                        View Plans &amp; Pricing
+                        Browse Template Gallery
                       </Link>
                     </div>
                   </div>
-                </motion.div>
+                </SpatialTiltSurface>
+              )}
+            />
+          </div>
+        </section>
+
+        {/* Templates — Scroll-Spread Deck + Swipeable Carousel */}
+        <section
+          id="templates"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Template styles"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <ScrollHairlineRule label="PLATE 03 · SPECIMEN ARCHIVE" meta="9 A4 PRESETS" />
+            <div className="relative flex items-end justify-between gap-6">
+              <SectionHeader
+                eyebrow="Layouts"
+                title="Clean templates with steady vertical rhythm"
+                desc="Three stacked proof presets fan apart as you scroll, paired with a swipeable deck across all six styles."
+                alignment="left"
+              />
+              <ParallaxPlateNumeral number="03" className="hidden lg:block shrink-0" />
+            </div>
+
+            {/* Scroll-linked spreading 3-sheet deck */}
+            <div className="space-y-4">
+              <ScrollSpreadDeck
+                cards={signatureDeckCards}
+                activeIndex={selectedDeckIndex}
+                onSelectCard={setSelectedDeckIndex}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface/70 px-4 py-2.5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono text-[11px] text-primary-text shrink-0">
+                    Active proof · {SIGNATURE_TEMPLATES[selectedDeckIndex]?.name}
+                  </span>
+                  <span className="hidden sm:inline text-muted truncate">
+                    — {SIGNATURE_TEMPLATES[selectedDeckIndex]?.tag}
+                  </span>
+                </div>
+                <Link to="/templates" className="font-mono text-[11px] text-primary-text hover:underline shrink-0">
+                  Inspect live sheets →
+                </Link>
+              </div>
+            </div>
+
+            {/* Swipeable & draggable template carousel */}
+            <div className="pt-2 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs text-muted">
+                  All preset layouts · Swipe or drag horizontally
+                </span>
+                <Link to="/templates" className="text-xs font-medium text-primary-text hover:underline">
+                  Full Template Gallery →
+                </Link>
               </div>
 
-            </div>
-          </div>
-        </section>
-
-        {/* ==========================================
-            TESTIMONIALS ARCHIVE SECTION 
-           ========================================== */}
-        <section id="testimonials" style={{ scrollMarginTop: "6rem" }} aria-label="Verified Performance Testimonials Ledger" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <SectionHeader
-              eyebrow="What users say"
-              title="Feedback from people who used Resume PRO."
-              desc="Experiences shared by our users."
-            />
-
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {REVIEWS_COLLECTION.map((rev, idx) => (
-                <motion.div
-                  key={rev.name}
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45, delay: idx * 0.04 }}
-                  whileHover={{ y: -4 }}
-                  className="rounded-2xl border border-border hover:border-primary/20 bg-card p-5 shadow-card hover:shadow-card-hover flex flex-col justify-between space-y-4 transition-all"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary-text font-mono font-black select-none">
-                        {rev.initial}
-                      </span>
-                      <div>
-                        <h4 className="text-xs font-bold text-foreground">{rev.name}</h4>
-                        <p className="text-[10px] text-muted font-medium">{rev.role} &bull; <span className="text-muted/80">{rev.firm}</span></p>
-                      </div>
-                    </div>
-
-                    <blockquote className="text-xs text-foreground/90 leading-relaxed font-medium pt-1">
-                      &ldquo;{rev.quote}&rdquo;
-                    </blockquote>
-                  </div>
-
-                  <div className="pt-2 border-t border-border flex items-center justify-between text-[10px] font-mono text-muted">
-                    <span>RECORD IDENTITY SIGNED</span>
-                    <span className="text-emerald-500 font-bold">VERIFIED</span>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ==========================================
-            PRICING SELECTION SYSTEM MATRIX 
-           ========================================== */}
-        <section id="pricing" style={{ scrollMarginTop: "6rem" }} aria-label="Platform Tier Options Ledger Grid" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <SectionHeader
-              eyebrow="Plans"
-              title="Start free. Upgrade when you need more."
-              desc="Create your first resume at no cost, then choose a plan if you want more features."
-            />
-
-            <div className="mt-12 grid gap-4 lg:grid-cols-3">
-              {[
-                { name: 'Starter', price: '₹0', period: '/ forever', desc: 'Get started with ATS-safe resume building.', highlight: false, features: ['Up to 3 cloud-saved resumes', '3 Free ATS-safe templates', 'Live split-screen A4 preview', '10 AI assistant requests/day'] },
-                { name: 'Pro Monthly', price: '₹999', period: '/ month', desc: 'Built for active job seekers targeting top roles.', highlight: true, features: ['Unlimited cloud resumes & duplicates', 'All 9 Free + Premium templates', '150 AI requests/day (rewrite, ATS, summary)', 'Resume version snapshots & restore', 'Priority support'] },
-                { name: 'Pro Yearly', price: '₹7,999', period: '/ year', desc: 'Best value for year-round career management.', highlight: false, features: ['Everything in Pro Monthly for 12 months', 'Save 33% over monthly billing', 'Unlimited cloud resumes & version history', 'Priority AI assistant access'] },
-              ].map((tier, idx) => {
-                return (
-                  <motion.div
-                    key={tier.name}
-                    initial={{ opacity: 0, y: 15 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.45, delay: idx * 0.05 }}
-                    whileHover={{ y: -5 }}
-                    className={`relative overflow-hidden rounded-3xl border bg-card p-6 shadow-card hover:shadow-card-hover flex flex-col justify-between transition-all ${tier.highlight ? 'border-primary/40 ring-1 ring-primary/20' : 'border-border'
-                      }`}
+              <InteractiveCarousel
+                ariaLabel="Resume template showcase"
+                desktopCols={3}
+                tabletCols={2}
+                mobileCols={1}
+              >
+                {TEMPLATE_SHOWCASE.map((tmpl) => (
+                  <Link
+                    key={tmpl.name}
+                    to="/templates"
+                    className="group h-full rounded-xl border border-border bg-card p-5 flex flex-col justify-between gap-4 hover:border-primary/45 transition-colors"
                   >
-                    {tier.highlight && (
-                      <div className="absolute top-3 right-4 rounded-full bg-primary/10 border border-primary/20 px-3 py-0.5 text-[9px] font-black tracking-widest text-primary-text uppercase">
-                        Most Active Tier
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-base font-medium text-foreground group-hover:text-primary-text transition-colors">
+                          {tmpl.name}
+                        </h3>
+                        <span className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
+                          {tmpl.tag}
+                        </span>
                       </div>
-                    )}
+                      <p className="text-xs text-muted leading-relaxed">{tmpl.desc}</p>
 
-                    <div className="space-y-6">
-                      <div>
-                        <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted">{tier.name}</div>
-                        <div className="mt-2 flex items-baseline gap-1">
-                          <span className="text-4xl sm:text-5xl font-black text-foreground tracking-tight">{tier.price}</span>
-                          <span className="text-xs font-medium text-muted">{tier.period}</span>
+                      <div className="rounded-lg border border-border bg-surface p-3.5 space-y-2">
+                        <div className="h-1.5 w-full rounded-full bg-border/50 overflow-hidden">
+                          <div className={`h-full rounded-full bg-primary/70 ${tmpl.activePct}`} />
                         </div>
-                        <p className="mt-2 text-xs text-muted font-medium leading-relaxed">{tier.desc}</p>
-                      </div>
-
-                      <div className="space-y-2 pt-2 border-t border-border">
-                        {tier.features.map((featureString) => (
-                          <div key={featureString} className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/45 p-2.5">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary-text shrink-0 mt-0.5">
-                              <Check className="h-3 w-3 stroke-[2.5]" />
-                            </span>
-                            <span className="text-xs font-semibold text-foreground/90 leading-normal">{featureString}</span>
-                          </div>
-                        ))}
+                        <div className="h-1.5 w-5/6 rounded-full bg-border/60" />
+                        <div className="h-1.5 w-4/6 rounded-full bg-border/40" />
                       </div>
                     </div>
 
-                    <div className="pt-6">
-                      <Link
-                        to={tier.highlight ? '/plans' : '/builder'}
-                        className={`w-full inline-flex items-center justify-center rounded-xl px-5 py-3.5 text-xs font-black transition-all ${tier.highlight
-                          ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/10 hover:brightness-110'
-                          : 'border border-border bg-card text-foreground hover:bg-surface-hover hover:border-primary/50'
-                          }`}
-                      >
-                        {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
-                      </Link>
+                    <div className="pt-1 flex items-center justify-between text-xs font-medium text-muted group-hover:text-foreground transition-colors">
+                      <span>Preview template</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </div>
-                  </motion.div>
-                )
-              })}
+                  </Link>
+                ))}
+              </InteractiveCarousel>
             </div>
           </div>
         </section>
 
-        {/* ==========================================
-            FAQ DETAILED ACCORDION MATRIX 
-           ========================================== */}
-        <section id="faq" style={{ scrollMarginTop: "6rem" }} aria-label="System Knowledge Base Index Archive" className="px-4 pb-24 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        {/* ATS Check — Unboxed Hairline Spec List + Spatial Readout */}
+        <section
+          id="ats"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="ATS check overview"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <ScrollHairlineRule label="PLATE 04 · PARSER AUDIT" meta="UTF-8 TEXT VERIFIED" />
+            <div className="grid gap-10 lg:grid-cols-2 items-start">
+            <div className="space-y-6">
+              <SectionHeader
+                eyebrow="ATS verification"
+                title="Catch formatting and keyword issues early"
+                desc="Automated screening parsers rely on straightforward structure. Check ordering, section labels, and missing terms before you apply."
+                alignment="left"
+              />
+
+              <ul className="border-t border-border divide-y divide-border">
+                {[
+                  { title: 'Reading order intact', detail: 'Predictable single-flow DOM tree without broken multi-column table traps.' },
+                  { title: 'Standard parser labels', detail: 'Clear Experience, Education, and Skills headers recognized consistently.' },
+                  { title: 'Vector PDF text layer', detail: 'Searchable UTF-8 text preserved directly inside every exported PDF sheet.' },
+                  { title: 'Gap highlighting', detail: 'Target job description terms surfaced where wording alignment helps.' },
+                ].map((item, idx) => (
+                  <li key={item.title} className="py-3.5 flex items-start gap-3">
+                    <span className="font-mono text-xs text-primary-text tabular-nums mt-0.5 shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <div>
+                      <div className="text-sm font-medium text-foreground">{item.title}</div>
+                      <p className="text-xs text-muted mt-0.5 leading-relaxed">{item.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <SpatialTiltSurface maxTilt={1.6}>
+              <EditorialReveal delay={0.08} className="rounded-2xl border border-border bg-card p-5 sm:p-7 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-[11px] text-muted">Live breakdown · {mode.key}</div>
+                    <h3 className="font-display text-2xl font-normal text-foreground mt-0.5">Instant check metrics</h3>
+                  </div>
+                  <SegmentedTabs
+                    tabs={modeTabs}
+                    value={modeKey}
+                    onChange={setModeKey}
+                    ariaLabel="Filter ATS check role metrics"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  {[
+                    { label: 'Parser Readability', metric: mode.metrics.ats, desc: 'Heading, contact line & chronological accuracy', Icon: ShieldCheck },
+                    { label: 'Impact Specificity', metric: mode.metrics.impact, desc: 'Clear action verbs and concrete project outcomes', Icon: Sparkles },
+                    { label: 'Visual Balance', metric: mode.metrics.clarity, desc: 'Whitespace, scannability & length budget', Icon: Crown },
+                  ].map((obj) => {
+                    const IndicatorIcon = obj.Icon
+                    return (
+                      <div key={obj.label} className="rounded-xl border border-border bg-surface p-3.5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-card border border-border text-primary-text">
+                              <IndicatorIcon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div>
+                              <h4 className="text-xs font-medium text-foreground">{obj.label}</h4>
+                              <p className="text-[11px] text-muted">{obj.desc}</p>
+                            </div>
+                          </div>
+                          <span className="text-sm font-mono font-medium text-foreground tabular-nums">{obj.metric}%</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-background border border-border overflow-hidden">
+                          <motion.div
+                            className="h-full w-full origin-left rounded-full bg-primary"
+                            initial={{ scaleX: 0 }}
+                            whileInView={{ scaleX: obj.metric / 100 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            animate={{ scaleX: obj.metric / 100 }}
+                            transition={
+                              shouldReduceMotion
+                                ? { duration: 0 }
+                                : { duration: 0.45, ease: EDITORIAL_EASE }
+                            }
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="border-t border-border pt-4 space-y-2 text-xs text-muted">
+                  <div className="font-mono text-[11px] text-foreground">Suggested next edits</div>
+                  <p>– Add measurable scale or latency outcomes to top two roles where applicable.</p>
+                  <p>– Place primary domain stack keywords naturally in your skills summary.</p>
+                </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                  <Link
+                    to="/builder"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
+                  >
+                    <span>Check ATS Score</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/plans"
+                    className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
+                  >
+                    View Plans &amp; Pricing
+                  </Link>
+                </div>
+              </EditorialReveal>
+            </SpatialTiltSurface>
+          </div>
+          </div>
+        </section>
+
+        {/* Workflows — Swipeable Editorial Pull-Quote Slips */}
+        <section
+          id="testimonials"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Example candidate workflows"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <SectionHeader
+              eyebrow="Workflows"
+              title="Practical ways candidates use Resume PRO"
+              desc="Swipe or step through real tailoring workflows for product, engineering, and design applications."
+            />
+
+            <InteractiveCarousel
+              ariaLabel="Candidate workflow notes"
+              desktopCols={3}
+              tabletCols={2}
+              mobileCols={1}
+            >
+              {WORKFLOW_NOTES.map((item) => (
+                <div
+                  key={item.persona}
+                  className="h-full border-t-2 border-primary/60 bg-surface/50 px-5 pt-5 pb-6 flex flex-col justify-between space-y-4"
+                >
+                  <p className="text-sm text-foreground/90 leading-relaxed">
+                    &ldquo;{item.quote}&rdquo;
+                  </p>
+                  <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground">{item.persona}</span>
+                    <span className="font-mono text-[11px] text-primary-text">{item.focus}</span>
+                  </div>
+                </div>
+              ))}
+            </InteractiveCarousel>
+          </div>
+        </section>
+
+        {/* Pricing — Asymmetric Elevated Pro Focus */}
+        <section
+          id="pricing"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Plans and pricing"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-7xl mx-auto space-y-10">
+            <ScrollHairlineRule label="PLATE 05 · EDITIONS & PRICING" meta="INR" />
+            <div className="relative flex items-end justify-between gap-6">
+              <SectionHeader
+                eyebrow="Plans"
+                title="Start free. Upgrade when you need unlimited versions."
+                desc="Draft and export your resume on Starter at zero cost, or upgrade for full template access and higher AI limits."
+                alignment="left"
+              />
+              <ParallaxPlateNumeral number="05" className="hidden lg:block shrink-0" />
+            </div>
+
+            <StaggerGrid stagger={0.06} className="grid gap-5 lg:grid-cols-3 items-stretch">
+              {[
+                {
+                  name: 'Starter',
+                  price: '₹0',
+                  period: '/ forever',
+                  desc: 'Get started with ATS-safe resume building.',
+                  highlight: false,
+                  features: [
+                    'Up to 3 cloud-saved resumes',
+                    '3 Free ATS-safe templates',
+                    'Live split-screen A4 preview',
+                    '10 AI assistant requests/day',
+                  ],
+                },
+                {
+                  name: 'Pro Monthly',
+                  price: '₹999',
+                  period: '/ month',
+                  desc: 'Built for active job seekers targeting multiple roles.',
+                  highlight: true,
+                  features: [
+                    'Unlimited cloud resumes & duplicates',
+                    'All 9 Free + Premium templates',
+                    '150 AI requests/day (rewrite, ATS, summary)',
+                    'Resume version snapshots & restore',
+                    'Priority support',
+                  ],
+                },
+                {
+                  name: 'Pro Yearly',
+                  price: '₹7,999',
+                  period: '/ year',
+                  desc: 'Best value for year-round career management.',
+                  highlight: false,
+                  features: [
+                    'Everything in Pro Monthly for 12 months',
+                    'Save 33% over monthly billing',
+                    'Unlimited cloud resumes & version history',
+                    'Priority AI assistant access',
+                  ],
+                },
+              ].map((tier) => (
+                <StaggerItem
+                  key={tier.name}
+                  className={`rounded-2xl border bg-card p-6 flex flex-col justify-between transition-colors ${
+                    tier.highlight
+                      ? 'border-primary/70 border-t-4 border-t-primary shadow-card-hover lg:-my-2'
+                      : 'border-border shadow-card'
+                  }`}
+                >
+                  <div className="space-y-5">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs text-muted">{tier.name}</span>
+                        {tier.highlight && (
+                          <span className="rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
+                            Most Popular
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 flex items-baseline gap-1.5">
+                        <span className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
+                          {tier.price}
+                        </span>
+                        <span className="text-xs text-muted">{tier.period}</span>
+                      </div>
+                      <p className="mt-2 text-xs text-muted leading-relaxed">{tier.desc}</p>
+                    </div>
+
+                    <ul className="space-y-2.5 pt-4 border-t border-border">
+                      {tier.features.map((featureString) => (
+                        <li key={featureString} className="flex items-start gap-2.5 text-xs text-foreground/90 leading-relaxed">
+                          <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{featureString}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-6">
+                    <Link
+                      to={tier.highlight ? '/plans' : '/builder'}
+                      className={`w-full inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
+                        tier.highlight
+                          ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                          : 'border border-border bg-card text-foreground hover:bg-surface-hover'
+                      }`}
+                    >
+                      {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
+                    </Link>
+                  </div>
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          </div>
+        </section>
+
+        {/* FAQ — Interactive Expandable Accordions */}
+        <section
+          id="faq"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Frequently asked questions"
+          className="px-4 pb-24 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-4xl mx-auto">
             <SectionHeader
               eyebrow="FAQ"
               title="Common questions"
-              desc="Short answers about exports, your data and how the builder works."
+              desc="Quick answers about PDF exports, ATS checks, and account plans."
             />
 
-            <div className="mt-12 grid gap-4 sm:grid-cols-2">
+            <div className="mt-10 space-y-3">
               {PRESET_FAQS.map((faqItem, idx) => (
-                <motion.div
+                <AccordionItem
                   key={faqItem.q}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: idx * 0.04 }}
-                  className="rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover space-y-2.5 transition-all hover:bg-surface-hover"
-                >
-                  <div className="text-[9px] font-mono uppercase text-primary-text tracking-widest font-bold">KNOWLEDGE CELL LOG</div>
-                  <h3 className="text-base font-bold text-foreground tracking-tight">{faqItem.q}</h3>
-                  <p className="text-xs text-muted leading-relaxed font-medium pt-1 border-t border-border mt-2">{faqItem.a}</p>
-                </motion.div>
+                  index={idx}
+                  question={faqItem.q}
+                  answer={faqItem.a}
+                  isOpen={openFaqIdx === idx}
+                  onToggle={() => setOpenFaqIdx((prev) => (prev === idx ? -1 : idx))}
+                />
               ))}
             </div>
           </div>
         </section>
 
-        {/* ==========================================
-            PRIMARY BOTTOM CLOSING CTA REGION 
-           ========================================== */}
-        <section id="cta" style={{ scrollMarginTop: "6rem" }} aria-label="Primary Platform Initialization Banner" className="px-4 pb-12 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto rounded-3xl border border-border bg-gradient-to-br from-card via-surface-elevated to-card dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 sm:p-10 shadow-card hover:shadow-card-hover backdrop-blur-xl relative overflow-hidden group">
-            <div className="absolute inset-0 opacity-20 dark:opacity-40 bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.06),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.04),transparent_40%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(244,197,66,0.15),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.1),transparent_40%)] pointer-events-none" />
-
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-              <div className="space-y-3">
-                <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary-text">Get started</div>
-                <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground leading-tight">
-                  Ready to build your resume?
+        {/* Closing CTA */}
+        <section
+          id="cta"
+          style={{ scrollMarginTop: '6rem' }}
+          aria-label="Get started"
+          className="px-4 pb-12 sm:px-6 lg:px-8"
+        >
+          <EditorialReveal className="max-w-7xl mx-auto border-t-2 border-primary/60 bg-surface/70 p-6 sm:p-10">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-2">
+                <div className="font-mono text-xs text-primary-text">Get started</div>
+                <h2 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
+                  Ready to draft your next resume?
                 </h2>
-                <p className="max-w-xl text-xs sm:text-sm text-muted leading-relaxed font-medium">
-                  Pick a template and start in a minute. You can edit and download your resume at any time.
+                <p className="max-w-xl text-sm text-muted leading-relaxed">
+                  Open the workspace, pick a layout, and export a clean A4 resume whenever you are ready to apply.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 shrink-0 self-start lg:self-center w-full sm:w-auto">
                 <Link
-                  to={user ? "/select" : "/auth"}
-                  className="group relative inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 overflow-hidden"
+                  to={user ? '/select' : '/auth'}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-[background-color,transform] duration-150 active:scale-[0.98]"
                 >
-                  <span className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-[linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.25)_40%,transparent_60%)] transition-opacity duration-500 pointer-events-none" />
-                  <span>{user ? "Go to Dashboard" : "Initialize Profile Construction"}</span>
-                  <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                  <span>{user ? 'Go to Dashboard' : 'Start Free Account'}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
 
                 <Link
-                  to="/select"
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-4 text-xs font-bold text-foreground transition hover:bg-surface-hover hover:border-primary/50"
+                  to="/plans"
+                  className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-6 py-3 text-sm font-medium text-foreground hover:bg-surface-hover transition-[background-color,transform] duration-150 active:scale-[0.98]"
                 >
-                  <span>See Full Configuration Plans</span>
+                  Compare Plans
                 </Link>
               </div>
             </div>
-          </div>
+          </EditorialReveal>
         </section>
-
       </div>
     </div>
   )

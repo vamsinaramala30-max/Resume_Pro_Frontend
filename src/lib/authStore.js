@@ -29,6 +29,19 @@ export function clearSessionArtifacts() {
   removeKey(STORAGE_KEYS.resumeSavedNormal);
   removeKey(STORAGE_KEYS.resume);
   removeKey('resumepro_ai_chat_v1');
+  removeKey('royalNotifications');
+  try {
+    if (typeof localStorage !== 'undefined') {
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('royalNotifications_')) {
+          localStorage.removeItem(key);
+        }
+      }
+    }
+  } catch {
+    // ignore storage access issues
+  }
 }
 
 export function useAuth() {

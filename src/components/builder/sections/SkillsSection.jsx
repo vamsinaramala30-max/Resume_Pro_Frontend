@@ -140,7 +140,7 @@ export default function SkillsSection({
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>{sk.name}</span>
                     {sk.bestScorePercent !== null && (
-                      <span className="text-[10px] font-black opacity-85">
+                      <span className="font-mono text-[11px] font-medium tabular-nums opacity-85">
                         {sk.bestScorePercent}%
                       </span>
                     )}

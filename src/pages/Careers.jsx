@@ -49,21 +49,17 @@ const JOBS = [
 
 function JobCard({ job, onApply }) {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      whileHover={{ y: -6 }}
-      className="rounded-3xl border border-border bg-surface-elevated p-5 sm:p-6 shadow-card"
+    <article
+      className="rounded-xl border border-border bg-surface p-5 sm:p-6 shadow-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-bold tracking-[0.18em] text-primary-text">
-            <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 font-mono text-xs text-primary-text">
+            <BriefcaseBusiness className="h-3.5 w-3.5" aria-hidden="true" />
             {job.level}
           </div>
-          <h2 className="mt-4 text-xl sm:text-2xl font-black text-foreground">{job.title}</h2>
-          <p className="mt-2 text-muted leading-7 text-sm sm:text-base">{job.description}</p>
+          <h2 className="mt-2 font-display text-xl sm:text-2xl font-normal text-foreground">{job.title}</h2>
+          <p className="mt-2 text-muted leading-relaxed text-sm">{job.description}</p>
         </div>
         <div className="text-left sm:text-right shrink-0">
           <div className="flex items-center sm:justify-end gap-2 text-sm text-foreground">
@@ -81,7 +77,7 @@ function JobCard({ job, onApply }) {
         {job.tags.map((t) => (
           <span
             key={t}
-            className="rounded-2xl border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground"
+            className="rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground"
           >
             {t}
           </span>
@@ -92,12 +88,12 @@ function JobCard({ job, onApply }) {
         <button
           type="button"
           onClick={() => onApply(job)}
-          className="w-full sm:w-auto min-h-[44px] rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground shadow-sm hover:brightness-110 transition"
+          className="w-full sm:w-auto min-h-[44px] rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
         >
           Apply for this role
         </button>
       </div>
-    </motion.article>
+    </article>
   )
 }
 
@@ -137,31 +133,31 @@ function JobApplicationForm({ selectedJob, onSubmitted }) {
 
   if (!selectedJob) {
     return (
-      <div className="rounded-3xl border border-border bg-surface-elevated p-6 shadow-card">
-        <div className="text-xs sm:text-sm uppercase tracking-[0.28em] text-primary-text font-black">Application</div>
-        <div className="mt-3 text-muted leading-7">Select a job to apply.</div>
+      <div className="rounded-xl border border-border bg-surface p-6 shadow-card">
+        <div className="font-mono text-xs text-primary-text">Application</div>
+        <div className="mt-2 text-sm text-muted">Select a role to view application details.</div>
       </div>
     )
   }
 
   return (
-    <section className="rounded-3xl border border-border bg-surface-elevated p-5 sm:p-6 shadow-card">
+    <section className="rounded-xl border border-border bg-surface p-5 sm:p-6 shadow-card">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-xs sm:text-sm uppercase tracking-[0.28em] text-primary-text font-black">Apply</div>
-          <h3 className="mt-2 text-2xl font-black text-foreground">{selectedJob.title}</h3>
-          <p className="mt-2 text-muted leading-relaxed text-sm sm:text-base">Tell us how you can help Resume PRO ship better resumes.</p>
+          <div className="font-mono text-xs text-primary-text">Apply</div>
+          <h3 className="mt-1 font-display text-2xl font-normal text-foreground">{selectedJob.title}</h3>
+          <p className="mt-2 text-muted leading-relaxed text-sm">Tell us how you can help Resume PRO ship better resumes.</p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2 text-xs sm:text-sm text-foreground shrink-0">
+        <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground shrink-0">
           <ShieldCheck className="h-4 w-4 text-primary-text" aria-hidden="true" />
           Secure submission
         </div>
       </div>
 
       {success ? (
-        <div className="mt-5 rounded-3xl border border-primary/30 bg-primary/10 p-5">
-          <div className="font-black text-primary-text">Application submitted.</div>
-          <div className="mt-2 text-foreground leading-7 text-sm">Thanks! We’ll review your application shortly.</div>
+        <div className="mt-5 rounded-xl border border-primary/30 bg-primary/10 p-5">
+          <div className="font-medium text-primary-text">Application submitted</div>
+          <div className="mt-1.5 text-foreground leading-relaxed text-sm">Thank you. We will review your application shortly.</div>
         </div>
       ) : (
         <div className="mt-5 space-y-4">
@@ -209,7 +205,7 @@ function JobApplicationForm({ selectedJob, onSubmitted }) {
           </div>
 
           {error ? (
-            <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-700 dark:text-rose-200 text-sm" role="alert">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-700 dark:text-rose-200 text-sm" role="alert">
               {error}
             </div>
           ) : null}
@@ -219,7 +215,7 @@ function JobApplicationForm({ selectedJob, onSubmitted }) {
               type="button"
               onClick={submit}
               disabled={submitting}
-              className="min-h-[44px] rounded-2xl px-6 py-3 font-bold bg-primary text-primary-foreground shadow-sm hover:brightness-110 transition disabled:opacity-60"
+              className="min-h-[44px] rounded-lg px-5 py-2.5 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover transition-colors disabled:opacity-60"
             >
               {submitting ? 'Submitting…' : 'Submit application'}
             </button>
@@ -262,19 +258,19 @@ export default function Careers() {
       <div className="mx-auto max-w-7xl">
         <Breadcrumbs items={breadcrumbs} />
 
-        <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card">
-          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-2 text-xs sm:text-sm text-foreground">
-              <GraduationCap className="h-4 w-4 text-primary-text" aria-hidden="true" />
+        <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-card">
+          <div>
+            <div className="inline-flex items-center gap-2 font-mono text-xs text-primary-text">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
               Careers at Resume PRO
             </div>
-            <h1 className="mt-6 text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-              Build the future of resume building.
+            <h1 className="mt-3 font-display text-3xl sm:text-5xl font-normal tracking-tight text-foreground">
+              Help build calmer career tools
             </h1>
-            <p className="mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-muted">
-              We’re an AI-powered team focused on performance, accessibility, privacy, and measurable user success.
+            <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-muted">
+              We focus on typography, parser accuracy, accessibility, and privacy across every workspace feature.
             </p>
-          </motion.div>
+          </div>
 
           <div className="mt-8 grid gap-4 lg:grid-cols-2">
             <div className="space-y-4">
@@ -293,16 +289,16 @@ export default function Careers() {
         </section>
 
         <section className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card">
-            <div className="text-xs sm:text-sm uppercase tracking-[0.28em] text-primary-text font-black">Open roles</div>
-            <div className="mt-4 text-2xl font-black text-foreground">Explore positions</div>
-            <div className="mt-2 text-muted leading-7">
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-card">
+            <div className="font-mono text-xs text-primary-text">Open roles</div>
+            <div className="mt-2 font-display text-2xl font-normal text-foreground">Explore positions</div>
+            <div className="mt-2 text-sm text-muted leading-relaxed">
               Select a role above to preview the application form.
             </div>
           </div>
 
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card">
-            <div className="text-xs sm:text-sm uppercase tracking-[0.28em] text-primary-text font-black">Our values</div>
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-card">
+            <div className="font-mono text-xs text-primary-text">Our values</div>
             <div className="mt-4 space-y-3 text-foreground">
               <div className="flex gap-3">
                 <span className="h-2 w-2 mt-2.5 rounded-full bg-primary shrink-0" aria-hidden="true" />

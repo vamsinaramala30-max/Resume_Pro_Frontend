@@ -17,9 +17,9 @@ export function Badge({
 }) {
   const variants = {
     default: 'bg-surface-elevated text-foreground border-border',
-    gold: 'bg-primary/15 text-primary-text border-primary/30',
+    gold: 'bg-primary/10 text-primary-text border-primary/25',
     blue: 'bg-info/10 text-info border-info/25',
-    purple: 'bg-purple-500/12 text-purple-700 dark:text-purple-200 border-purple-500/25',
+    purple: 'bg-surface-elevated text-muted-foreground border-border',
     emerald: 'bg-success/10 text-success border-success/25',
     amber: 'bg-warning/10 text-warning border-warning/25',
     red: 'bg-error/10 text-error border-error/25',
@@ -27,22 +27,22 @@ export function Badge({
   }
 
   const sizes = {
-    sm: 'px-2.5 py-0.5 text-xs rounded-lg',
-    md: 'px-3 py-1 text-sm rounded-xl',
-    lg: 'px-4 py-1.5 text-base rounded-2xl',
+    sm: 'px-2 py-0.5 text-xs rounded',
+    md: 'px-2.5 py-0.5 text-xs rounded-md',
+    lg: 'px-3 py-1 text-sm rounded-lg',
   }
 
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 font-medium border transition-all',
+        'inline-flex items-center gap-1.5 font-medium border transition-colors',
         variants[variant],
         sizes[size],
         className,
       )}
       {...props}
     >
-      {Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
+      {Icon && <Icon className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />}
       {children}
     </span>
   )
@@ -75,7 +75,7 @@ export function StatusBadge({ status = 'online', size = 'md' }) {
     >
       <span
         className={clsx(
-          'rounded-full animate-pulse',
+          'rounded-full',
           color,
           sizes[size],
         )}

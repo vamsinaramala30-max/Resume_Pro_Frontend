@@ -104,13 +104,13 @@ export default function PublicResume() {
   if (error || !resume) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-3xl border border-border bg-card p-8 text-center shadow-card space-y-4">
+        <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center shadow-card space-y-4">
           <FileX className="h-12 w-12 text-muted mx-auto" />
-          <h1 className="text-xl font-black text-foreground">Resume Not Available</h1>
+          <h1 className="font-display text-2xl font-normal text-foreground">Resume Not Available</h1>
           <p className="text-sm text-muted">{error || 'This resume link is invalid or no longer public.'}</p>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 transition"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
           >
             <Sparkles className="h-4 w-4" /> Build Your Own Resume
           </Link>
@@ -121,23 +121,23 @@ export default function PublicResume() {
 
   return (
     <div className="w-full pb-16 space-y-6">
-      <div className="print-hide rounded-2xl border border-border bg-card p-4 shadow-card flex flex-wrap items-center justify-between gap-4">
+      <div className="print-hide rounded-xl border border-border bg-card p-4 shadow-card flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-black text-foreground">{resume.title || 'Shared Resume'}</h1>
+          <h1 className="text-lg font-medium text-foreground">{resume.title || 'Shared Resume'}</h1>
           <p className="text-xs text-muted">Read-only public view • Built with Resume PRO</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setViewMode((m) => (m === 'sheet' ? 'reader' : 'sheet'))}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
           >
             {viewMode === 'sheet' ? 'Mobile Reader' : 'Print Sheet'}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print
           </button>
@@ -145,7 +145,7 @@ export default function PublicResume() {
             type="button"
             onClick={handleExportDocx}
             disabled={docxBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-hover disabled:opacity-60"
           >
             {docxBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileText className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />}
             DOCX
@@ -154,25 +154,25 @@ export default function PublicResume() {
             type="button"
             onClick={handleExportPdf}
             disabled={pdfBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
           >
             {pdfBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
             {pdfBusy ? 'Generating...' : 'Download PDF'}
           </button>
           <Link
             to="/builder"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary-text hover:bg-primary/20 transition"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-medium text-primary-text hover:bg-primary/20 transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Create Yours
           </Link>
         </div>
       </div>
 
-      <div ref={containerRef} className="rounded-2xl border border-border bg-surface-elevated p-2.5 sm:p-4 overflow-auto">
+      <div ref={containerRef} className="rounded-xl border border-border bg-surface p-2.5 sm:p-4 overflow-auto">
         {viewMode === 'reader' ? (
           <>
             <div className="print-hide max-w-2xl mx-auto rounded-xl border border-border bg-white text-slate-900 p-4 sm:p-6 space-y-4">
-              <h2 className="text-xl font-black text-slate-900">{resume.payload?.basics?.fullName || resume.title || 'Shared Resume'}</h2>
+              <h2 className="font-display text-2xl font-medium text-slate-900">{resume.payload?.basics?.fullName || resume.title || 'Shared Resume'}</h2>
               {resume.payload?.basics?.headline && <p className="text-sm font-semibold text-slate-700">{resume.payload.basics.headline}</p>}
               {resume.payload?.summary?.content && (
                 <div>
