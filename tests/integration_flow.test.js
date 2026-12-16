@@ -13,8 +13,8 @@ import { applyCareerProfileToResume } from '../src/lib/career/careerHelpers.js';
 import { exportResumeToPdf } from '../src/lib/export/pdfExporter.js';
 import { exportResumeToDocx } from '../src/lib/export/docxExporter.js';
 import { SAMPLE_RESUME_DATA } from '../src/lib/templateSamples.js';
-import { PDFParse } from '../../Resume_Pro-Backend/node_modules/pdf-parse/dist/pdf-parse/esm/index.js';
-import mammoth from '../../Resume_Pro-Backend/node_modules/mammoth/lib/index.js';
+import { PDFParse } from 'pdf-parse';
+import mammoth from 'mammoth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

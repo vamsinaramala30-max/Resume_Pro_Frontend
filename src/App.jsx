@@ -22,11 +22,6 @@ import { apiGetAssessmentGate } from './lib/apiAssessment.js'
 
 import './index.css'
 
-const routerFuture = {
-  v7_startTransition: true,
-  v7_relativeSplatPath: true,
-}
-
 const Auth = lazyWithRetry(() => import('./pages/Auth.jsx'))
 const OtpVerify = lazyWithRetry(() => import('./pages/OtpVerify.jsx'))
 const SelectPlan = lazyWithRetry(() => import('./pages/SelectPlan.jsx'))
@@ -317,7 +312,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
-        <Router future={routerFuture}>
+        <Router>
           <AppShell />
         </Router>
       </ThemeProvider>

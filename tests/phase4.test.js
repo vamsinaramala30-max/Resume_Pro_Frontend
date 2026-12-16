@@ -12,8 +12,8 @@ import {
   exportCoverLetterToDocx,
 } from '../src/lib/export/coverLetterExporter.js';
 import { SAMPLE_RESUME_DATA } from '../src/lib/templateSamples.js';
-import { PDFParse } from '../../Resume_Pro-Backend/node_modules/pdf-parse/dist/pdf-parse/esm/index.js';
-import mammoth from '../../Resume_Pro-Backend/node_modules/mammoth/lib/index.js';
+import { PDFParse } from 'pdf-parse';
+import mammoth from 'mammoth';
 
 test('applyApprovedTailoringChanges updates only user-approved sections and preserves untouched resume content', () => {
   const originalSnapshot = JSON.stringify(SAMPLE_RESUME_DATA);

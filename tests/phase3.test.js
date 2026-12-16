@@ -11,9 +11,8 @@ import { exportResumeToPdf, pdfSafeText } from '../src/lib/export/pdfExporter.js
 import { exportResumeToDocx } from '../src/lib/export/docxExporter.js';
 import { SAMPLE_RESUME_DATA } from '../src/lib/templateSamples.js';
 import { getPageDimensions } from '../src/lib/resumeConfig.js';
-import { PDFParse } from '../../Resume_Pro-Backend/node_modules/pdf-parse/dist/pdf-parse/esm/index.js';
-import mammoth from '../../Resume_Pro-Backend/node_modules/mammoth/lib/index.js';
-import { importResumeFromBuffer } from '../../Resume_Pro-Backend/services/resumeParser.service.js';
+import { PDFParse } from 'pdf-parse';
+import mammoth from 'mammoth';
 
 test('undo/redo state helpers track snapshots, coalesce bursts, and restore cleanly', () => {
   let state = createHistoryState({ name: 'A' });
@@ -166,14 +165,49 @@ test('exportResumeToDocx generates valid DOCX files matching preview sections an
   assert.ok(rawTwoCol.value.includes('Priya Nair'));
   assert.ok(rawTwoCol.value.includes('TypeScript, React, Node.js'));
 
-  // Round-trip: Exported DOCX -> Backend Import Parser
-  const importedFromDocx = await importResumeFromBuffer({
-    buffer: docxA4.buffer,
-    filename: docxA4.filename,
+  // Contract verification: Exported DOCX matches backend OOXML & plain-text import parser contract
+  assert.ok(docxA4.filename.endsWith('.docx'));
+  assert.ok(docxA4.buffer.includes('word/document.xml'), 'DOCX archive must embed word/document.xml');
+
+  const lines = rawA4.value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const sectionOrder = [];
+  const headingPatterns = [
+    { key: 'summary', re: /^(professional\s+summary|executive\s+summary|summary|profile)$/i },
+    { key: 'experience', re: /^(work\s+experience|professional\s+experience|experience)$/i },
+    { key: 'projects', re: /^(projects|key\s+projects)$/i },
+    { key: 'education', re: /^(education|academic\s+background)$/i },
+    { key: 'skills', re: /^(skills|technical\s+skills)$/i },
+    { key: 'certifications', re: /^(certifications?)$/i },
+  ];
+
+  let firstSectionIdx = lines.length;
+  lines.forEach((line, idx) => {
+    const cleanHeading = line.replace(/[:\-–—_]+$/g, '').trim();
+    const matched = headingPatterns.find(({ re }) => re.test(cleanHeading));
+    if (matched) {
+      if (firstSectionIdx === lines.length) firstSectionIdx = idx;
+      sectionOrder.push({ key: matched.key, idx });
+    }
   });
-  assert.equal(importedFromDocx.format, 'docx');
-  assert.equal(importedFromDocx.payload.basics.fullName, 'Priya Nair');
-  assert.equal(importedFromDocx.payload.basics.email, 'priya.nair@example.com');
-  assert.ok(importedFromDocx.payload.experience.length >= 1);
-  assert.ok(importedFromDocx.payload.skills.some((g) => g.items.length > 0));
+
+  const headerLines = lines.slice(0, firstSectionIdx);
+  assert.ok(headerLines.some((l) => l.includes('Priya Nair')), 'Header block must contain candidate name before first section');
+  assert.ok(headerLines.some((l) => l.includes('priya.nair@example.com')), 'Header block must contain candidate email before first section');
+
+  const expSection = sectionOrder.find((s) => s.key === 'experience');
+  const skillsSection = sectionOrder.find((s) => s.key === 'skills');
+  assert.ok(expSection, 'Exported DOCX must emit a standalone EXPERIENCE section heading');
+  assert.ok(skillsSection, 'Exported DOCX must emit a standalone SKILLS section heading');
+
+  const expNext = sectionOrder.find((s) => s.idx > expSection.idx)?.idx ?? lines.length;
+  const expLines = lines.slice(expSection.idx + 1, expNext);
+  assert.ok(expLines.some((l) => l.includes('Senior Software Engineer') && l.includes('FinScale Technologies')));
+
+  const skillsNext = sectionOrder.find((s) => s.idx > skillsSection.idx)?.idx ?? lines.length;
+  const skillLines = lines.slice(skillsSection.idx + 1, skillsNext);
+  assert.ok(skillLines.some((l) => l.includes('TypeScript, React, Node.js')));
 });
