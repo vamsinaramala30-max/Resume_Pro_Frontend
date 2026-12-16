@@ -86,6 +86,50 @@ export function extractApiErrorMessage(json, fallback = 'Request failed') {
   return fallback;
 }
 
+export function parseRetryAfterSeconds(headers, json) {
+  const detailVal = Number(json?.error?.details?.retryAfterSeconds ?? json?.details?.retryAfterSeconds);
+  if (Number.isFinite(detailVal) && detailVal > 0) {
+    return Math.ceil(detailVal);
+  }
+  if (!headers || typeof headers.get !== 'function') return null;
+
+  const retryAfter = headers.get('retry-after');
+  if (retryAfter) {
+    const secs = Number(retryAfter);
+    if (Number.isFinite(secs) && secs > 0) {
+      return Math.ceil(secs);
+    }
+    const ts = Date.parse(retryAfter);
+    if (Number.isFinite(ts)) {
+      const diffSec = Math.ceil((ts - Date.now()) / 1000);
+      if (diffSec > 0) return diffSec;
+    }
+  }
+
+  const rateLimitReset = headers.get('ratelimit-reset');
+  if (rateLimitReset) {
+    const resetSecs = Number(rateLimitReset);
+    if (Number.isFinite(resetSecs) && resetSecs > 0) {
+      return Math.ceil(resetSecs);
+    }
+  }
+  return null;
+}
+
+export function buildApiErrorFromResponse(res, json, fallbackMessage = 'Request failed') {
+  const errCode = json?.error?.code || json?.code;
+  const err = new Error(extractApiErrorMessage(json, fallbackMessage));
+  err.status = res?.status;
+  err.code = errCode;
+  err.details = json?.error?.details || json?.details;
+  const retryAfterSeconds = parseRetryAfterSeconds(res?.headers, json);
+  if (retryAfterSeconds !== null) {
+    err.retryAfterSeconds = retryAfterSeconds;
+    err.retryAfterMs = retryAfterSeconds * 1000;
+  }
+  return err;
+}
+
 export async function apiRequest(path, options = {}) {
   const {
     method = 'GET',
@@ -215,11 +259,7 @@ export async function apiRequest(path, options = {}) {
     }
 
     if (!res.ok) {
-      const err = new Error(extractApiErrorMessage(json, res.statusText || 'Request failed'));
-      err.status = res.status;
-      err.code = errCode;
-      err.details = json?.error?.details;
-      throw err;
+      throw buildApiErrorFromResponse(res, json, res.statusText || 'Request failed');
     }
 
     return json;

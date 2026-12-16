@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import AIQuotaBadge from '../ai/AIQuotaBadge.jsx';
 import { getScoreColor } from '../../lib/atsScore.js';
+import { normalizeLocalAtsScore } from '../../lib/ai/atsContract.js';
 import { isPremiumUser } from '../../lib/premium.js';
 
 export default function WorkspaceToolbar({
@@ -86,7 +87,8 @@ export default function WorkspaceToolbar({
           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
           : 'border-border bg-surface text-muted';
 
-  const scoreColor = getScoreColor(ats.total);
+  const safeAts = normalizeLocalAtsScore(ats);
+  const scoreColor = safeAts.hasScore ? getScoreColor(safeAts.total) : 'var(--muted)';
 
   const runMoreAction = (fn) => {
     setMoreOpen(false);
@@ -144,14 +146,18 @@ export default function WorkspaceToolbar({
 
             <span
               className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-mono font-medium tabular-nums text-foreground"
-              aria-label={`ATS score ${ats.total} percent, grade ${ats.grade}`}
+              aria-label={
+                safeAts.hasScore
+                  ? `ATS score ${safeAts.total} percent, grade ${safeAts.grade}`
+                  : 'ATS score unavailable'
+              }
             >
               <span
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: scoreColor }}
                 aria-hidden="true"
               />
-              ATS {ats.total}% ({ats.grade})
+              {safeAts.hasScore ? `ATS ${safeAts.total}% (${safeAts.grade})` : 'ATS —'}
             </span>
 
             {token && (

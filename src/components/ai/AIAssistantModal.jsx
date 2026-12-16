@@ -18,6 +18,7 @@ import { apiAIChat } from '../../lib/api.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
 import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
+import { formatAIErrorState } from '../../lib/ai/chatHelpers.js'
 
 const QUICK_ACTIONS = [
   { id: 'objective', label: 'Review Profile', icon: BookOpen, prompt: 'Review my resume profile and suggest the highest-impact improvements, explaining why each helps.' },
@@ -40,10 +41,15 @@ export default function AIAssistantModal({ onClose }) {
 
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [errorInfo, setErrorInfo] = useState(null)
+  const [retryUntil, setRetryUntil] = useState(0)
+  const [cooldownSeconds, setCooldownSeconds] = useState(0)
   const [lastFailedText, setLastFailedText] = useState('')
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
+  const inFlightRef = useRef(false)
+  const abortControllerRef = useRef(null)
+  const requestIdRef = useRef(0)
 
   const headerTitle = useMemo(() => 'ResumeCopilot AI', [])
 
@@ -53,17 +59,39 @@ export default function AIAssistantModal({ onClose }) {
 
   useEffect(() => {
     inputRef.current?.focus()
+    return () => abortControllerRef.current?.abort()
   }, [])
+
+  useEffect(() => {
+    if (!retryUntil || retryUntil <= Date.now()) {
+      setCooldownSeconds(0)
+      return undefined
+    }
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000))
+      setCooldownSeconds(remaining)
+      if (remaining <= 0) setRetryUntil(0)
+    }
+    update()
+    const id = window.setInterval(update, 500)
+    return () => window.clearInterval(id)
+  }, [retryUntil])
 
   const sendMessage = async (userContent, { isRetry = false } = {}) => {
     const messageText = String(userContent || '').trim()
-    if (!messageText || busy) return
+    if (!messageText || inFlightRef.current || busy) return
+    if (cooldownSeconds > 0 || (retryUntil && retryUntil > Date.now())) return
     if (!token) {
-      setError('Please sign in to use ResumeCopilot AI.')
+      setErrorInfo({ kind: 'auth', message: 'Please sign in to use ResumeCopilot AI.', retryable: false })
       return
     }
 
-    setError(null)
+    inFlightRef.current = true
+    const reqId = ++requestIdRef.current
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
+    setErrorInfo(null)
     setLastFailedText('')
     const chatMessages = buildChatPayloadMessages(messages, isRetry ? '' : messageText, 20)
     if (!isRetry) {
@@ -77,18 +105,28 @@ export default function AIAssistantModal({ onClose }) {
       const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
       const resumeContext = buildAiProfileContext(resumeDraft, user)
 
-      const response = await apiAIChat(chatMessages, resumeContext)
+      const response = await apiAIChat(chatMessages, resumeContext, { signal: controller.signal })
+      if (requestIdRef.current !== reqId) return
       if (response?.message) {
         setMessages((prev) => [...prev, { id: 'a_' + Date.now(), role: 'assistant', text: response.message }])
       } else {
-        setError('AI returned an empty response. Please retry.')
+        setErrorInfo({ kind: 'error', message: 'AI returned an empty response. Please retry.', retryable: true })
         setLastFailedText(messageText)
       }
     } catch (err) {
-      setError(err?.message || 'Failed to connect to AI service.')
+      if (err?.name === 'AbortError' || requestIdRef.current !== reqId) return
+      const formatted = formatAIErrorState(err, 'Failed to connect to AI service.')
+      setErrorInfo(formatted)
       setLastFailedText(messageText)
+      if (formatted.kind === 'rate_limit' && formatted.retryAfterSeconds > 0) {
+        setRetryUntil(Date.now() + formatted.retryAfterSeconds * 1000)
+      }
     } finally {
-      setBusy(false)
+      if (requestIdRef.current === reqId) {
+        inFlightRef.current = false
+        abortControllerRef.current = null
+        setBusy(false)
+      }
     }
   }
 
@@ -114,8 +152,7 @@ export default function AIAssistantModal({ onClose }) {
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       <motion.div
-        className="relative w-full max-w-2xl rounded-2xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
-        style={{ height: '640px' }}
+        className="relative w-full max-w-2xl h-[min(640px,calc(100dvh-2rem))] rounded-2xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
         initial={{ y: 8, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -151,7 +188,7 @@ export default function AIAssistantModal({ onClose }) {
                     : 'max-w-[85%] rounded-xl px-4 py-2.5 bg-surface-elevated border border-border text-foreground'
                 }
               >
-                <div className="text-sm leading-relaxed whitespace-pre-wrap">{m.text}</div>
+                <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">{m.text}</div>
               </div>
             </div>
           ))}
@@ -167,18 +204,21 @@ export default function AIAssistantModal({ onClose }) {
             </div>
           )}
 
-          {error && (
+          {errorInfo && (
             <div className="flex justify-center">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-error/10 border border-error/25 text-error">
-                <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
-                <span className="text-sm">{error}</span>
-                {lastFailedText && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-2 rounded-lg bg-error/10 border border-error/25 text-error max-w-full">
+                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span className="text-sm break-words">{errorInfo.message}</span>
+                {errorInfo.retryable && lastFailedText && (
                   <button
+                    type="button"
                     onClick={handleRetry}
-                    className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 bg-error/15 hover:bg-error/25 rounded text-xs font-medium transition-colors"
+                    disabled={busy || cooldownSeconds > 0}
+                    className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 bg-error/15 hover:bg-error/25 disabled:opacity-50 rounded text-xs font-medium transition-colors"
                     aria-label="Retry"
                   >
-                    <RefreshCw className="w-3 h-3" strokeWidth={1.5} /> Retry
+                    <RefreshCw className="w-3 h-3" strokeWidth={1.5} />
+                    {cooldownSeconds > 0 ? `Retry in ${cooldownSeconds}s` : 'Retry'}
                   </button>
                 )}
               </div>
@@ -195,8 +235,9 @@ export default function AIAssistantModal({ onClose }) {
               {QUICK_ACTIONS.slice(0, 4).map((action) => (
                 <button
                   key={action.id}
+                  type="button"
                   onClick={() => sendMessage(action.prompt)}
-                  disabled={busy}
+                  disabled={busy || cooldownSeconds > 0}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-elevated border border-border text-foreground hover:bg-surface-hover transition-colors disabled:opacity-50"
                 >
                   <action.icon className="w-3.5 h-3.5 text-muted" strokeWidth={1.5} />
@@ -214,13 +255,13 @@ export default function AIAssistantModal({ onClose }) {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about your resume or career"
+              placeholder={cooldownSeconds > 0 ? `Rate limited — wait ${cooldownSeconds}s` : 'Ask about your resume or career'}
               disabled={busy}
-              className="flex-1 px-3.5 py-2.5 rounded-lg bg-surface border border-input text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors disabled:opacity-50"
+              className="min-w-0 flex-1 px-3.5 py-2.5 rounded-lg bg-surface border border-input text-base sm:text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors disabled:opacity-50"
             />
             <button
               type="submit"
-              disabled={busy || !input.trim()}
+              disabled={busy || cooldownSeconds > 0 || !input.trim()}
               className="px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[64px]"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" strokeWidth={1.5} />}

@@ -1,4 +1,4 @@
-import { apiRequest, extractApiErrorMessage, getApiBase, getApiBaseSync, refreshAccessToken } from './apiClient.js';
+import { apiRequest, buildApiErrorFromResponse, getApiBase, getApiBaseSync, refreshAccessToken } from './apiClient.js';
 import { readJSON, STORAGE_KEYS } from './storage.js';
 import { clearAuthSession } from './authStore.js';
 import { isJwtExpired } from './jwt.js';
@@ -136,12 +136,13 @@ export async function apiAIUsage() {
   return apiRequest('/ai/usage', { method: 'GET', auth: true });
 }
 
-export async function apiAIChat(messages, resumeContext, { signal } = {}) {
+export async function apiAIChat(messages, resumeContext, { signal, timeoutMs = 45_000 } = {}) {
   return apiRequest('/ai/chat', {
     method: 'POST',
     auth: true,
     body: { messages, resumeContext },
     signal,
+    timeoutMs,
   });
 }
 
@@ -178,10 +179,7 @@ export async function apiAIStream(messages, resumeContext, { signal } = {}) {
     if (response.status === 403 && json?.error?.code === 'ACCOUNT_SUSPENDED') {
       clearAuthSession();
     }
-    const err = new Error(extractApiErrorMessage(json, response.statusText || 'AI stream failed'));
-    err.status = response.status;
-    err.code = json?.error?.code || json?.code;
-    throw err;
+    throw buildApiErrorFromResponse(response, json, response.statusText || 'AI stream failed');
   }
   return response.body;
 }
@@ -210,19 +208,22 @@ export async function apiAITailor(resumeData, jobDescription, targetRole = '') {
   });
 }
 
-export async function apiAIATS(resumeData, jobDescription = '') {
+export async function apiAIATS(resumeData, jobDescription = '', { signal, timeoutMs = 45_000 } = {}) {
   return apiRequest('/ai/ats', {
     method: 'POST',
     auth: true,
     body: { resumeData, jobDescription },
+    signal,
+    timeoutMs,
   });
 }
 
-export async function apiAIDiagnostic(resumeData, jobDescription = '') {
+export async function apiAIDiagnostic(resumeData, jobDescription = '', { signal } = {}) {
   return apiRequest('/ai/analyze', {
     method: 'POST',
     auth: true,
     body: { section: 'ats', data: resumeData, jobDescription },
+    signal,
   });
 }
 

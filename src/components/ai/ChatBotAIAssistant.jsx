@@ -17,6 +17,7 @@ import { apiAIChat, apiAIUsage } from '../../lib/api.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
 import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
+import { formatAIErrorState } from '../../lib/ai/chatHelpers.js'
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../../lib/motionConfig.js'
 import AIQuotaBadge from './AIQuotaBadge.jsx'
 
@@ -41,6 +42,8 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const shouldReduceMotion = useReducedMotion()
   const canMotion = isMotionDomAvailable() && !shouldReduceMotion
   const abortControllerRef = useRef(null)
+  const inFlightRef = useRef(false)
+  const requestIdRef = useRef(0)
   const listRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -70,7 +73,9 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
 
   const [input, setInput] = useState('')
   const [isThinking, setIsThinking] = useState(false)
-  const [error, setError] = useState(null)
+  const [errorInfo, setErrorInfo] = useState(null)
+  const [retryUntil, setRetryUntil] = useState(0)
+  const [cooldownSeconds, setCooldownSeconds] = useState(0)
   const [lastFailedText, setLastFailedText] = useState('')
   const [copiedId, setCopiedId] = useState(null)
   const [quotaInfo, setQuotaInfo] = useState({ usage: null, available: null, loading: false, error: '' })
@@ -81,14 +86,35 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   useEffect(() => {
     const curUserId = user?.id || null
     if (prevUserIdRef.current && prevUserIdRef.current !== curUserId) {
+      requestIdRef.current += 1
       abortControllerRef.current?.abort()
+      abortControllerRef.current = null
+      inFlightRef.current = false
+      setIsThinking(false)
       setMessages([DEFAULT_WELCOME])
       setQuotaInfo({ usage: null, available: null, loading: false, error: '' })
-      setError(null)
+      setErrorInfo(null)
+      setRetryUntil(0)
+      setCooldownSeconds(0)
       setLastFailedText('')
     }
     prevUserIdRef.current = curUserId
   }, [user?.id])
+
+  useEffect(() => {
+    if (!retryUntil || retryUntil <= Date.now()) {
+      setCooldownSeconds(0)
+      return undefined
+    }
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000))
+      setCooldownSeconds(remaining)
+      if (remaining <= 0) setRetryUntil(0)
+    }
+    update()
+    const id = window.setInterval(update, 500)
+    return () => window.clearInterval(id)
+  }, [retryUntil])
 
   useEffect(() => {
     if (!open) return undefined
@@ -155,15 +181,22 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
 
   const send = async (text, { isRetry = false } = {}) => {
     const trimmed = String(text || '').trim()
-    if (!trimmed || isThinking) return
+    if (!trimmed || inFlightRef.current || isThinking) return
+    if (cooldownSeconds > 0 || (retryUntil && retryUntil > Date.now())) return
 
     if (!token) {
-      setError('Please sign in to chat with ResumeCopilot.')
+      setErrorInfo({
+        kind: 'auth',
+        message: 'Please sign in to chat with ResumeCopilot.',
+        retryable: false,
+      })
       return
     }
 
-    if (abortControllerRef.current) abortControllerRef.current.abort()
-    abortControllerRef.current = new AbortController()
+    inFlightRef.current = true
+    const reqId = ++requestIdRef.current
+    const controller = new AbortController()
+    abortControllerRef.current = controller
 
     const chatMessages = buildChatPayloadMessages(messages, isRetry ? '' : trimmed, 20)
     if (!isRetry) {
@@ -173,7 +206,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     }
 
     setIsThinking(true)
-    setError(null)
+    setErrorInfo(null)
     setLastFailedText('')
 
     try {
@@ -182,21 +215,37 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
       const resumeContext = buildAiProfileContext(resumeDraft, user)
 
       const data = await apiAIChat(chatMessages, resumeContext, {
-        signal: abortControllerRef.current.signal,
+        signal: controller.signal,
       })
+      if (requestIdRef.current !== reqId) return
       if (data?.aiUsage) {
         setQuotaInfo((prev) => ({ ...prev, usage: data.aiUsage, available: true, error: '' }))
       }
-      const reply = data?.message || 'No response received.'
+      const reply = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : ''
+      if (!reply) {
+        setErrorInfo({
+          kind: 'error',
+          message: 'AI returned an empty response. Please retry.',
+          retryable: true,
+        })
+        setLastFailedText(trimmed)
+        return
+      }
       setMessages((m) => [...m, { id: 'a_' + Date.now(), role: 'assistant', text: reply, timestamp: Date.now() }])
     } catch (err) {
-      if (err?.name === 'AbortError') return
-      const userMessage = err?.message || 'Failed to connect to AI service. No usage was deducted.'
-      setError(userMessage)
+      if (err?.name === 'AbortError' || requestIdRef.current !== reqId) return
+      const formatted = formatAIErrorState(err, 'Failed to connect to AI service. No usage was deducted.')
+      setErrorInfo(formatted)
       setLastFailedText(trimmed)
+      if (formatted.kind === 'rate_limit' && formatted.retryAfterSeconds > 0) {
+        setRetryUntil(Date.now() + formatted.retryAfterSeconds * 1000)
+      }
     } finally {
-      setIsThinking(false)
-      abortControllerRef.current = null
+      if (requestIdRef.current === reqId) {
+        inFlightRef.current = false
+        abortControllerRef.current = null
+        setIsThinking(false)
+      }
     }
   }
 
@@ -223,7 +272,14 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   }
 
   const clearConversation = () => {
-    setError(null)
+    requestIdRef.current += 1
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    inFlightRef.current = false
+    setIsThinking(false)
+    setErrorInfo(null)
+    setRetryUntil(0)
+    setCooldownSeconds(0)
     setLastFailedText('')
     setMessages([
       {
@@ -332,7 +388,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                     )}
                   </div>
                   <div
-                    className="rounded-2xl rounded-tl-sm border border-[var(--copilot-border)] border-l-2 border-l-[var(--copilot)] bg-card px-3.5 py-2.5 text-sm text-foreground leading-relaxed shadow-card"
+                    className="rounded-2xl rounded-tl-sm border border-[var(--copilot-border)] border-l-2 border-l-[var(--copilot)] bg-card px-3.5 py-2.5 text-sm text-foreground leading-relaxed shadow-card break-words"
                     style={{ whiteSpace: 'pre-wrap' }}
                   >
                     {m.text}
@@ -340,7 +396,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                 </div>
               ) : (
                 <div
-                  className="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-[var(--copilot)] text-[var(--copilot-foreground)] font-medium text-sm leading-relaxed shadow-sm"
+                  className="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-[var(--copilot)] text-[var(--copilot-foreground)] font-medium text-sm leading-relaxed shadow-sm break-words"
                   style={{ whiteSpace: 'pre-wrap' }}
                 >
                   {m.text}
@@ -359,17 +415,22 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
           </div>
         )}
 
-        {error && (
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-error/10 border border-error/25 text-error text-xs">
+        {errorInfo && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-xl bg-error/10 border border-error/25 text-error text-xs"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1">{error}</span>
-            {token && (
+            <span className="flex-1 min-w-[180px] break-words">{errorInfo.message}</span>
+            {token && errorInfo.retryable && (
               <button
                 type="button"
                 onClick={retryLastMessage}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-error/15 hover:bg-error/25 rounded-md font-medium shrink-0 cursor-pointer"
+                disabled={isThinking || cooldownSeconds > 0}
+                className="inline-flex items-center gap-1 px-2 py-1 bg-error/15 hover:bg-error/25 disabled:opacity-50 rounded-md font-medium shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
-                <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                {cooldownSeconds > 0 ? `Retry in ${cooldownSeconds}s` : 'Retry'}
               </button>
             )}
           </div>
@@ -386,8 +447,9 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
               <button
                 key={i}
                 type="button"
+                disabled={isThinking || cooldownSeconds > 0}
                 onClick={() => send(p.text)}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--copilot-border)] bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-[var(--copilot)] hover:bg-[var(--copilot-tint)] hover:text-[var(--copilot-text)] cursor-pointer"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--copilot-border)] bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-[var(--copilot)] hover:bg-[var(--copilot-tint)] hover:text-[var(--copilot-text)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Sparkles className="h-3 w-3 text-[var(--copilot-text)] shrink-0" aria-hidden="true" />
                 <span>{p.label}</span>
@@ -406,15 +468,15 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
             onKeyDown={handleKeyDown}
             rows={1}
             aria-label="Ask AI assistant"
-            placeholder="Ask about bullets, ATS score, or roles"
+            placeholder={cooldownSeconds > 0 ? `Rate limited — wait ${cooldownSeconds}s` : 'Ask about bullets, ATS score, or roles'}
             disabled={isThinking}
             className="flex-1 min-h-[38px] max-h-28 resize-none bg-transparent px-1.5 py-2 text-base sm:text-sm text-foreground placeholder:text-muted outline-none disabled:opacity-50"
           />
           <button
             type="submit"
-            disabled={isThinking || !input.trim()}
+            disabled={isThinking || cooldownSeconds > 0 || !input.trim()}
             aria-label="Send message"
-            className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-lg bg-[var(--copilot)] font-medium text-xs text-[var(--copilot-foreground)] transition-colors hover:bg-[var(--copilot-hover)] disabled:opacity-45 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-lg bg-[var(--copilot)] font-medium text-xs text-[var(--copilot-foreground)] transition-colors hover:bg-[var(--copilot-hover)] disabled:opacity-45 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
             {isThinking ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

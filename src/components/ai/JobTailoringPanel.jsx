@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Sparkles,
   Loader2,
@@ -28,11 +28,13 @@ export default function JobTailoringPanel({
   const [result, setResult] = useState(null);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [appliedBanner, setAppliedBanner] = useState('');
+  const inFlightRef = useRef(false);
 
-  const jdText = data.meta?.targetJobDescription || '';
-  const targetRole = data.meta?.targetRole || '';
+  const jdText = data?.meta?.targetJobDescription || '';
+  const targetRole = data?.meta?.targetRole || '';
 
   const handleAnalyzeAndTailor = async () => {
+    if (inFlightRef.current || busy) return;
     if (!token) {
       onRequireAuth?.();
       return;
@@ -41,6 +43,7 @@ export default function JobTailoringPanel({
       setError('Please paste a job description (at least 30 characters) to analyze and tailor your resume.');
       return;
     }
+    inFlightRef.current = true;
     setBusy(true);
     setError('');
     setAppliedBanner('');
@@ -52,6 +55,7 @@ export default function JobTailoringPanel({
     } catch (err) {
       setError(err?.message || 'Unable to tailor resume for this job description.');
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   };

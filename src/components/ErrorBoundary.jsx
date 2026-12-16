@@ -23,10 +23,23 @@ export class ErrorBoundary extends Component {
       return
     }
     this.setState({ hasError: false, error: null, errorInfo: null })
+    this.props.onReset?.()
   }
 
   render() {
     if (!this.state.hasError) return this.props.children
+
+    if (typeof this.props.fallback === 'function') {
+      return this.props.fallback({
+        error: this.state.error,
+        errorInfo: this.state.errorInfo,
+        onRetry: this.handleRetry,
+      })
+    }
+
+    if (this.props.fallback) {
+      return this.props.fallback
+    }
 
     return (
       <ErrorFallback

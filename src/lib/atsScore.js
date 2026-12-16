@@ -30,21 +30,29 @@ export function calculateATSScore(rawResume) {
   }
 
   const data = normalizeResumePayload(rawResume);
+  const basics = data?.basics || {};
+  const summary = data?.summary || {};
+  const experience = Array.isArray(data?.experience) ? data.experience : [];
+  const projects = Array.isArray(data?.projects) ? data.projects : [];
+  const education = Array.isArray(data?.education) ? data.education : [];
+  const skills = Array.isArray(data?.skills) ? data.skills : [];
+  const certifications = Array.isArray(data?.certifications) ? data.certifications : [];
+  const achievements = Array.isArray(data?.achievements) ? data.achievements : [];
   const tips = [];
 
   // Contact (15)
   let contactScore = 0;
-  if (data.basics.fullName) contactScore += 4;
+  if (basics.fullName) contactScore += 4;
   else tips.push('Add your full name.');
-  if (data.basics.email && data.basics.email.includes('@')) contactScore += 4;
+  if (basics.email && basics.email.includes('@')) contactScore += 4;
   else tips.push('Add a valid email address.');
-  if (data.basics.phone) contactScore += 3;
-  if (data.basics.linkedin || data.basics.website || data.basics.github) contactScore += 4;
+  if (basics.phone) contactScore += 3;
+  if (basics.linkedin || basics.website || basics.github) contactScore += 4;
   else tips.push('Add a LinkedIn, GitHub, or portfolio link.');
 
   // Summary (15)
   let summaryScore = 0;
-  const summaryWords = countWords(data.summary.content);
+  const summaryWords = countWords(summary.content);
   if (summaryWords >= 25) summaryScore = 15;
   else if (summaryWords >= 12) summaryScore = 10;
   else if (summaryWords > 0) summaryScore = 5;
@@ -52,9 +60,9 @@ export function calculateATSScore(rawResume) {
 
   // Experience (25)
   let experienceScore = 0;
-  if (data.experience.length > 0) {
+  if (experience.length > 0) {
     experienceScore += 10;
-    const allBullets = data.experience.flatMap((e) => [e.summary, ...(e.bullets || [])]).filter(Boolean);
+    const allBullets = experience.flatMap((e) => [e?.summary, ...(Array.isArray(e?.bullets) ? e.bullets : [])]).filter(Boolean);
     if (allBullets.length >= 4) experienceScore += 10;
     else if (allBullets.length >= 1) experienceScore += 5;
     else tips.push('Add bullet points under your work experience.');
@@ -68,16 +76,16 @@ export function calculateATSScore(rawResume) {
 
   // Projects (15)
   let projectsScore = 0;
-  if (data.projects.length >= 2) projectsScore = 15;
-  else if (data.projects.length === 1) projectsScore = 9;
+  if (projects.length >= 2) projectsScore = 15;
+  else if (projects.length === 1) projectsScore = 9;
   else tips.push('Include 1-3 key projects with measurable outcomes.');
 
   // Education (10)
-  const educationScore = data.education.length > 0 ? 10 : 0;
+  const educationScore = education.length > 0 ? 10 : 0;
   if (!educationScore) tips.push('Add your education credentials.');
 
   // Skills (15)
-  const totalSkills = data.skills.reduce((acc, g) => acc + (g.items?.length || 0), 0);
+  const totalSkills = skills.reduce((acc, g) => acc + (Array.isArray(g?.items) ? g.items.length : 0), 0);
   let skillsScore = 0;
   if (totalSkills >= 10) skillsScore = 15;
   else if (totalSkills >= 5) skillsScore = 10;
@@ -85,7 +93,7 @@ export function calculateATSScore(rawResume) {
   else tips.push('Add relevant technical and domain skills.');
 
   // Extras (5)
-  const extrasScore = data.certifications.length > 0 || data.achievements.length > 0 ? 5 : 0;
+  const extrasScore = certifications.length > 0 || achievements.length > 0 ? 5 : 0;
 
   const total = Math.min(
     100,
@@ -93,13 +101,13 @@ export function calculateATSScore(rawResume) {
   );
 
   // Extended transparent diagnostic signals aligned with backend deterministic ATS analyzer
-  const hidden = new Set(data.meta?.hiddenSections || []);
-  const design = data.meta?.design || {};
-  const expBullets = data.experience.flatMap((e) => e.bullets || []).filter(Boolean);
-  const allListedSkills = data.skills.flatMap((g) => g.items || []).filter(Boolean);
+  const hidden = new Set(data?.meta?.hiddenSections || []);
+  const design = data?.meta?.design || {};
+  const expBullets = experience.flatMap((e) => (Array.isArray(e?.bullets) ? e.bullets : [])).filter(Boolean);
+  const allListedSkills = skills.flatMap((g) => (Array.isArray(g?.items) ? g.items : [])).filter(Boolean);
   const backingText = [
-    ...data.experience.flatMap((e) => [e.role, e.summary, ...(e.bullets || [])]),
-    ...data.projects.flatMap((p) => [p.name, p.description, ...(p.techStack || []), ...(p.bullets || [])]),
+    ...experience.flatMap((e) => [e?.role, e?.summary, ...(Array.isArray(e?.bullets) ? e.bullets : [])]),
+    ...projects.flatMap((p) => [p?.name, p?.description, ...(Array.isArray(p?.techStack) ? p.techStack : []), ...(Array.isArray(p?.bullets) ? p.bullets : [])]),
   ]
     .filter(Boolean)
     .join(' ');
@@ -107,20 +115,20 @@ export function calculateATSScore(rawResume) {
 
   let formattingDeductions = 0;
   if (TWO_COLUMN_TEMPLATES.has(design.templateId || 'ats')) formattingDeductions += 8;
-  if (data.basics.showPhoto && (design.templateId || 'ats') !== 'ats') formattingDeductions += 6;
+  if (basics.showPhoto && (design.templateId || 'ats') !== 'ats') formattingDeductions += 6;
   if (expBullets.some((b) => countWords(b) > 42)) formattingDeductions += 10;
   if (expBullets.some((b) => countWords(b) < 5)) formattingDeductions += 6;
-  if (data.experience.some((e) => !e.startDate && !e.endDate && !e.current)) formattingDeductions += 8;
-  if (/\b(I|me|my|mine)\b/.test(data.summary.content || '')) formattingDeductions += 5;
+  if (experience.some((e) => !e?.startDate && !e?.endDate && !e?.current)) formattingDeductions += 8;
+  if (/\b(I|me|my|mine)\b/.test(summary.content || '')) formattingDeductions += 5;
   const formattingScore = Math.min(100, Math.max(30, 100 - formattingDeductions));
 
   const completeChecks = [
-    Boolean(data.basics.fullName && data.basics.email),
+    Boolean(basics.fullName && basics.email),
     summaryWords >= 12 && !hidden.has('summary'),
-    data.experience.length > 0 && !hidden.has('experience'),
-    data.education.length > 0 && !hidden.has('education'),
+    experience.length > 0 && !hidden.has('experience'),
+    education.length > 0 && !hidden.has('education'),
     totalSkills >= 3 && !hidden.has('skills'),
-    data.projects.length > 0 && !hidden.has('projects'),
+    projects.length > 0 && !hidden.has('projects'),
   ];
   const sectionCompletenessScore = Math.round(
     (completeChecks.filter(Boolean).length / completeChecks.length) * 100

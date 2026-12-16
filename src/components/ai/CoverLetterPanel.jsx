@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mail,
   Sparkles,
@@ -60,6 +60,7 @@ export default function CoverLetterPanel({
   const [busy, setBusy] = useState(''); // '' | 'generate' | 'grammar' | 'save' | 'pdf' | 'docx'
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const aiInFlightRef = useRef(false);
 
   const loadSaved = useCallback(async () => {
     const local = readJSON(LOCAL_LETTERS_KEY, []) || [];
@@ -95,17 +96,19 @@ export default function CoverLetterPanel({
   };
 
   const handleGenerate = async () => {
+    if (aiInFlightRef.current || busy) return;
     if (!token) {
       onRequireAuth?.();
       return;
     }
+    aiInFlightRef.current = true;
     setBusy('generate');
     setError('');
     try {
       const res = await apiAICoverLetter({
         resumeData: data,
-        jobDescription: data.meta?.targetJobDescription || '',
-        targetRole: letter.targetRole || data.meta?.targetRole || data.basics?.headline || '',
+        jobDescription: data?.meta?.targetJobDescription || '',
+        targetRole: letter.targetRole || data?.meta?.targetRole || data?.basics?.headline || '',
         companyName: letter.companyName,
         hiringManager: letter.hiringManager,
         tone: letter.tone,
@@ -131,12 +134,14 @@ export default function CoverLetterPanel({
     } catch (err) {
       setError(err?.message || 'Unable to generate cover letter.');
     } finally {
+      aiInFlightRef.current = false;
       setBusy('');
     }
   };
 
   const handleGrammarPolish = async () => {
-    if (!token || !letter.body.trim()) return;
+    if (aiInFlightRef.current || busy || !token || !letter.body.trim()) return;
+    aiInFlightRef.current = true;
     setBusy('grammar');
     setError('');
     try {
@@ -149,6 +154,7 @@ export default function CoverLetterPanel({
     } catch (err) {
       setError(err?.message || 'Unable to polish cover letter.');
     } finally {
+      aiInFlightRef.current = false;
       setBusy('');
     }
   };

@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import WorkspaceToolbar from '../components/builder/WorkspaceToolbar.jsx';
 import { FloatingContextDock } from '../components/ui/MotionPrimitives.jsx';
+import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
+import { ErrorState } from '../components/ui/StateViews.jsx';
 import PreviewPane from '../components/builder/PreviewPane.jsx';
 import BasicsSection from '../components/builder/sections/BasicsSection.jsx';
 import SummarySection from '../components/builder/sections/SummarySection.jsx';
@@ -651,6 +653,23 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       setAiQuota((prev) => ({ ...prev, usage: aiUsage, available: true, error: '' }));
     }
   }, []);
+
+  const aiQuotaWithRefresh = useMemo(
+    () => ({ ...aiQuota, refresh: refreshAiQuota }),
+    [aiQuota, refreshAiQuota]
+  );
+
+  const renderPanelFallback = useCallback(
+    (panelName) =>
+      ({ error, onRetry }) => (
+        <ErrorState
+          title={`${panelName} encountered an issue`}
+          message={error?.message || 'Unable to display this panel. Your resume draft remains safe.'}
+          onRetry={onRetry}
+        />
+      ),
+    []
+  );
 
   const requireAiAuth = useCallback(() => {
     addToast('info', 'Sign in required', 'Please sign in to use AI features.');
@@ -1310,54 +1329,61 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             )}
 
             {activeSection === 'ats' && (
-              <Suspense fallback={sectionSkeleton}>
-                <ATSAnalysisPanel
-                  data={data}
-                  user={user}
-                  token={token}
-                  aiQuota={aiQuota}
-                  onUpdateTargetMeta={(patch) =>
-                    setData((p) => ({ ...p, meta: { ...p.meta, ...patch } }))
-                  }
-                  onQuotaUpdate={updateQuotaFromResponse}
-                  onRequireAuth={requireAiAuth}
-                />
-              </Suspense>
+              <ErrorBoundary fallback={renderPanelFallback('ATS Analysis')}>
+                <Suspense fallback={sectionSkeleton}>
+                  <ATSAnalysisPanel
+                    data={data}
+                    ats={ats}
+                    user={user}
+                    token={token}
+                    aiQuota={aiQuotaWithRefresh}
+                    onUpdateTargetMeta={(patch) =>
+                      setData((p) => ({ ...p, meta: { ...(p?.meta || {}), ...patch } }))
+                    }
+                    onQuotaUpdate={updateQuotaFromResponse}
+                    onRequireAuth={requireAiAuth}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {activeSection === 'tailor' && (
-              <Suspense fallback={sectionSkeleton}>
-                <JobTailoringPanel
-                  data={data}
-                  user={user}
-                  token={token}
-                  aiQuota={aiQuota}
-                  onUpdateTargetMeta={(patch) =>
-                    setData((p) => ({ ...p, meta: { ...p.meta, ...patch } }))
-                  }
-                  onApplyTailoredResume={(updatedResume, count) => {
-                    setData(updatedResume, true);
-                    addToast('success', 'Tailoring Applied', `Applied ${count} approved change(s) to your resume.`);
-                  }}
-                  onQuotaUpdate={updateQuotaFromResponse}
-                  onRequireAuth={requireAiAuth}
-                />
-              </Suspense>
+              <ErrorBoundary fallback={renderPanelFallback('Job Tailoring')}>
+                <Suspense fallback={sectionSkeleton}>
+                  <JobTailoringPanel
+                    data={data}
+                    user={user}
+                    token={token}
+                    aiQuota={aiQuotaWithRefresh}
+                    onUpdateTargetMeta={(patch) =>
+                      setData((p) => ({ ...p, meta: { ...(p?.meta || {}), ...patch } }))
+                    }
+                    onApplyTailoredResume={(updatedResume, count) => {
+                      setData(updatedResume, true);
+                      addToast('success', 'Tailoring Applied', `Applied ${count} approved change(s) to your resume.`);
+                    }}
+                    onQuotaUpdate={updateQuotaFromResponse}
+                    onRequireAuth={requireAiAuth}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {activeSection === 'coverLetter' && (
-              <Suspense fallback={sectionSkeleton}>
-                <CoverLetterPanel
-                  data={data}
-                  resumeId={resumeId}
-                  user={user}
-                  token={token}
-                  aiQuota={aiQuota}
-                  onQuotaUpdate={updateQuotaFromResponse}
-                  onRequireAuth={requireAiAuth}
-                  addToast={addToast}
-                />
-              </Suspense>
+              <ErrorBoundary fallback={renderPanelFallback('Cover Letter')}>
+                <Suspense fallback={sectionSkeleton}>
+                  <CoverLetterPanel
+                    data={data}
+                    resumeId={resumeId}
+                    user={user}
+                    token={token}
+                    aiQuota={aiQuotaWithRefresh}
+                    onQuotaUpdate={updateQuotaFromResponse}
+                    onRequireAuth={requireAiAuth}
+                    addToast={addToast}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {/* Mobile/Desktop Section Stepper Footer */}
@@ -1390,20 +1416,22 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
         </div>
 
         {/* RIGHT PANE: Responsive Live Multi-Page Preview + Fullscreen Mode */}
-        <PreviewPane
-          data={data}
-          templateId={templateId}
-          pageDims={pageDims}
-          pageCount={pageCount}
-          onPageCountChange={setPageCount}
-          mobilePane={mobilePane}
-          fullscreenOpen={fullscreenPreviewOpen}
-          onOpenFullscreen={() => setFullscreenPreviewOpen(true)}
-          onCloseFullscreen={() => setFullscreenPreviewOpen(false)}
-          onExportPdf={handleExportPdf}
-          pdfBusy={pdfBusy}
-          onPrint={() => window.print()}
-        />
+        <ErrorBoundary fallback={renderPanelFallback('Resume Preview')}>
+          <PreviewPane
+            data={data}
+            templateId={templateId}
+            pageDims={pageDims}
+            pageCount={pageCount}
+            onPageCountChange={setPageCount}
+            mobilePane={mobilePane}
+            fullscreenOpen={fullscreenPreviewOpen}
+            onOpenFullscreen={() => setFullscreenPreviewOpen(true)}
+            onCloseFullscreen={() => setFullscreenPreviewOpen(false)}
+            onExportPdf={handleExportPdf}
+            pdfBusy={pdfBusy}
+            onPrint={() => window.print()}
+          />
+        </ErrorBoundary>
       </div>
 
       {/* Lazy-Loaded Modals */}
