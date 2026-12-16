@@ -266,7 +266,7 @@ export default function Profile() {
   // Loading skeleton
   if (loading) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
         <div className="mx-auto max-w-4xl">
           <div className="animate-pulse space-y-6">
             <div className="h-24 bg-surface-elevated rounded-3xl border border-border" />
@@ -283,7 +283,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
       <div className="mx-auto max-w-4xl">
         {/* Error Alert */}
         {error && (
@@ -320,9 +320,9 @@ export default function Profile() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             {/* Avatar */}
-            <div className="relative">
+            <div className="relative shrink-0">
               {user?.avatar && !avatarImgError ? (
                 <img
                   src={user.avatar}
@@ -344,15 +344,15 @@ export default function Profile() {
                 </div>
               )}
             </div>
-            <div>
-              <h1 className="text-3xl font-black text-foreground">{formData.name || 'User'}</h1>
-              <p className="text-muted-foreground">{formData.email || 'No email'}</p>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-black text-foreground break-words">{formData.name || 'User'}</h1>
+              <p className="text-muted text-sm break-all">{formData.email || 'No email'}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer transition">
-              {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> : <Upload className="h-3.5 w-3.5 text-primary" />}
+            <label className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover cursor-pointer transition">
+              {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text" /> : <Upload className="h-3.5 w-3.5 text-primary-text" />}
               {uploadingAvatar ? 'Uploading...' : user?.avatar ? 'Change Photo' : 'Upload Photo'}
               <input
                 type="file"
@@ -370,7 +370,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleRemoveAvatar}
                 disabled={uploadingAvatar}
-                className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/20 transition disabled:opacity-50"
+                className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition disabled:opacity-50"
                 title="Remove avatar"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -386,16 +386,16 @@ export default function Profile() {
             whileHover={{ y: -4 }}
             className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
           >
-            <FileText className="h-5 w-5 text-primary mb-2" />
+            <FileText className="h-5 w-5 text-primary-text mb-2" />
             <div className="text-2xl font-black text-foreground">{resumeCount}</div>
-            <div className="text-xs text-muted-foreground">{resumeCount === 1 ? 'Resume' : 'Resumes'}</div>
+            <div className="text-xs text-muted">{resumeCount === 1 ? 'Resume' : 'Resumes'}</div>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -4 }}
             className="p-4 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-shadow"
           >
-            <Award className="h-5 w-5 text-primary mb-2" />
+            <Award className="h-5 w-5 text-primary-text mb-2" />
             <div className="text-2xl font-black" style={{ color: getScoreColor(avgAtsScore) }}>
               {avgAtsScore}%
             </div>
@@ -462,69 +462,69 @@ export default function Profile() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-medium text-muted-foreground">Full Name</span>
+              <span className="text-sm font-medium text-muted">Full Name</span>
               {isEditing ? (
                 <input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="mt-1 w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
                   type="text"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold text-foreground">{formData.name || 'Not set'}</p>
+                <p className="mt-1 text-lg font-semibold text-foreground break-words">{formData.name || 'Not set'}</p>
               )}
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-muted-foreground">Email</span>
-              <p className="mt-1 text-lg font-semibold text-foreground">{formData.email}</p>
+              <span className="text-sm font-medium text-muted">Email</span>
+              <p className="mt-1 text-lg font-semibold text-foreground break-all">{formData.email}</p>
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-muted-foreground">Phone</span>
+              <span className="text-sm font-medium text-muted">Phone</span>
               {isEditing ? (
                 <input
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="mt-1 w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
                   type="tel"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold text-foreground">{formData.phone || 'Not set'}</p>
+                <p className="mt-1 text-lg font-semibold text-foreground break-words">{formData.phone || 'Not set'}</p>
               )}
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-muted-foreground">Location</span>
+              <span className="text-sm font-medium text-muted">Location</span>
               {isEditing ? (
                 <input
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="mt-1 w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
                   type="text"
                   placeholder="City, Country"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground break-words">
+                  <MapPin className="h-4 w-4 text-muted shrink-0" />
                   {formData.location || 'Not set'}
                 </p>
               )}
             </label>
 
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-muted-foreground">Profession</span>
+              <span className="text-sm font-medium text-muted">Profession</span>
               {isEditing ? (
                 <input
                   value={formData.profession}
                   onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
-                  className="mt-1 w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
                   type="text"
                   placeholder="e.g. Full Stack Developer"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground">
-                  <Briefcase className="h-4 w-4 text-muted-foreground" />
+                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground break-words">
+                  <Briefcase className="h-4 w-4 text-muted shrink-0" />
                   {formData.profession || 'Not set'}
                 </p>
               )}

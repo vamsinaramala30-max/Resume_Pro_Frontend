@@ -26,7 +26,7 @@ export default function Toast({ toasts, onRemove }) {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed top-20 right-4 z-[2000] flex flex-col gap-3 max-w-sm w-[calc(100vw-2rem)] sm:w-full pointer-events-none"
+      className="fixed top-20 inset-x-3 sm:left-auto sm:right-4 z-[3000] flex flex-col gap-2.5 sm:gap-3 sm:max-w-sm sm:w-full pointer-events-none"
     >
       {toasts.map((t) => {
         const iconEntry = TYPE_ICONS[t.type] || TYPE_ICONS.info
@@ -46,13 +46,15 @@ export default function Toast({ toasts, onRemove }) {
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconEntry.className}`} aria-hidden="true" />
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-foreground">{t.title}</div>
-              {t.message ? <div className="text-muted text-xs mt-0.5 leading-relaxed">{t.message}</div> : null}
+              <div className="font-semibold text-foreground break-words">{t.title}</div>
+              {t.message ? (
+                <div className="text-muted text-xs mt-0.5 leading-relaxed break-words">{t.message}</div>
+              ) : null}
             </div>
             <button
               type="button"
               onClick={() => onRemove(t.id)}
-              className="text-muted hover:text-foreground transition shrink-0 p-1 rounded-lg hover:bg-surface-hover"
+              className="text-muted hover:text-foreground transition shrink-0 inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-hover -mr-1 -mt-0.5"
               aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />

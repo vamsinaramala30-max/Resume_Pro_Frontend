@@ -475,6 +475,7 @@ function ResumePrintable({
                   <span className="font-semibold text-slate-900">{c.name}</span>
                   {c.issuer ? ` — ${c.issuer}` : ''}
                   {c.issueDate ? ` (${c.issueDate}${c.expiryDate ? ` – ${c.expiryDate}` : ''})` : ''}
+                  {c.credentialId ? ` • ID: ${c.credentialId}` : ''}
                   {c.credentialUrl ? <span className="text-[10.5px] text-slate-500 break-all"> • {c.credentialUrl}</span> : null}
                 </li>
               ))}

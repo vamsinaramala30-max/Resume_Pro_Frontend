@@ -14,11 +14,11 @@ import {
   Loader2,
   RefreshCw,
   AlertCircle,
-  X,
   Search,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { Modal } from '../../components/ui/Modal.jsx';
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
 import {
   apiListInterviews,
@@ -412,10 +412,10 @@ export default function InterviewManager() {
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                             iv.status === 'completed'
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                               : iv.status === 'cancelled'
-                                ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
-                                : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                                ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+                                : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400'
                           }`}
                         >
                           {iv.status}
@@ -426,22 +426,22 @@ export default function InterviewManager() {
                       </div>
 
                       <h3 className="text-base font-black text-foreground">
-                        {iv.position} <span className="text-primary">@ {iv.company}</span>
+                        {iv.position} <span className="text-primary-text">@ {iv.company}</span>
                       </h3>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5 text-primary" />
+                          <Calendar className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
                           {new Date(iv.scheduledAt).toLocaleString()}
                         </span>
                         {iv.locationOrLink && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" /> {iv.locationOrLink}
+                          <span className="inline-flex items-start gap-1 break-all">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" /> {iv.locationOrLink}
                           </span>
                         )}
                         {iv.interviewerName && (
                           <span className="inline-flex items-center gap-1">
-                            <User className="h-3.5 w-3.5" /> {iv.interviewerName}
+                            <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {iv.interviewerName}
                           </span>
                         )}
                       </div>
@@ -451,33 +451,33 @@ export default function InterviewManager() {
                       <button
                         type="button"
                         onClick={() => handleDownloadIcs(iv)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
                       >
-                        <Download className="h-3.5 w-3.5 text-primary" /> .ICS Calendar
+                        <Download className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" /> .ICS Calendar
                       </button>
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : iv.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
+                        className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover"
                       >
                         Notes &amp; Prep ({iv.prepQuestions?.length || 0})
-                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditModal(iv)}
                         aria-label={`Edit ${iv.company} interview`}
-                        className="p-2 rounded-xl border border-border bg-surface-elevated text-foreground hover:bg-surface-hover"
+                        className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated text-foreground hover:bg-surface-hover"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(iv)}
                         aria-label={`Delete ${iv.company} interview`}
-                        className="p-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
+                        className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -503,188 +503,184 @@ export default function InterviewManager() {
       </div>
 
       {/* Create / Edit Interview Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Interview Form">
-          <form onSubmit={handleSubmit} className="w-full max-w-xl rounded-3xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-base font-black text-foreground">
-                {editingId ? 'Edit Interview' : 'Schedule Interview'}
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-2 text-muted hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="lg"
+        title={editingId ? 'Edit Interview' : 'Schedule Interview'}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {applications.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Link to Job Application (Optional)</label>
+              <select
+                value={form.applicationId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const app = applications.find((a) => a.id === id);
+                  setForm((p) => ({
+                    ...p,
+                    applicationId: id,
+                    company: app ? app.company : p.company,
+                    position: app ? app.position : p.position,
+                  }));
+                }}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="">Standalone Interview</option>
+                {applications.map((a) => (
+                  <option key={a.id} value={a.id}>{a.position} @ {a.company}</option>
+                ))}
+              </select>
             </div>
+          )}
 
-            <div className="p-6 overflow-y-auto space-y-4">
-              {applications.length > 0 && (
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Link to Job Application (Optional)</label>
-                  <select
-                    value={form.applicationId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      const app = applications.find((a) => a.id === id);
-                      setForm((p) => ({
-                        ...p,
-                        applicationId: id,
-                        company: app ? app.company : p.company,
-                        position: app ? app.position : p.position,
-                      }));
-                    }}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="">Standalone Interview</option>
-                    {applications.map((a) => (
-                      <option key={a.id} value={a.id}>{a.position} @ {a.company}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Company *</label>
-                  <input
-                    required
-                    value={form.company}
-                    onChange={(e) => setForm({ ...form, company: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Position *</label>
-                  <input
-                    required
-                    value={form.position}
-                    onChange={(e) => setForm({ ...form, position: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Stage</label>
-                  <select
-                    value={form.stage}
-                    onChange={(e) => setForm({ ...form, stage: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    {Object.entries(INTERVIEW_STAGE_LABELS).map(([k, lbl]) => (
-                      <option key={k} value={k}>{lbl}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Status</label>
-                  <select
-                    value={form.status}
-                    onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="scheduled">Scheduled</option>
-                    <option value="rescheduled">Rescheduled</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Date &amp; Time *</label>
-                  <input
-                    required
-                    type="datetime-local"
-                    value={form.scheduledAt}
-                    onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Duration (Minutes)</label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={480}
-                    value={form.durationMinutes}
-                    onChange={(e) => setForm({ ...form, durationMinutes: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Meeting Link / Location</label>
-                  <input
-                    value={form.locationOrLink}
-                    onChange={(e) => setForm({ ...form, locationOrLink: e.target.value })}
-                    placeholder="https://meet.google.com/..."
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Interviewer Name(s)</label>
-                  <input
-                    value={form.interviewerName}
-                    onChange={(e) => setForm({ ...form, interviewerName: e.target.value })}
-                    placeholder="e.g. Rohan K. (Staff Eng)"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-muted mb-1">Reminder Lead Time</label>
-                <select
-                  value={form.reminderMinutesBefore}
-                  onChange={(e) => setForm({ ...form, reminderMinutesBefore: Number(e.target.value) })}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                >
-                  <option value={15}>15 minutes before</option>
-                  <option value={30}>30 minutes before</option>
-                  <option value={60}>1 hour before</option>
-                  <option value={180}>3 hours before</option>
-                  <option value={1440}>24 hours before</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-muted mb-1">Interview Notes</label>
-                <textarea
-                  rows={4}
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Topics to review, questions to ask the interviewer, post-interview reflections..."
-                  className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground"
-                />
-              </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Company *</label>
+              <input
+                required
+                value={form.company}
+                onChange={(e) => setForm({ ...form, company: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
             </div>
-
-            <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-surface-elevated/40">
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Schedule'}
-              </button>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Position *</label>
+              <input
+                required
+                value={form.position}
+                onChange={(e) => setForm({ ...form, position: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Stage</label>
+              <select
+                value={form.stage}
+                onChange={(e) => setForm({ ...form, stage: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                {Object.entries(INTERVIEW_STAGE_LABELS).map(([k, lbl]) => (
+                  <option key={k} value={k}>{lbl}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="scheduled">Scheduled</option>
+                <option value="rescheduled">Rescheduled</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Date &amp; Time *</label>
+              <input
+                required
+                type="datetime-local"
+                value={form.scheduledAt}
+                onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Duration (Minutes)</label>
+              <input
+                type="number"
+                min={10}
+                max={480}
+                value={form.durationMinutes}
+                onChange={(e) => setForm({ ...form, durationMinutes: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Meeting Link / Location</label>
+              <input
+                value={form.locationOrLink}
+                onChange={(e) => setForm({ ...form, locationOrLink: e.target.value })}
+                placeholder="https://meet.google.com/..."
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Interviewer Name(s)</label>
+              <input
+                value={form.interviewerName}
+                onChange={(e) => setForm({ ...form, interviewerName: e.target.value })}
+                placeholder="e.g. Rohan K. (Staff Eng)"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-muted mb-1">Reminder Lead Time</label>
+            <select
+              value={form.reminderMinutesBefore}
+              onChange={(e) => setForm({ ...form, reminderMinutesBefore: Number(e.target.value) })}
+              className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+            >
+              <option value={15}>15 minutes before</option>
+              <option value={30}>30 minutes before</option>
+              <option value={60}>1 hour before</option>
+              <option value={180}>3 hours before</option>
+              <option value={1440}>24 hours before</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-muted mb-1">Interview Notes</label>
+            <textarea
+              rows={4}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              placeholder="Topics to review, questions to ask the interviewer, post-interview reflections..."
+              className="w-full rounded-xl border border-border bg-background p-3 text-base sm:text-xs text-foreground"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <button type="button" onClick={() => setModalOpen(false)} className="min-h-[40px] rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+              {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Schedule'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Delete Confirm */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Confirm Delete Interview">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">Delete Interview?</h2>
-            <p className="text-xs text-muted">
+      <Modal
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        size="sm"
+        title="Delete Interview?"
+      >
+        {confirmDelete && (
+          <div className="space-y-4">
+            <p className="text-xs text-muted leading-relaxed">
               Remove the <strong className="text-foreground">{INTERVIEW_STAGE_LABELS[confirmDelete.stage] || confirmDelete.stage}</strong> interview with <strong className="text-foreground">{confirmDelete.company}</strong>?
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
                 Cancel
               </button>
-              <button type="button" onClick={handleDelete} className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white">
+              <button type="button" onClick={handleDelete} className="min-h-[40px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700">
                 Delete
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

@@ -14,11 +14,12 @@ import {
   Pencil,
   Trash2,
   ExternalLink,
-  X,
   Loader2,
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
+import { Modal } from '../../components/ui/Modal.jsx';
+import { useTouchDevice } from '../../lib/hooks/useTouchDevice.js';
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
 import {
   apiListApplications,
@@ -60,6 +61,7 @@ function toDateInputValue(iso) {
 }
 
 export default function JobTracker() {
+  const isTouch = useTouchDevice();
   useSeo({
     title: 'Job Application Tracker | Resume PRO',
     description: 'Track job opportunities, application statuses, deadlines, notes, and follow-ups in list or Kanban view.',
@@ -256,26 +258,26 @@ export default function JobTracker() {
         {/* Header & View Switch */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-border bg-card p-1 text-xs font-bold">
+            <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
                 aria-pressed={viewMode === 'list'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
                   viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-foreground'
                 }`}
               >
-                <LayoutList className="h-3.5 w-3.5" /> List View
+                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" /> List View
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('kanban')}
                 aria-pressed={viewMode === 'kanban'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
                   viewMode === 'kanban' ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-foreground'
                 }`}
               >
-                <Columns3 className="h-3.5 w-3.5" /> Kanban Board
+                <Columns3 className="h-3.5 w-3.5" aria-hidden="true" /> Kanban Board
               </button>
             </div>
 
@@ -287,23 +289,23 @@ export default function JobTracker() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 w-fit"
+            className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 w-fit"
           >
-            <Plus className="h-4 w-4" /> Add Job Opportunity
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add Job Opportunity
           </button>
         </div>
 
         {/* Search & Filters */}
         <div className="rounded-2xl border border-border bg-card p-4 mb-6 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="relative flex-1">
-            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search job applications"
               placeholder="Search company, position, location, notes, or JD..."
-              className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-sm text-foreground outline-none focus:border-primary"
+              className="w-full min-h-[42px] rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
 
@@ -312,7 +314,7 @@ export default function JobTracker() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
             >
               <option value="all">All Statuses</option>
               {APPLICATION_STATUS_META.map((s) => (
@@ -326,7 +328,7 @@ export default function JobTracker() {
               aria-label="Filter by priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
             >
               <option value="all">All Priorities</option>
               <option value="high">High Priority</option>
@@ -338,20 +340,20 @@ export default function JobTracker() {
               type="button"
               onClick={() => setReminderOnly((v) => !v)}
               aria-pressed={reminderOnly}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                 reminderOnly
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-400'
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-400'
                   : 'border-border bg-surface-elevated text-muted hover:text-foreground'
               }`}
             >
-              <Bell className="h-3.5 w-3.5" /> Due / Deadlines
+              <Bell className="h-3.5 w-3.5" aria-hidden="true" /> Due / Deadlines
             </button>
 
             <select
               aria-label="Sort applications"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground"
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-3 py-2 text-base sm:text-xs font-bold text-foreground"
             >
               <option value="updated">Recently Updated</option>
               <option value="deadline">Upcoming Deadline</option>
@@ -545,31 +547,50 @@ export default function JobTracker() {
                     {colItems.map((app) => (
                       <div
                         key={app.id}
-                        draggable
-                        onDragStart={() => setDraggedId(app.id)}
-                        className="rounded-xl border border-border bg-card p-3 space-y-2 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/40 transition"
+                        draggable={!isTouch}
+                        onDragStart={isTouch ? undefined : () => setDraggedId(app.id)}
+                        className={`rounded-xl border border-border bg-card p-3 space-y-2 shadow-sm hover:border-primary/40 transition ${
+                          isTouch ? '' : 'cursor-grab active:cursor-grabbing'
+                        }`}
                       >
                         <div>
                           <div className="text-xs font-black text-foreground line-clamp-1">{app.position}</div>
-                          <div className="text-[11px] font-semibold text-primary truncate">{app.company}</div>
+                          <div className="text-[11px] font-semibold text-primary-text truncate">{app.company}</div>
                         </div>
                         {app.deadlineAt && (
-                          <div className="text-[10px] text-amber-400">
+                          <div className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
                             Due {new Date(app.deadlineAt).toLocaleDateString()}
                           </div>
                         )}
-                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/60">
+                        <div>
+                          <label htmlFor={`kanban-move-${app.id}`} className="sr-only">
+                            Move {app.position} at {app.company} to status
+                          </label>
+                          <select
+                            id={`kanban-move-${app.id}`}
+                            value={app.status}
+                            onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                            className="w-full min-h-[36px] rounded-lg border border-border bg-surface-elevated px-2 py-1 text-base sm:text-[11px] font-semibold text-foreground"
+                          >
+                            {APPLICATION_STATUS_META.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                Stage: {s.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
                           <button
                             type="button"
                             onClick={() => navigate(`/career/assistant?applicationId=${app.id}`)}
-                            className="text-[10px] font-bold text-primary hover:underline"
+                            className="min-h-[34px] px-1 text-xs font-bold text-primary-text hover:underline"
                           >
                             Assist
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(app)}
-                            className="text-[10px] font-bold text-muted hover:text-foreground"
+                            className="min-h-[34px] px-1 text-xs font-bold text-muted hover:text-foreground"
                           >
                             Edit
                           </button>
@@ -585,221 +606,217 @@ export default function JobTracker() {
       </div>
 
       {/* Create / Edit Application Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Job Application Form">
-          <form onSubmit={handleSubmit} className="w-full max-w-2xl rounded-3xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-base font-black text-foreground">
-                {editingId ? 'Edit Job Application' : 'Add Job Opportunity'}
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-2 text-muted hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="lg"
+        title={editingId ? 'Edit Job Application' : 'Add Job Opportunity'}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Company *</label>
+              <input
+                required
+                value={form.company}
+                onChange={(e) => setForm({ ...form, company: e.target.value })}
+                placeholder="e.g. Stripe"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
             </div>
-
-            <div className="p-6 overflow-y-auto space-y-4">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Company *</label>
-                  <input
-                    required
-                    value={form.company}
-                    onChange={(e) => setForm({ ...form, company: e.target.value })}
-                    placeholder="e.g. Stripe"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Position *</label>
-                  <input
-                    required
-                    value={form.position}
-                    onChange={(e) => setForm({ ...form, position: e.target.value })}
-                    placeholder="e.g. Senior Backend Engineer"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Location</label>
-                  <input
-                    value={form.location}
-                    onChange={(e) => setForm({ ...form, location: e.target.value })}
-                    placeholder="e.g. Bengaluru / Remote"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Work Mode</label>
-                  <select
-                    value={form.workMode}
-                    onChange={(e) => setForm({ ...form, workMode: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="unspecified">Unspecified</option>
-                    <option value="remote">Remote</option>
-                    <option value="hybrid">Hybrid</option>
-                    <option value="onsite">On-site</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Status</label>
-                  <select
-                    value={form.status}
-                    onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    {APPLICATION_STATUS_META.map((s) => (
-                      <option key={s.id} value={s.id}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Priority</label>
-                  <select
-                    value={form.priority}
-                    onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Job Posting URL</label>
-                  <input
-                    value={form.jobUrl}
-                    onChange={(e) => setForm({ ...form, jobUrl: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Compensation / Salary</label>
-                  <input
-                    value={form.salaryRange}
-                    onChange={(e) => setForm({ ...form, salaryRange: e.target.value })}
-                    placeholder="e.g. ₹28L – ₹36L"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Applied Date</label>
-                  <input
-                    type="date"
-                    value={form.appliedAt}
-                    onChange={(e) => setForm({ ...form, appliedAt: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Application Deadline</label>
-                  <input
-                    type="date"
-                    value={form.deadlineAt}
-                    onChange={(e) => setForm({ ...form, deadlineAt: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Follow-up Reminder</label>
-                  <input
-                    type="date"
-                    value={form.followUpAt}
-                    onChange={(e) => setForm({ ...form, followUpAt: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Linked Resume</label>
-                  <select
-                    value={form.resumeId}
-                    onChange={(e) => setForm({ ...form, resumeId: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="">None</option>
-                    {resumes.map((r) => (
-                      <option key={r.id} value={r.id}>{r.title || 'Untitled Resume'}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-muted mb-1">Linked Cover Letter</label>
-                  <select
-                    value={form.coverLetterId}
-                    onChange={(e) => setForm({ ...form, coverLetterId: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-                  >
-                    <option value="">None</option>
-                    {coverLetters.map((cl) => (
-                      <option key={cl.id} value={cl.id}>{cl.title || 'Cover Letter'}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-muted mb-1">Job Description</label>
-                <textarea
-                  rows={5}
-                  value={form.jobDescription}
-                  onChange={(e) => setForm({ ...form, jobDescription: e.target.value })}
-                  placeholder="Paste the job description to enable resume matching, gap detection, cover letter generation, and interview prep..."
-                  className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-muted mb-1">Notes</label>
-                <textarea
-                  rows={3}
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Recruiter contact, referral details, follow-up notes..."
-                  className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground"
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Position *</label>
+              <input
+                required
+                value={form.position}
+                onChange={(e) => setForm({ ...form, position: e.target.value })}
+                placeholder="e.g. Senior Backend Engineer"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
             </div>
-
-            <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-surface-elevated/40">
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Job'}
-              </button>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Location</label>
+              <input
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                placeholder="e.g. Bengaluru / Remote"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Work Mode</label>
+              <select
+                value={form.workMode}
+                onChange={(e) => setForm({ ...form, workMode: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="unspecified">Unspecified</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="onsite">On-site</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                {APPLICATION_STATUS_META.map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Priority</label>
+              <select
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Job Posting URL</label>
+              <input
+                value={form.jobUrl}
+                onChange={(e) => setForm({ ...form, jobUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Compensation / Salary</label>
+              <input
+                value={form.salaryRange}
+                onChange={(e) => setForm({ ...form, salaryRange: e.target.value })}
+                placeholder="e.g. ₹28L – ₹36L"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Applied Date</label>
+              <input
+                type="date"
+                value={form.appliedAt}
+                onChange={(e) => setForm({ ...form, appliedAt: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Application Deadline</label>
+              <input
+                type="date"
+                value={form.deadlineAt}
+                onChange={(e) => setForm({ ...form, deadlineAt: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Follow-up Reminder</label>
+              <input
+                type="date"
+                value={form.followUpAt}
+                onChange={(e) => setForm({ ...form, followUpAt: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Linked Resume</label>
+              <select
+                value={form.resumeId}
+                onChange={(e) => setForm({ ...form, resumeId: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="">None</option>
+                {resumes.map((r) => (
+                  <option key={r.id} value={r.id}>{r.title || 'Untitled Resume'}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Linked Cover Letter</label>
+              <select
+                value={form.coverLetterId}
+                onChange={(e) => setForm({ ...form, coverLetterId: e.target.value })}
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
+              >
+                <option value="">None</option>
+                {coverLetters.map((cl) => (
+                  <option key={cl.id} value={cl.id}>{cl.title || 'Cover Letter'}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-muted mb-1">Job Description</label>
+            <textarea
+              rows={5}
+              value={form.jobDescription}
+              onChange={(e) => setForm({ ...form, jobDescription: e.target.value })}
+              placeholder="Paste the job description to enable resume matching, gap detection, cover letter generation, and interview prep..."
+              className="w-full rounded-xl border border-border bg-background p-3 text-base sm:text-xs text-foreground"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-muted mb-1">Notes</label>
+            <textarea
+              rows={3}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              placeholder="Recruiter contact, referral details, follow-up notes..."
+              className="w-full rounded-xl border border-border bg-background p-3 text-base sm:text-xs text-foreground"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <button type="button" onClick={() => setModalOpen(false)} className="min-h-[40px] rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+              {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Job'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Delete Confirmation */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Confirm Delete Job Application">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">Delete Job Application?</h2>
-            <p className="text-xs text-muted">
+      <Modal
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        size="sm"
+        title="Delete Job Application?"
+      >
+        {confirmDelete && (
+          <div className="space-y-4">
+            <p className="text-xs text-muted leading-relaxed">
               Remove <strong className="text-foreground">{confirmDelete.position}</strong> at{' '}
               <strong className="text-foreground">{confirmDelete.company}</strong> from your tracker?
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
                 Cancel
               </button>
-              <button type="button" onClick={handleDelete} className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white">
+              <button type="button" onClick={handleDelete} className="min-h-[40px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700">
                 Delete
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

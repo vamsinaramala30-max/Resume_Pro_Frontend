@@ -60,7 +60,7 @@ export default function CareerWorkspaceNav({
                   key={tab.to}
                   to={tab.to}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  className={`inline-flex min-h-[40px] items-center justify-center sm:justify-start gap-2 rounded-xl px-3 sm:px-3.5 py-2 text-xs font-bold whitespace-nowrap transition ${
                     active
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'text-muted hover:text-foreground hover:bg-surface-hover'

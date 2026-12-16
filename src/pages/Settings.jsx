@@ -333,14 +333,14 @@ export default function Settings() {
         </div>
 
         <div className="flex flex-col md:flex-row gap-6">
-          <nav className="w-full md:w-52 shrink-0 flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+          <nav className="w-full md:w-52 shrink-0 flex flex-wrap md:flex-col gap-1.5 pb-1 md:pb-0">
             {TABS.map((tab) => {
               const Icon = tab.icon
               return (
                 <button
                   key={tab.id}
                   onClick={() => { setActiveTab(tab.id); setError(null); setSuccess(null) }}
-                  className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-left font-semibold text-sm whitespace-nowrap transition ${
+                  className={`flex min-h-[38px] sm:min-h-[42px] items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-3 rounded-xl text-left font-semibold text-xs sm:text-sm whitespace-nowrap transition ${
                     activeTab === tab.id
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted hover:bg-surface-elevated hover:text-foreground'
@@ -372,9 +372,9 @@ export default function Settings() {
             <AnimatePresence mode="wait">
               {activeTab === 'profile' && (
                 <motion.div key="profile" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-5">
+                  <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-card space-y-5">
                     <h2 className="text-xl font-black flex items-center gap-2 text-foreground">
-                      <User className="h-5 w-5 text-primary" /> Profile Information
+                      <User className="h-5 w-5 text-primary-text" aria-hidden="true" /> Profile Information
                     </h2>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
@@ -382,7 +382,7 @@ export default function Settings() {
                         <input
                           value={profileForm.name}
                           onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
+                          className="w-full min-h-[44px] rounded-xl bg-background border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary"
                           type="text"
                         />
                       </div>
@@ -391,7 +391,7 @@ export default function Settings() {
                         <input
                           value={user?.email || ''}
                           disabled
-                          className="w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-sm text-muted cursor-not-allowed"
+                          className="w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-muted cursor-not-allowed"
                           type="email"
                         />
                       </div>
@@ -400,7 +400,7 @@ export default function Settings() {
                         <input
                           value={profileForm.phone}
                           onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
+                          className="w-full min-h-[44px] rounded-xl bg-background border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary"
                           type="tel"
                         />
                       </div>
@@ -409,7 +409,7 @@ export default function Settings() {
                         <input
                           value={profileForm.location}
                           onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
+                          className="w-full min-h-[44px] rounded-xl bg-background border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary"
                           type="text"
                           placeholder="City, Country"
                         />
@@ -419,7 +419,7 @@ export default function Settings() {
                         <input
                           value={profileForm.profession}
                           onChange={(e) => setProfileForm({ ...profileForm, profession: e.target.value })}
-                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
+                          className="w-full min-h-[44px] rounded-xl bg-background border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary"
                           type="text"
                           placeholder="e.g. Full Stack Developer"
                         />
@@ -429,7 +429,7 @@ export default function Settings() {
                         <textarea
                           value={profileForm.bio}
                           onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-sm text-foreground outline-none resize-none h-24 focus:border-primary"
+                          className="w-full rounded-xl bg-background border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none resize-none h-24 focus:border-primary"
                           placeholder="Tell us about yourself..."
                         />
                       </div>
@@ -469,13 +469,14 @@ export default function Settings() {
                             <input
                               value={passwordForm[item.key]}
                               onChange={(e) => setPasswordForm({ ...passwordForm, [item.key]: e.target.value })}
-                              className="w-full rounded-xl bg-background border border-border px-4 py-3 pr-12 text-sm text-foreground outline-none focus:border-primary"
+                              className="w-full min-h-[44px] rounded-xl bg-background border border-border px-4 py-3 pr-12 text-base sm:text-sm text-foreground outline-none focus:border-primary"
                               type={showPasswords[item.vis] ? 'text' : 'password'}
                             />
                             <button
                               type="button"
+                              aria-label={`${showPasswords[item.vis] ? 'Hide' : 'Show'} ${item.label}`}
                               onClick={() => setShowPasswords({ ...showPasswords, [item.vis]: !showPasswords[item.vis] })}
-                              className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-lg text-muted hover:text-foreground"
                             >
                               {showPasswords[item.vis] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </button>
@@ -529,12 +530,12 @@ export default function Settings() {
 
               {activeTab === 'appearance' && (
                 <motion.div key="appearance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                  <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
+                  <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-card">
                     <h2 className="text-xl font-black flex items-center gap-2 mb-2 text-foreground">
-                      <Moon className="h-5 w-5 text-primary" /> Theme
+                      <Moon className="h-5 w-5 text-primary-text" aria-hidden="true" /> Theme
                     </h2>
                     <p className="text-sm text-muted mb-6">Choose your preferred workspace appearance.</p>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
                       {[
                         { id: 'light', label: 'Light', icon: Sun },
                         { id: 'dark', label: 'Dark', icon: Moon },
@@ -544,14 +545,15 @@ export default function Settings() {
                         return (
                           <button
                             key={t.id}
+                            type="button"
                             onClick={() => setTheme(t.id)}
-                            className={`p-4 rounded-xl border transition ${
+                            className={`p-4 min-h-[76px] rounded-xl border transition ${
                               theme === t.id
                                 ? 'border-primary bg-primary/10 text-foreground'
                                 : 'border-border bg-surface-elevated text-muted hover:text-foreground'
                             }`}
                           >
-                            <Icon className="h-7 w-7 mx-auto mb-2 text-primary" />
+                            <Icon className="h-7 w-7 mx-auto mb-2 text-primary-text" aria-hidden="true" />
                             <p className="font-semibold text-sm">{t.label}</p>
                           </button>
                         )

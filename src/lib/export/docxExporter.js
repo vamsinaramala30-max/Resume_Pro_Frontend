@@ -228,6 +228,7 @@ function renderSectionChildren(key, normalized, fontName, baseHalfPt, customById
       const detail = [
         c.issuer ? ` — ${c.issuer}` : '',
         c.issueDate ? ` (${c.issueDate}${c.expiryDate ? ` – ${c.expiryDate}` : ''})` : '',
+        c.credentialId ? ` • ID: ${c.credentialId}` : '',
         c.credentialUrl ? ` • ${c.credentialUrl}` : '',
       ].join('');
       out.push(

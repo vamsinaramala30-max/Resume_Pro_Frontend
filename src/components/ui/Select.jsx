@@ -15,7 +15,7 @@ const Select = React.forwardRef(({ className, error, id, children, ...props }, r
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={errorId}
           className={cn(
-            'flex h-11 w-full appearance-none rounded-xl border border-input bg-surface pl-4 pr-10 py-2.5 text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150',
+            'flex h-11 w-full appearance-none rounded-xl border border-input bg-surface pl-3.5 sm:pl-4 pr-10 py-2.5 text-base sm:text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150',
             error && 'border-error focus-visible:ring-error',
             className,
           )}

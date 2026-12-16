@@ -24,16 +24,16 @@ export default function FAQ() {
   })
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-4xl font-black text-foreground">FAQ</h1>
-        <p className="mt-3 text-muted-foreground">Answers to the most common questions.</p>
+        <h1 className="text-3xl sm:text-4xl font-black text-foreground">FAQ</h1>
+        <p className="mt-3 text-muted">Answers to the most common questions.</p>
 
         <section className="mt-8 space-y-4">
           {FAQ_ITEMS.map((f) => (
-            <article key={f.q} className="rounded-3xl border border-border bg-card shadow-card p-6">
+            <article key={f.q} className="rounded-3xl border border-border bg-card shadow-card p-5 sm:p-6">
               <h2 className="text-lg font-bold text-foreground">{f.q}</h2>
-              <p className="mt-2 text-muted-foreground">{f.a}</p>
+              <p className="mt-2 text-muted">{f.a}</p>
             </article>
           ))}
         </section>

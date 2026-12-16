@@ -29,6 +29,7 @@ export async function getApiBase() {
 
 let refreshPromise = null;
 let lastProactiveRefreshAt = 0;
+const inFlightGets = new Map();
 
 async function attemptRefreshSession() {
   if (!refreshPromise) {
@@ -120,55 +121,78 @@ export async function apiRequest(path, options = {}) {
   };
 
   const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
-
-  const res = await fetch(url, {
-    method,
-    headers: finalHeaders,
-    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
-    credentials: 'include',
-    signal,
-  });
-
-  const json = await res.json().catch(() => ({}));
-  const errCode = json?.error?.code || json?.code;
-
-  const shouldAttemptRefresh =
-    res.status === 401 &&
+  const isDedupeEligibleGet =
+    String(method).toUpperCase() === 'GET' &&
+    body === undefined &&
+    !signal &&
     retryOn401 &&
-    token &&
-    !path.includes('/auth/refresh') &&
-    !path.includes('/auth/login') &&
-    errCode !== 'INVALID_PASSWORD';
+    !isAuthEndpoint;
+  const dedupeKey = isDedupeEligibleGet ? `${url}::${token || ''}` : null;
 
-  if (shouldAttemptRefresh) {
-    const refreshResult = await attemptRefreshSession();
-    if (refreshResult?.token) {
-      return apiRequest(path, {
-        ...options,
-        token: refreshResult.token,
-        retryOn401: false,
-      });
+  if (dedupeKey && inFlightGets.has(dedupeKey)) {
+    return inFlightGets.get(dedupeKey);
+  }
+
+  const execute = async () => {
+    const res = await fetch(url, {
+      method,
+      headers: finalHeaders,
+      body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
+      credentials: 'include',
+      signal,
+    });
+
+    const json = await res.json().catch(() => ({}));
+    const errCode = json?.error?.code || json?.code;
+
+    const shouldAttemptRefresh =
+      res.status === 401 &&
+      retryOn401 &&
+      token &&
+      !path.includes('/auth/refresh') &&
+      !path.includes('/auth/login') &&
+      errCode !== 'INVALID_PASSWORD';
+
+    if (shouldAttemptRefresh) {
+      const refreshResult = await attemptRefreshSession();
+      if (refreshResult?.token) {
+        return apiRequest(path, {
+          ...options,
+          token: refreshResult.token,
+          retryOn401: false,
+        });
+      }
+      if (refreshResult?.rejected) {
+        const err = new Error(refreshResult.message || extractApiErrorMessage(json, 'Session expired'));
+        err.status = refreshResult.status || res.status;
+        err.code = refreshResult.code || errCode;
+        throw err;
+      }
     }
-    if (refreshResult?.rejected) {
-      const err = new Error(refreshResult.message || extractApiErrorMessage(json, 'Session expired'));
-      err.status = refreshResult.status || res.status;
-      err.code = refreshResult.code || errCode;
+
+    if (res.status === 403 && errCode === 'ACCOUNT_SUSPENDED') {
+      removeKey(STORAGE_KEYS.auth);
+      window.dispatchEvent(new Event('royal-auth-updated'));
+    }
+
+    if (!res.ok) {
+      const err = new Error(extractApiErrorMessage(json, res.statusText || 'Request failed'));
+      err.status = res.status;
+      err.code = errCode;
+      err.details = json?.error?.details;
       throw err;
     }
+
+    return json;
+  };
+
+  if (!dedupeKey) {
+    return execute();
   }
 
-  if (res.status === 403 && errCode === 'ACCOUNT_SUSPENDED') {
-    removeKey(STORAGE_KEYS.auth);
-    window.dispatchEvent(new Event('royal-auth-updated'));
-  }
-
-  if (!res.ok) {
-    const err = new Error(extractApiErrorMessage(json, res.statusText || 'Request failed'));
-    err.status = res.status;
-    err.code = errCode;
-    err.details = json?.error?.details;
-    throw err;
-  }
-
-  return json;
+  const promise = execute().finally(() => {
+    inFlightGets.delete(dedupeKey);
+  });
+  inFlightGets.set(dedupeKey, promise);
+  return promise;
 }

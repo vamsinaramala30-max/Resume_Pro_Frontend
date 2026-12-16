@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { cn } from './components/ui/Button'
 import { lazyWithRetry } from './lib/lazyWithRetry.js'
 
@@ -18,6 +18,7 @@ import { readJSON, STORAGE_KEYS } from './lib/storage.js'
 import { setAuthSession, clearAuthSession, clearSessionArtifacts, useAuth } from './lib/authStore.js'
 import { ThemeProvider, useTheme } from './lib/themeStore.jsx'
 import { apiMe, apiLogout } from './lib/api.js'
+import { apiGetAssessmentGate } from './lib/apiAssessment.js'
 
 import './index.css'
 
@@ -59,6 +60,9 @@ const InterviewManager = lazyWithRetry(() => import('./pages/career/InterviewMan
 const JobAssistance = lazyWithRetry(() => import('./pages/career/JobAssistance.jsx'))
 const CareerProfile = lazyWithRetry(() => import('./pages/career/CareerProfile.jsx'))
 const Skills = lazyWithRetry(() => import('./pages/Skills.jsx'))
+const CareerOnboarding = lazyWithRetry(() => import('./pages/assessments/CareerOnboarding.jsx'))
+const AssessmentRunner = lazyWithRetry(() => import('./pages/assessments/AssessmentRunner.jsx'))
+const AssessmentReport = lazyWithRetry(() => import('./pages/assessments/AssessmentReport.jsx'))
 
 function AppShell() {
   const location = useLocation()
@@ -155,7 +159,7 @@ function AppShell() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-background text-foreground">
+    <div className="relative min-h-screen min-h-[100dvh] flex flex-col overflow-x-clip bg-background text-foreground">
       <SkipNavigation />
       <div className="relative z-10 flex flex-col min-h-screen">
         {!isAuthRoute ? (
@@ -189,11 +193,23 @@ function AppShell() {
                       path="/auth"
                       element={
                         <Auth
-                          onAuthed={(session) => {
+                          onAuthed={async (session) => {
                             setAuthSession(session)
                             showToast('success', 'Welcome', 'You are signed in.')
-                            const target = location.state?.from || '/resumes'
-                            navigate(target, { replace: true })
+                            if (location.state?.from) {
+                              navigate(location.state.from, { replace: true })
+                              return
+                            }
+                            try {
+                              const gateRes = await apiGetAssessmentGate()
+                              if (gateRes?.gate && !gateRes.gate.unlocked) {
+                                navigate(gateRes.gate.onboardingCompleted ? '/skills' : '/skills/onboarding', { replace: true })
+                                return
+                              }
+                            } catch {
+                              // Fallback to /resumes if gate endpoint is unavailable
+                            }
+                            navigate('/resumes', { replace: true })
                           }}
                         />
                       }
@@ -247,6 +263,10 @@ function AppShell() {
                     <Route path="/career/assistant" element={<AuthGuard><JobAssistance /></AuthGuard>} />
                     <Route path="/career/profile" element={<AuthGuard><CareerProfile /></AuthGuard>} />
                     <Route path="/skills" element={<AuthGuard><Skills /></AuthGuard>} />
+                    <Route path="/skills/onboarding" element={<AuthGuard><CareerOnboarding /></AuthGuard>} />
+                    <Route path="/skills/assess/:skillId" element={<AuthGuard><AssessmentRunner /></AuthGuard>} />
+                    <Route path="/skills/attempt/:attemptId" element={<AuthGuard><AssessmentRunner /></AuthGuard>} />
+                    <Route path="/skills/results/:attemptId" element={<AuthGuard><AssessmentReport /></AuthGuard>} />
 
                     {/* Public routes */}
                     <Route path="/r/:slug" element={<PublicResume />} />
@@ -298,10 +318,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <Router future={routerFuture}>
-        <AppShell />
-      </Router>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <Router future={routerFuture}>
+          <AppShell />
+        </Router>
+      </ThemeProvider>
+    </MotionConfig>
   )
 }

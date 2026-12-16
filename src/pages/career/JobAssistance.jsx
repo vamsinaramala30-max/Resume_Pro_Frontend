@@ -139,8 +139,8 @@ export default function JobAssistance() {
       setInterviews(ivArr);
 
       const defaultResume = resArr.find((r) => r.isMaster) || resArr[0];
-      if (defaultResume && !selectedResumeId) {
-        setSelectedResumeId(defaultResume.id);
+      if (defaultResume) {
+        setSelectedResumeId((prev) => prev || defaultResume.id);
       }
 
       const paramAppId = searchParams.get('applicationId');
@@ -160,7 +160,7 @@ export default function JobAssistance() {
     } finally {
       setLoading(false);
     }
-  }, [token, navigate, searchParams, selectedResumeId]);
+  }, [token, navigate, searchParams]);
 
   useEffect(() => {
     loadWorkspace();
@@ -517,9 +517,30 @@ export default function JobAssistance() {
                             Skill &amp; Requirement Gap Check ({activeRanked.title})
                           </h3>
 
+                          {activeRanked.keywordCoverage && (
+                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                              <span className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 font-bold text-primary-text">
+                                Keyword Coverage: {activeRanked.keywordCoverage.percent ?? activeRanked.keywordMatchScore ?? 0}%
+                                {activeRanked.keywordCoverage.totalCount > 0
+                                  ? ` (${activeRanked.keywordCoverage.matchedCount}/${activeRanked.keywordCoverage.totalCount} JD terms)`
+                                  : ''}
+                              </span>
+                              {activeRanked.formattingScore !== undefined && (
+                                <span className="rounded-lg border border-border bg-card px-2 py-1 text-muted">
+                                  Formatting: {activeRanked.formattingScore}%
+                                </span>
+                              )}
+                              {activeRanked.readabilityScore !== undefined && (
+                                <span className="rounded-lg border border-border bg-card px-2 py-1 text-muted">
+                                  Readability: {activeRanked.readabilityScore}%
+                                </span>
+                              )}
+                            </div>
+                          )}
+
                           <div>
                             <div className="text-[11px] font-bold text-emerald-400 mb-1 flex items-center gap-1">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Matched Keywords ({activeRanked.matchedKeywords.length})
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Matching Skills &amp; Keywords ({activeRanked.matchedKeywords.length})
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {activeRanked.matchedKeywords.length === 0 ? (
@@ -536,7 +557,7 @@ export default function JobAssistance() {
 
                           <div>
                             <div className="text-[11px] font-bold text-amber-400 mb-1 flex items-center gap-1">
-                              <AlertTriangle className="h-3.5 w-3.5" /> Missing Keywords ({activeRanked.missingKeywords.length})
+                              <AlertTriangle className="h-3.5 w-3.5" /> Missing Skills &amp; Keywords ({activeRanked.missingKeywords.length})
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {activeRanked.missingKeywords.length === 0 ? (
@@ -550,6 +571,77 @@ export default function JobAssistance() {
                               )}
                             </div>
                           </div>
+
+                          {activeRanked.assessedNotOnResumeMatches?.length > 0 && (
+                            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs space-y-1">
+                              <div className="font-bold text-emerald-400">
+                                Assessed Skills Ready to Add ({activeRanked.assessedNotOnResumeMatches.length})
+                              </div>
+                              <p className="text-[11px] text-muted">
+                                You already verified these skills in Skill Assessments, though they are not on this resume yet:{' '}
+                                <span className="font-semibold text-foreground">
+                                  {activeRanked.assessedNotOnResumeMatches
+                                    .map((m) => `${m.skillName} (${m.scorePercent ?? 'passed'}%)`)
+                                    .join(', ')}
+                                </span>
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="grid sm:grid-cols-2 gap-3">
+                            <div className="rounded-xl border border-border bg-card p-3 space-y-1">
+                              <div className="text-[11px] font-bold text-foreground">
+                                Relevant Experience ({activeRanked.relevantExperience?.length || 0})
+                              </div>
+                              {activeRanked.relevantExperience?.length > 0 ? (
+                                <ul className="space-y-1 text-[11px] text-muted">
+                                  {activeRanked.relevantExperience.map((exp, idx) => (
+                                    <li key={exp.id || idx}>
+                                      <span className="font-semibold text-foreground">
+                                        {exp.role}{exp.company ? ` @ ${exp.company}` : ''}
+                                      </span>
+                                      {exp.reason ? ` — ${exp.reason}` : ''}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-[11px] text-muted">No experience bullets directly reference extracted JD keywords.</p>
+                              )}
+                            </div>
+                            <div className="rounded-xl border border-border bg-card p-3 space-y-1">
+                              <div className="text-[11px] font-bold text-foreground">
+                                Relevant Projects ({activeRanked.relevantProjects?.length || 0})
+                              </div>
+                              {activeRanked.relevantProjects?.length > 0 ? (
+                                <ul className="space-y-1 text-[11px] text-muted">
+                                  {activeRanked.relevantProjects.map((proj, idx) => (
+                                    <li key={proj.id || idx}>
+                                      <span className="font-semibold text-foreground">{proj.name}</span>
+                                      {proj.reason ? ` — ${proj.reason}` : ''}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-[11px] text-muted">No project entries directly reference extracted JD keywords.</p>
+                              )}
+                            </div>
+                          </div>
+
+                          {activeRanked.areasToImprove?.length > 0 && (
+                            <div>
+                              <div className="text-[11px] font-bold text-foreground mb-1">
+                                Areas to Improve
+                              </div>
+                              <ul className="list-disc pl-4 space-y-1 text-xs text-muted">
+                                {activeRanked.areasToImprove.slice(0, 4).map((area, idx) => (
+                                  <li key={idx}>
+                                    <span className="font-semibold text-foreground">{area.title}:</span>{' '}
+                                    {area.action || area.reason}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
 
                           {activeRanked.missingRequirements?.length > 0 && (
                             <div>
@@ -574,17 +666,17 @@ export default function JobAssistance() {
             {/* Bottom Grid: Phase 4 Cover Letter Generator + AI Interview Prep */}
             <div className="grid lg:grid-cols-2 gap-6">
               {/* Job-Specific Cover Letter (Phase 4 AI) */}
-              <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
-                <div className="flex items-center justify-between gap-2">
+              <section className="rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-black text-foreground flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-primary" />
+                    <Mail className="h-4 w-4 text-primary-text" aria-hidden="true" />
                     2. Job-Specific Cover Letter (Phase 4 AI)
                   </h2>
                   <select
                     aria-label="Cover letter tone"
                     value={tone}
                     onChange={(e) => setTone(e.target.value)}
-                    className="rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-bold text-foreground"
+                    className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-base sm:text-xs font-bold text-foreground"
                   >
                     <option value="professional">Professional</option>
                     <option value="enthusiastic">Enthusiastic</option>
@@ -686,17 +778,17 @@ export default function JobAssistance() {
               </section>
 
               {/* Interview Preparation Questions & Experience Gap Coaching */}
-              <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
-                <div className="flex items-center justify-between gap-2">
+              <section className="rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-card space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-black text-foreground flex items-center gap-2">
-                    <HelpCircle className="h-4 w-4 text-primary" />
+                    <HelpCircle className="h-4 w-4 text-primary-text" aria-hidden="true" />
                     3. Interview Prep &amp; Experience Gap Coach
                   </h2>
                   <select
                     aria-label="Interview stage"
                     value={prepStage}
                     onChange={(e) => setPrepStage(e.target.value)}
-                    className="rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-bold text-foreground"
+                    className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-base sm:text-xs font-bold text-foreground"
                   >
                     <option value="recruiter_screen">Recruiter Screen</option>
                     <option value="technical">Technical</option>
@@ -735,7 +827,7 @@ export default function JobAssistance() {
                           aria-label="Target interview"
                           value={targetInterviewId}
                           onChange={(e) => setTargetInterviewId(e.target.value)}
-                          className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                          className="w-full sm:w-auto min-w-[200px] min-h-[40px] flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-base sm:text-xs text-foreground"
                         >
                           <option value="">Attach questions to scheduled interview...</option>
                           {interviews.map((iv) => (
@@ -748,7 +840,7 @@ export default function JobAssistance() {
                           type="button"
                           disabled={!targetInterviewId}
                           onClick={handleSavePrepToInterview}
-                          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+                          className="min-h-[40px] w-full sm:w-auto rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
                         >
                           Save to Interview
                         </button>
@@ -757,7 +849,7 @@ export default function JobAssistance() {
 
                     {prepResult.experienceGaps?.length > 0 && (
                       <div className="space-y-2">
-                        <div className="text-xs font-black uppercase tracking-wider text-amber-400">
+                        <div className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
                           Experience Requirements &amp; Honest Mitigations
                         </div>
                         {prepResult.experienceGaps.map((g, i) => (

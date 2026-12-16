@@ -179,11 +179,11 @@ export default function Plans() {
     <div className="py-10 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-12">
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface-elevated border border-border px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-primary font-bold">
-            <Sparkles className="h-3.5 w-3.5" /> Pricing ({catalog.currency})
+          <div className="inline-flex items-center gap-2 rounded-full bg-surface-elevated border border-border px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-primary-text font-bold">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Pricing ({catalog.currency})
           </div>
-          <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-foreground">
-            Simple, transparent <span className="text-primary">plans</span>
+          <h1 className="text-3xl min-[375px]:text-4xl sm:text-5xl font-black tracking-tight text-foreground">
+            Simple, transparent <span className="text-primary-text">plans</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-muted">
             Start free with ATS-safe templates, or upgrade to Pro for unlimited cloud resumes, all 9 templates, and extended AI limits.
@@ -227,7 +227,7 @@ export default function Plans() {
                   <ul className="mt-6 space-y-2.5">
                     {(plan.features || []).map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5 text-sm text-foreground/85">
-                        <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -238,7 +238,7 @@ export default function Plans() {
                   type="button"
                   onClick={() => handleCheckout(plan)}
                   disabled={Boolean(busyPlanId) || (!isFree && premium)}
-                  className={`mt-8 w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold transition disabled:opacity-60 ${
+                  className={`mt-8 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold transition disabled:opacity-60 ${
                     isPopular
                       ? 'bg-primary text-primary-foreground hover:brightness-110'
                       : 'border border-border bg-surface-elevated text-foreground hover:bg-surface-hover'
@@ -259,12 +259,12 @@ export default function Plans() {
           })}
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+        <div className="rounded-2xl border border-border bg-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted text-center sm:text-left">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
+            <ShieldCheck className="h-5 w-5 text-primary-text shrink-0" aria-hidden="true" />
             <span>Payments are processed securely via Razorpay (UPI, Cards, Netbanking).</span>
           </div>
-          <Link to="/contact" className="text-primary font-bold hover:underline">
+          <Link to="/contact" className="text-primary-text font-bold hover:underline">
             Need help with billing? Contact support
           </Link>
         </div>

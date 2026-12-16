@@ -18,6 +18,7 @@ export default function PublicResume() {
 
   const containerRef = useRef(null);
   const [scale, setScale] = useState(0.85);
+  const [viewMode, setViewMode] = useState('sheet');
 
   useSeo({
     title: resume?.title ? `${resume.title} | Resume PRO` : 'Shared Resume | Resume PRO',
@@ -47,15 +48,17 @@ export default function PublicResume() {
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const pagePx = pageDims.widthMm * MM_TO_PX;
-    const ro = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect?.width;
+    const update = () => {
+      const width = el.clientWidth;
       if (width) {
-        setScale(Math.min(1, Math.max(0.32, (width - 16) / pagePx)));
+        setScale(Math.min(1, Math.max(0.22, (width - 20) / pagePx)));
       }
-    });
+    };
+    update();
+    const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [resume, pageDims.widthMm]);
+  }, [resume, pageDims.widthMm, viewMode]);
 
   const handleExportPdf = async () => {
     if (!resume) return;
@@ -123,58 +126,99 @@ export default function PublicResume() {
           <h1 className="text-lg font-black text-foreground">{resume.title || 'Shared Resume'}</h1>
           <p className="text-xs text-muted">Read-only public view • Built with Resume PRO</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode((m) => (m === 'sheet' ? 'reader' : 'sheet'))}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+          >
+            {viewMode === 'sheet' ? 'Mobile Reader' : 'Print Sheet'}
+          </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition"
           >
-            <Printer className="h-3.5 w-3.5" /> Print
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print
           </button>
           <button
             type="button"
             onClick={handleExportDocx}
             disabled={docxBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover disabled:opacity-60"
           >
-            {docxBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5 text-primary" />}
+            {docxBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileText className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />}
             DOCX
           </button>
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={pdfBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
           >
-            {pdfBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            {pdfBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
             {pdfBusy ? 'Generating...' : 'Download PDF'}
           </button>
           <Link
             to="/builder"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary-text hover:bg-primary/20 transition"
           >
-            <Sparkles className="h-3.5 w-3.5" /> Create Yours
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Create Yours
           </Link>
         </div>
       </div>
 
-      <div ref={containerRef} className="rounded-2xl border border-border bg-surface-elevated p-4 flex justify-center overflow-hidden">
-        <div
-          style={{
-            width: `${pageDims.widthMm * MM_TO_PX * scale}px`,
-            minHeight: `${pageDims.heightMm * MM_TO_PX * scale}px`,
-          }}
-        >
+      <div ref={containerRef} className="rounded-2xl border border-border bg-surface-elevated p-2.5 sm:p-4 overflow-auto">
+        {viewMode === 'reader' ? (
+          <>
+            <div className="print-hide max-w-2xl mx-auto rounded-xl border border-border bg-white text-slate-900 p-4 sm:p-6 space-y-4">
+              <h2 className="text-xl font-black text-slate-900">{resume.payload?.basics?.fullName || resume.title || 'Shared Resume'}</h2>
+              {resume.payload?.basics?.headline && <p className="text-sm font-semibold text-slate-700">{resume.payload.basics.headline}</p>}
+              {resume.payload?.summary?.content && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Summary</h3>
+                  <p className="text-sm text-slate-800 whitespace-pre-line">{resume.payload.summary.content}</p>
+                </div>
+              )}
+              {(resume.payload?.experience || []).length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Experience</h3>
+                  {resume.payload.experience.map((exp, idx) => (
+                    <div key={exp.id || idx} className="border-l-2 border-slate-200 pl-3 space-y-1">
+                      <div className="text-sm font-bold text-slate-900">{exp.role}{exp.company ? ` — ${exp.company}` : ''}</div>
+                      {(exp.bullets || []).filter(Boolean).length > 0 && (
+                        <ul className="list-disc pl-4 text-xs text-slate-700 space-y-0.5">
+                          {exp.bullets.filter(Boolean).map((b, bIdx) => <li key={bIdx}>{b}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="hidden print:block">
+              <ResumePrintable data={resume.payload} templateId={resume.templateId} showPageBreaks={false} />
+            </div>
+          </>
+        ) : (
           <div
+            className="mx-auto"
             style={{
-              transform: `scale(${scale})`,
-              transformOrigin: 'top left',
-              width: `${pageDims.widthMm}mm`,
+              width: `${pageDims.widthMm * MM_TO_PX * scale}px`,
+              minHeight: `${pageDims.heightMm * MM_TO_PX * scale}px`,
             }}
           >
-            <ResumePrintable data={resume.payload} templateId={resume.templateId} showPageBreaks={false} />
+            <div
+              style={{
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+                width: `${pageDims.widthMm}mm`,
+              }}
+            >
+              <ResumePrintable data={resume.payload} templateId={resume.templateId} showPageBreaks={false} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

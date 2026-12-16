@@ -6,6 +6,7 @@ import {
   Send,
   Trash2,
   Copy,
+  Check,
   RefreshCw,
   Loader2,
   Bot,
@@ -88,7 +89,21 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const [isThinking, setIsThinking] = useState(false)
   const [error, setError] = useState(null)
   const [lastFailedText, setLastFailedText] = useState('')
+  const [copiedId, setCopiedId] = useState(null)
   const [quotaInfo, setQuotaInfo] = useState({ usage: null, available: null, loading: false, error: '' })
+  const toggleBtnRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        toggleBtnRef.current?.focus?.()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
 
   const fetchQuota = useCallback(async () => {
     if (!token) return
@@ -209,8 +224,14 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     }
   }
 
-  const copyMessage = (text) => {
-    navigator.clipboard.writeText(text)
+  const copyMessage = async (id, text) => {
+    try {
+      await navigator.clipboard?.writeText(text)
+      setCopiedId(id)
+      window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000)
+    } catch {
+      // Clipboard blocked or unavailable
+    }
   }
 
   const clearConversation = () => {
@@ -236,7 +257,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-[999] print-hide">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[999] print-hide">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -244,8 +265,9 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-16 right-0 w-[390px] max-w-[92vw] max-h-[calc(100vh-7rem)] rounded-3xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
-            style={{ height: '570px' }}
+            role="dialog"
+            aria-label="Resume Pro AI Assistant"
+            className="fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[400px] h-[min(570px,calc(100dvh-6.5rem))] rounded-3xl border border-border bg-card shadow-card-hover overflow-hidden flex flex-col"
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border flex-shrink-0">
               <div className="flex items-center gap-3">
@@ -293,11 +315,17 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                 <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
                   {m.role === 'assistant' && m.id !== 'welcome' && (
                     <button
-                      onClick={() => copyMessage(m.text)}
-                      className="self-end mb-1 mr-1.5 p-1 text-muted hover:text-foreground"
-                      title="Copy"
+                      type="button"
+                      onClick={() => copyMessage(m.id, m.text)}
+                      aria-label={copiedId === m.id ? 'Copied response' : 'Copy response'}
+                      className="self-end mb-1 mr-1 p-1.5 min-h-[30px] min-w-[30px] inline-flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition"
+                      title={copiedId === m.id ? 'Copied!' : 'Copy'}
                     >
-                      <Copy className="h-3 w-3" />
+                      {copiedId === m.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                     </button>
                   )}
                   <div
@@ -363,16 +391,18 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   rows={1}
+                  aria-label="Ask AI assistant"
                   placeholder="Ask about your resume, ATS, or career..."
                   disabled={isThinking}
-                  className="flex-1 resize-none rounded-2xl border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] resize-none rounded-2xl border border-border bg-surface-elevated px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={isThinking || !input.trim()}
-                  className="h-10 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 font-semibold text-slate-900 transition hover:brightness-110 disabled:opacity-50 flex items-center justify-center min-w-[40px]"
+                  aria-label="Send message"
+                  className="h-11 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 font-semibold text-slate-900 transition hover:brightness-110 disabled:opacity-50 flex items-center justify-center min-w-[44px]"
                 >
-                  {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {isThinking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </form>
@@ -381,10 +411,12 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
       </AnimatePresence>
 
       <motion.button
+        ref={toggleBtnRef}
         type="button"
         onClick={() => setOpen(!open)}
         whileHover={buttonVariants.hover}
         whileTap={buttonVariants.tap}
+        aria-expanded={open}
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         className="relative w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-slate-900 shadow-xl shadow-amber-500/25 flex items-center justify-center"
       >

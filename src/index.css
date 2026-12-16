@@ -120,12 +120,16 @@
 }
 
 body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
   background-color: var(--background);
+  background-image: none;
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "rlig" 1, "calt" 1;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -135,17 +139,17 @@ body {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
-body {
-  min-height: 100vh;
-  margin: 0;
-  overflow-x: hidden;
+/* Hidden scrollbar utility for horizontal pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-/* Background is rendered by App.jsx (responsive layered gradients). */
-body {
-  background-image: none;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 :root.dark {

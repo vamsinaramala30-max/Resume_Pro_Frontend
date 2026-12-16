@@ -8,6 +8,7 @@ const SIZE_CLASSES = {
   md: 'max-w-lg',
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
+  full: 'max-w-6xl h-[92dvh]',
 }
 
 export function Modal({
@@ -21,6 +22,7 @@ export function Modal({
   closeOnBackdrop = true,
   closeOnEscape = true,
   className = '',
+  bodyClassName = '',
 }) {
   const titleId = useId()
   const descId = useId()
@@ -71,7 +73,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[2500] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
@@ -86,16 +88,16 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-elevation-5 overflow-hidden outline-none max-h-[90vh] flex flex-col',
+          'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-elevation-5 overflow-hidden outline-none max-h-[92dvh] sm:max-h-[90vh] flex flex-col',
           SIZE_CLASSES[size] || SIZE_CLASSES.md,
           className,
         )}
       >
         {(title || onClose) && (
-          <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4 shrink-0">
+          <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
             <div className="min-w-0">
               {title && (
-                <h2 id={titleId} className="text-lg font-bold text-foreground">
+                <h2 id={titleId} className="text-base sm:text-lg font-bold text-foreground break-words">
                   {title}
                 </h2>
               )}
@@ -110,7 +112,7 @@ export function Modal({
                 type="button"
                 onClick={() => onCloseRef.current?.()}
                 aria-label="Close dialog"
-                className="rounded-xl p-2 text-muted hover:bg-surface-hover hover:text-foreground transition-colors shrink-0"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground transition-colors shrink-0 -mr-1 -mt-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -118,10 +120,12 @@ export function Modal({
           </div>
         )}
 
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className={cn('p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1', bodyClassName)}>
+          {children}
+        </div>
 
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface/60 px-6 py-4 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 border-t border-border bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
             {footer}
           </div>
         )}

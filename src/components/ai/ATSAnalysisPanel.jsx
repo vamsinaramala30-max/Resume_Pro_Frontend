@@ -204,14 +204,32 @@ export default function ATSAnalysisPanel({
               <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-bold text-foreground">
                 Estimated ATS: {report.atsScore}%
               </span>
+              {report.structureScore !== undefined && (
+                <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-muted">
+                  Structure: {report.structureScore}%
+                </span>
+              )}
+              {report.sectionCompletenessScore !== undefined && (
+                <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-muted">
+                  Completeness: {report.sectionCompletenessScore}%
+                </span>
+              )}
+              {report.formattingScore !== undefined && (
+                <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-muted">
+                  Formatting: {report.formattingScore}%
+                </span>
+              )}
               {report.readabilityScore !== undefined && (
                 <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-muted">
                   Readability: {report.readabilityScore}%
                 </span>
               )}
               {report.keywordMatchScore !== null && report.keywordMatchScore !== undefined && (
-                <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-muted">
-                  JD Keywords: {report.keywordMatchScore}%
+                <span className="rounded-lg bg-card border border-border px-2.5 py-1 font-semibold text-primary">
+                  JD Match: {report.keywordMatchScore}%
+                  {report.keywordCoverage?.totalCount > 0
+                    ? ` (${report.keywordCoverage.matchedCount}/${report.keywordCoverage.totalCount})`
+                    : ''}
                 </span>
               )}
             </div>
@@ -221,6 +239,28 @@ export default function ATSAnalysisPanel({
             <p className="text-muted leading-relaxed bg-card/80 border border-border rounded-xl p-3">
               {report.scoreExplanation}
             </p>
+          )}
+
+          {Array.isArray(report.criteriaBreakdown) && report.criteriaBreakdown.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+              <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">
+                Transparent Scoring Criteria
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {report.criteriaBreakdown.map((item) => (
+                  <div key={item.id} className="rounded-lg border border-border/70 bg-surface-elevated p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{item.label}</span>
+                      <span className="font-black text-primary tabular-nums">{item.score}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-background overflow-hidden">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, item.score)}%` }} />
+                    </div>
+                    <p className="text-[11px] text-muted">{item.explanation}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           <div className="grid sm:grid-cols-2 gap-3">
@@ -264,6 +304,83 @@ export default function ATSAnalysisPanel({
               )}
             </div>
           </div>
+
+          {report.assessedNotOnResumeMatches?.length > 0 && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 space-y-1.5">
+              <div className="font-bold text-emerald-400">
+                Assessed Skills Matching JD (Not Listed on This Resume Yet)
+              </div>
+              <p className="text-[11px] text-muted">
+                You already passed Skill Assessments for these job keywords — add them under Skills if relevant (assessment passes do not count as work experience):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {report.assessedNotOnResumeMatches.map((m) => (
+                  <span
+                    key={m.keyword}
+                    className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-300"
+                  >
+                    {m.skillName} ({m.scorePercent ?? 'passed'}%)
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(report.relevantExperience?.length > 0 || report.relevantProjects?.length > 0) && (
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="rounded-xl border border-border bg-card p-3 space-y-1.5">
+                <div className="font-bold text-foreground">
+                  Relevant Experience ({report.relevantExperience?.length || 0})
+                </div>
+                {report.relevantExperience?.length > 0 ? (
+                  <div className="space-y-1">
+                    {report.relevantExperience.map((exp, i) => (
+                      <div key={exp.id || i} className="text-[11px] text-muted">
+                        <span className="font-semibold text-foreground">
+                          {exp.role}{exp.company ? ` @ ${exp.company}` : ''}
+                        </span>
+                        {exp.reason ? ` — ${exp.reason}` : ''}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted">No direct JD keyword overlap in experience entries.</p>
+                )}
+              </div>
+              <div className="rounded-xl border border-border bg-card p-3 space-y-1.5">
+                <div className="font-bold text-foreground">
+                  Relevant Projects ({report.relevantProjects?.length || 0})
+                </div>
+                {report.relevantProjects?.length > 0 ? (
+                  <div className="space-y-1">
+                    {report.relevantProjects.map((proj, i) => (
+                      <div key={proj.id || i} className="text-[11px] text-muted">
+                        <span className="font-semibold text-foreground">{proj.name}</span>
+                        {proj.reason ? ` — ${proj.reason}` : ''}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted">No direct JD keyword overlap in projects.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {report.missingInformation?.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-3 space-y-1.5">
+              <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">
+                Missing Information ({report.missingInformation.length})
+              </div>
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-muted">
+                {report.missingInformation.map((item, idx) => (
+                  <li key={`${item.section}-${item.field}-${idx}`}>
+                    <span className="font-semibold text-foreground capitalize">{item.section}:</span> {item.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {(report.formattingIssues?.length > 0 || report.sectionIssues?.length > 0) && (
             <div className="space-y-2">
@@ -317,6 +434,11 @@ export default function ATSAnalysisPanel({
                 })}
               </div>
             </div>
+          )}
+          {report.disclaimer && (
+            <p className="text-[11px] text-muted italic border-t border-border pt-2.5">
+              {report.disclaimer}
+            </p>
           )}
         </div>
       )}

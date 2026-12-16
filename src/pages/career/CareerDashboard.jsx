@@ -19,6 +19,8 @@ import {
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
 import { PageSkeleton, ErrorState } from '../../components/ui/index.jsx';
 import { apiGetCareerDashboard } from '../../lib/apiCareer.js';
+import { apiGetAssessmentGate, apiGetAssessmentDashboard } from '../../lib/apiAssessment.js';
+import AssessmentGateNotice from '../../components/assessments/AssessmentGateNotice.jsx';
 import { APPLICATION_STATUS_META, INTERVIEW_STAGE_LABELS } from '../../lib/career/careerHelpers.js';
 import { useAuth } from '../../lib/authStore.js';
 import { useSeo } from '../../lib/seo.js';
@@ -32,6 +34,8 @@ export default function CareerDashboard() {
   const navigate = useNavigate();
   const { user, token } = useAuth();
   const [data, setData] = useState(null);
+  const [assessmentGate, setAssessmentGate] = useState(null);
+  const [assessmentSummary, setAssessmentSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -43,8 +47,14 @@ export default function CareerDashboard() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiGetCareerDashboard();
+      const [res, gateRes, assessRes] = await Promise.all([
+        apiGetCareerDashboard(),
+        apiGetAssessmentGate().catch(() => null),
+        apiGetAssessmentDashboard().catch(() => null),
+      ]);
       setData(res);
+      if (gateRes) setAssessmentGate(gateRes);
+      if (assessRes) setAssessmentSummary(assessRes.summary || null);
     } catch (err) {
       if (err?.status === 401) {
         navigate('/auth');
@@ -84,6 +94,9 @@ export default function CareerDashboard() {
           />
         ) : (
           <div className="space-y-6">
+            {assessmentGate && !assessmentGate.unlocked && (
+              <AssessmentGateNotice gate={assessmentGate} variant="banner" />
+            )}
             {/* Hero Career Overview & Quick Actions */}
             <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-card">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -196,9 +209,12 @@ export default function CareerDashboard() {
                   to: '/career/interviews',
                 },
                 {
-                  label: 'Saved Skills',
+                  label: assessmentSummary?.completedCount > 0 ? 'Assessed & Saved Skills' : 'Saved Skills',
                   value: skillsOverview.totalSkills ?? 0,
-                  sub: `${stats.experienceCount ?? 0} roles • ${stats.projectsCount ?? 0} projects`,
+                  sub:
+                    assessmentSummary?.totalSelectedSkills > 0
+                      ? `${assessmentSummary.completedCount}/${assessmentSummary.totalSelectedSkills} verified${assessmentSummary.averageBestScore !== null && assessmentSummary.averageBestScore !== undefined ? ` • Avg ${assessmentSummary.averageBestScore}%` : ''}`
+                      : `${stats.experienceCount ?? 0} roles • ${stats.projectsCount ?? 0} projects`,
                   icon: Sparkles,
                   to: '/skills',
                 },
@@ -244,36 +260,62 @@ export default function CareerDashboard() {
                     </div>
                   ) : (
                     <div className="grid sm:grid-cols-2 gap-3">
-                      {recommendations.map((rec) => (
-                        <div
-                          key={rec.id}
-                          className="rounded-2xl border border-border bg-surface-elevated p-4 flex flex-col justify-between gap-3"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
-                                  rec.priority === 'high'
-                                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                                    : rec.priority === 'medium'
-                                      ? 'bg-sky-500/15 text-sky-400 border-sky-500/30'
-                                      : 'bg-surface-hover text-muted border-border'
-                                }`}
-                              >
-                                {rec.priority} priority
-                              </span>
-                            </div>
-                            <h4 className="text-sm font-bold text-foreground">{rec.title}</h4>
-                            <p className="text-xs text-muted mt-1 leading-relaxed">{rec.description}</p>
-                          </div>
-                          <Link
-                            to={rec.actionPath}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline w-fit"
+                      {recommendations.map((rec) => {
+                        const categoryLabelMap = {
+                          skills_to_improve: 'Skills to Improve',
+                          learning_topics: 'Learning Topics',
+                          projects_to_build: 'Project to Build',
+                          resume_improvements: 'Resume Improvement',
+                          next_steps: 'Next Step',
+                          profile: 'Career Profile',
+                          resume: 'Resume Improvement',
+                          documents: 'Documents',
+                          job: 'Job Match',
+                          application: 'Follow-Up',
+                          interview: 'Interview Prep',
+                          cover_letter: 'Cover Letter',
+                        };
+                        return (
+                          <div
+                            key={rec.id}
+                            className="rounded-2xl border border-border bg-surface-elevated p-4 flex flex-col justify-between gap-3"
                           >
-                            {rec.actionLabel} <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
-                      ))}
+                            <div>
+                              <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
+                                    rec.priority === 'high'
+                                      ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                                      : rec.priority === 'medium'
+                                        ? 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+                                        : 'bg-surface-hover text-muted border-border'
+                                  }`}
+                                >
+                                  {rec.priority} priority
+                                </span>
+                                {rec.category && (
+                                  <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-muted">
+                                    {categoryLabelMap[rec.category] || rec.category}
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="text-sm font-bold text-foreground">{rec.title}</h4>
+                              <p className="text-xs text-muted mt-1 leading-relaxed">{rec.description}</p>
+                              {rec.whyRecommended && (
+                                <p className="text-[11px] text-muted/80 mt-1.5 italic">
+                                  Why: {rec.whyRecommended}
+                                </p>
+                              )}
+                            </div>
+                            <Link
+                              to={rec.actionPath}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline w-fit"
+                            >
+                              {rec.actionLabel} <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -309,10 +351,57 @@ export default function CareerDashboard() {
                     </div>
                   </div>
 
+                  {data?.skillEvidence?.assessed?.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between gap-2">
+                        <span>Assessed Skills ({data.skillEvidence.assessed.length})</span>
+                        <Link to="/skills" className="text-[11px] font-semibold text-primary hover:underline normal-case">
+                          View Assessment Reports →
+                        </Link>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.skillEvidence.assessed.map((skill) => (
+                          <Link
+                            key={skill.skillId || skill.name}
+                            to={skill.skillId ? `/skills/assess/${skill.skillId}` : '/skills'}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:border-emerald-500/50 transition"
+                          >
+                            <span>{skill.name}</span>
+                            {skill.bestScorePercent !== null && (
+                              <span className="text-[10px] font-black">{skill.bestScorePercent}%</span>
+                            )}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data?.skillEvidence?.pendingAssessment?.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                        Pending / Retake Assessments ({data.skillEvidence.pendingAssessment.length})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.skillEvidence.pendingAssessment.map((skill) => (
+                          <Link
+                            key={skill.skillId || skill.name}
+                            to={skill.skillId ? `/skills/assess/${skill.skillId}` : '/skills'}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-500/50 transition"
+                          >
+                            <span>{skill.name}</span>
+                            <span className="text-[10px] font-bold">
+                              {skill.isFailedAssessment ? 'Retake' : 'Pending'}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {skillsOverview.topSkills?.length > 0 ? (
                     <div className="space-y-2">
                       <div className="text-xs font-bold uppercase tracking-wider text-muted">
-                        Verified Skills ({skillsOverview.totalSkills})
+                        Saved Profile Skills — User-Entered ({skillsOverview.totalSkills})
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {skillsOverview.topSkills.map((skill) => (
@@ -326,15 +415,17 @@ export default function CareerDashboard() {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-border p-5 text-xs text-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <span>No verified skills in your Career Profile yet. Add them or import from an existing resume.</span>
-                      <Link
-                        to="/career/profile"
-                        className="rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shrink-0 w-fit"
-                      >
-                        Populate Profile
-                      </Link>
-                    </div>
+                    !data?.skillEvidence?.assessed?.length && (
+                      <div className="rounded-2xl border border-dashed border-border p-5 text-xs text-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span>No skills in your Career Profile yet. Complete assessments or add skills to build your profile.</span>
+                        <Link
+                          to="/career/profile"
+                          className="rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shrink-0 w-fit"
+                        >
+                          Populate Profile
+                        </Link>
+                      </div>
+                    )
                   )}
                 </section>
 
@@ -349,7 +440,7 @@ export default function CareerDashboard() {
                       Open Tracker →
                     </Link>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5">
                     {APPLICATION_STATUS_META.map((st) => (
                       <Link
                         key={st.id}
@@ -372,10 +463,10 @@ export default function CareerDashboard() {
                 <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-base font-black text-foreground flex items-center gap-2">
-                      <Bell className="h-4 w-4 text-primary" />
+                      <Bell className="h-4 w-4 text-primary-text" aria-hidden="true" />
                       Upcoming Schedule
                     </h3>
-                    <Link to="/career/interviews" className="text-xs font-bold text-primary hover:underline">
+                    <Link to="/career/interviews" className="text-xs font-bold text-primary-text hover:underline">
                       All
                     </Link>
                   </div>

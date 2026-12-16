@@ -45,7 +45,14 @@ import {
   apiGetCareerProfile,
   apiSaveCareerProfile,
 } from '../../lib/apiCareer.js';
+import {
+  apiGetAssessmentCatalog,
+  apiAddAssessmentSkills,
+  EDUCATION_LEVEL_OPTIONS,
+  EXPERIENCE_LEVEL_OPTIONS,
+} from '../../lib/apiAssessment.js';
 import { apiGetMyResumes } from '../../lib/apiResume.js';
+import { classifyClientSkillEvidence, normalizeSkillToken } from '../../lib/skills/skillEvidenceClient.js';
 import {
   createResumeFromCareerProfile,
   buildProfileCompletionSummary,
@@ -184,6 +191,11 @@ export default function CareerProfile() {
   const [migrationRequired, setMigrationRequired] = useState(false);
   const [migration007Required, setMigration007Required] = useState(false);
   const [resumes, setResumes] = useState([]);
+  const [skillEvidence, setSkillEvidence] = useState(null);
+  const [assessmentResults, setAssessmentResults] = useState([]);
+  const [catalogSkills, setCatalogSkills] = useState([]);
+  const [selectedCatalogSkillId, setSelectedCatalogSkillId] = useState('');
+  const [addingSkillToQueue, setAddingSkillToQueue] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -201,9 +213,10 @@ export default function CareerProfile() {
     setLoading(true);
     setError('');
     try {
-      const [profRes, resList] = await Promise.all([
+      const [profRes, resList, catalogRes] = await Promise.all([
         apiGetCareerProfile(),
         apiGetMyResumes({ token }).catch(() => []),
+        apiGetAssessmentCatalog().catch(() => ({ skills: [] })),
       ]);
       setProfile(profRes.profile);
       setAccount(profRes.account || { fullName: user?.name || '', email: user?.email || '' });
@@ -211,6 +224,9 @@ export default function CareerProfile() {
       setLegacyDefaults(profRes.legacyDefaults || { hasLegacyData: false });
       setMigrationRequired(Boolean(profRes.migrationRequired));
       setMigration007Required(Boolean(profRes.migration007Required));
+      setSkillEvidence(profRes.skillEvidence || null);
+      setAssessmentResults(Array.isArray(profRes.assessmentResults) ? profRes.assessmentResults : []);
+      setCatalogSkills(Array.isArray(catalogRes?.skills) ? catalogRes.skills : []);
       setResumes(Array.isArray(resList) ? resList : []);
       setIsDirty(false);
       setValidationErrors({});
@@ -236,6 +252,40 @@ export default function CareerProfile() {
     [profile]
   );
 
+  const clientSkillClassification = useMemo(
+    () =>
+      classifyClientSkillEvidence({
+        profile,
+        assessmentResults,
+        catalog: catalogSkills,
+        backendSkillEvidence: skillEvidence,
+      }),
+    [profile, assessmentResults, catalogSkills, skillEvidence]
+  );
+
+  const handleQueueCatalogSkill = async () => {
+    if (!selectedCatalogSkillId) return;
+    setAddingSkillToQueue(true);
+    try {
+      await apiAddAssessmentSkills({
+        skillIds: [selectedCatalogSkillId],
+        targetDifficulty: 'comprehensive',
+        syncToCareerProfile: true,
+      });
+      setSelectedCatalogSkillId('');
+      await loadAll();
+      addToast(
+        'success',
+        'Skill Added (Pending Assessment)',
+        'Skill added as Pending Assessment. Complete and pass its assessment to mark it Assessed.'
+      );
+    } catch (err) {
+      addToast('error', 'Unable to Add Skill', err?.message || 'Could not queue assessment skill.');
+    } finally {
+      setAddingSkillToQueue(false);
+    }
+  };
+
   const persistProfile = async (candidateProfile, successMessage = 'Your Career Profile has been saved.') => {
     const errs = validateProfileBeforeSave(candidateProfile);
     if (Object.keys(errs).length > 0) {
@@ -248,6 +298,8 @@ export default function CareerProfile() {
     try {
       const res = await apiSaveCareerProfile(candidateProfile);
       setProfile(res.profile);
+      if (res.skillEvidence) setSkillEvidence(res.skillEvidence);
+      if (res.assessmentResults) setAssessmentResults(res.assessmentResults);
       setHasSavedProfile(true);
       setMigration007Required(Boolean(res.migration007Required));
       setIsDirty(false);
@@ -284,8 +336,17 @@ export default function CareerProfile() {
     }
   };
 
-  const handleCreateResumeFromProfile = () => {
+  const handleCreateResumeFromProfile = async () => {
     if (!profile) return;
+    try {
+      const gate = await apiGetAssessmentGate();
+      if (gate && !gate.unlocked) {
+        navigate(gate.redirectTo || (gate.onboardingCompleted ? '/skills' : '/skills/onboarding'));
+        return;
+      }
+    } catch {
+      // Allow fallback to /builder where blocking gate and API validation enforce rules
+    }
     const payload = createResumeFromCareerProfile(profile, user, 'ats');
     navigate('/builder', {
       state: {
@@ -606,6 +667,51 @@ export default function CareerProfile() {
                 />
               </FormField>
 
+              <FormField label="Career Objective">
+                <Textarea
+                  rows={2}
+                  value={profile.careerObjective || ''}
+                  onChange={(e) => updateProfile({ ...profile, careerObjective: e.target.value })}
+                  placeholder="Describe your target impact, next role focus, and domains you want to grow in..."
+                />
+              </FormField>
+
+              <div className="grid sm:grid-cols-3 gap-4">
+                <FormField label="Primary Target Role">
+                  <Input
+                    value={profile.primaryTargetRole || ''}
+                    onChange={(e) => updateProfile({ ...profile, primaryTargetRole: e.target.value })}
+                    placeholder="e.g. Full-Stack Engineer"
+                  />
+                </FormField>
+                <FormField label="Education Level">
+                  <Select
+                    value={profile.educationLevel || ''}
+                    onChange={(e) => updateProfile({ ...profile, educationLevel: e.target.value })}
+                  >
+                    <option value="">Select education level...</option>
+                    {EDUCATION_LEVEL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+                <FormField label="Experience Level">
+                  <Select
+                    value={profile.experienceLevel || ''}
+                    onChange={(e) => updateProfile({ ...profile, experienceLevel: e.target.value })}
+                  >
+                    <option value="">Select experience level...</option>
+                    {EXPERIENCE_LEVEL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              </div>
+
               <div className="grid sm:grid-cols-3 gap-4">
                 <FormField label="Years of Experience" error={validationErrors.yearsExperience}>
                   <Input
@@ -893,16 +999,16 @@ export default function CareerProfile() {
             </CardContent>
           </Card>
 
-          {/* 5. Skills */}
+          {/* 5. Skills & Verified Assessments */}
           <Card id="section-skills">
             <CardHeader className="sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Brain className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                  5. Skills
+                  5. Skills &amp; Assessment Verification
                 </CardTitle>
                 <CardDescription>
-                  Organize skills by category with optional experience level and years of experience.
+                  User-entered skills stay distinct from verified Skill Assessment results. Passing an assessment verifies skill proficiency only and never infers work experience.
                 </CardDescription>
               </div>
               <Button
@@ -920,6 +1026,97 @@ export default function CareerProfile() {
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Assessed vs Pending Requirements Panel */}
+              <div className="rounded-2xl border border-border bg-surface-elevated p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-foreground">
+                      Verified Assessments vs. Pending Requirements
+                    </h4>
+                    <p className="text-[11px] text-muted mt-0.5">
+                      Adding a catalog skill keeps it marked <span className="font-semibold text-foreground">Pending</span> until you pass its assessment.
+                    </p>
+                  </div>
+                  <Link to="/skills" className="text-xs font-bold text-primary hover:underline shrink-0">
+                    Open Skill Assessment Hub →
+                  </Link>
+                </div>
+
+                {catalogSkills.length > 0 && (
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Select
+                      value={selectedCatalogSkillId}
+                      onChange={(e) => setSelectedCatalogSkillId(e.target.value)}
+                      aria-label="Add catalog skill for assessment"
+                    >
+                      <option value="">Add a skill to assess from catalog...</option>
+                      {catalogSkills.map((sk) => (
+                        <option key={sk.id} value={sk.id}>
+                          {sk.name} {sk.categoryName ? `(${sk.categoryName})` : ''}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      isLoading={addingSkillToQueue}
+                      disabled={!selectedCatalogSkillId}
+                      onClick={handleQueueCatalogSkill}
+                      className="shrink-0"
+                    >
+                      <Plus className="mr-1 h-3.5 w-3.5" /> Add &amp; Queue Assessment
+                    </Button>
+                  </div>
+                )}
+
+                {clientSkillClassification.assessed.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                      Assessed Skills ({clientSkillClassification.assessed.length}) — Verified via Assessment Engine
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {clientSkillClassification.assessed.map((sk) => (
+                        <Link
+                          key={sk.skillId || sk.name}
+                          to={sk.skillId ? `/skills/assess/${sk.skillId}` : '/skills'}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:border-emerald-500/60 transition"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{sk.name}</span>
+                          {sk.bestScorePercent !== null && (
+                            <span className="font-black">({sk.bestScorePercent}% • {sk.proficiencyBand || 'Assessed'})</span>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {clientSkillClassification.pendingAssessment.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                      Pending / Retake Assessments ({clientSkillClassification.pendingAssessment.length})
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {clientSkillClassification.pendingAssessment.map((sk) => (
+                        <Link
+                          key={sk.skillId || sk.name}
+                          to={sk.skillId ? `/skills/assess/${sk.skillId}` : '/skills'}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-500/60 transition"
+                        >
+                          <AlertCircle className="h-3.5 w-3.5" />
+                          <span>{sk.name}</span>
+                          <span className="text-[10px] font-bold">
+                            {sk.isFailedAssessment ? 'Retake Needed →' : 'Assess Now →'}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {(profile.skills || []).map((grp, grpIdx) => {
                 const entries =
                   Array.isArray(grp.entries) && grp.entries.length > 0
@@ -969,13 +1166,34 @@ export default function CareerProfile() {
                           Optional experience level &amp; years for saved skills:
                         </p>
                         <div className="grid sm:grid-cols-2 gap-2">
-                          {entries.map((entry, entryIdx) => (
-                            <div
-                              key={`${grp.id}-${entry.name}`}
-                              className="flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs"
-                            >
-                              <span className="font-semibold text-foreground truncate flex-1 min-w-[90px]">{entry.name}</span>
-                              <select
+                          {entries.map((entry, entryIdx) => {
+                            const ev = clientSkillClassification.byKey.get(normalizeSkillToken(entry.name));
+                            return (
+                              <div
+                                key={`${grp.id}-${entry.name}`}
+                                className="flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs"
+                              >
+                                <div className="flex items-center gap-1.5 flex-1 min-w-[90px] truncate">
+                                  <span className="font-semibold text-foreground truncate">{entry.name}</span>
+                                  {ev?.isAssessed ? (
+                                    <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400 shrink-0">
+                                      Assessed {ev.bestScorePercent ?? ''}%
+                                    </span>
+                                  ) : ev?.isExperienceSupported ? (
+                                    <span className="rounded-md bg-sky-500/15 border border-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-400 shrink-0">
+                                      Experience
+                                    </span>
+                                  ) : ev?.isProjectSupported ? (
+                                    <span className="rounded-md bg-violet-500/15 border border-violet-500/30 px-1.5 py-0.5 text-[10px] font-bold text-violet-300 shrink-0">
+                                      Project
+                                    </span>
+                                  ) : (
+                                    <span className="rounded-md bg-surface-elevated border border-border px-1.5 py-0.5 text-[10px] text-muted shrink-0">
+                                      {ev?.isPendingAssessment || ev?.isFailedAssessment ? 'Pending' : 'Self-Reported'}
+                                    </span>
+                                  )}
+                                </div>
+                                <select
                                 aria-label={`${entry.name} level`}
                                 value={entry.level || ''}
                                 onChange={(e) => {
@@ -1011,7 +1229,8 @@ export default function CareerProfile() {
                                 className="w-16 rounded-lg border border-input bg-surface px-2 py-1 text-xs text-foreground"
                               />
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -9,18 +9,11 @@ import {
   ShieldCheck,
   Sparkles,
   Zap,
-  Moon,
-  User,
-  MessageSquare,
-  X,
-  Send,
-  FileText,
   Briefcase,
   Layers,
   Terminal,
-  Menu
 } from 'lucide-react'
-import { motion, useReducedMotion, AnimatePresence } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 
 // ==========================================
 // CONFIGURATION CONSTANTS & METADATA
@@ -98,11 +91,6 @@ const FEATURES = [
   }
 ]
 
-const FLOATING_BADGES = [
-  { label: 'ATS-ready structure', tone: 'gold' },
-  { label: 'AI suggestions', tone: 'purple' },
-]
-
 const REVIEWS_COLLECTION = [
   { name: 'Maya R.', role: 'Senior Product Manager', firm: 'Northstar Solutions', quote: 'ATS scores jumped instantly. My callback rate doubled within two weeks. The semantic density suggestions are remarkable.', initial: 'M' },
   { name: 'Ethan K.', role: 'Staff Engineer', firm: 'Apex Hiring Systems', quote: 'The typography and spacing are insanely consistent. It looks premium in every PDF engine output I verified. Phenomenal system.', initial: 'E' },
@@ -154,7 +142,7 @@ function SectionHeader({ eyebrow, title, desc, alignment = 'center' }) {
   return (
     <div className={`space-y-4 ${isLeft ? 'text-left' : 'text-center'}`}>
       <div className={`inline-flex items-center gap-2 rounded-full border border-border/30 dark:border-white/10 bg-surface-elevated/50 dark:bg-slate-900/50 px-4 py-1.5 text-xs font-medium text-muted dark:text-slate-300 backdrop-blur-xl ${isLeft ? '' : 'mx-auto'}`}>
-        <span className="text-primary" aria-hidden="true">✦</span>
+        <span className="text-primary-text" aria-hidden="true">✦</span>
         <span className="tracking-wide uppercase text-[10px] tracking-[0.2em]">{eyebrow}</span>
       </div>
       <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground leading-tight">
@@ -170,7 +158,7 @@ function SectionHeader({ eyebrow, title, desc, alignment = 'center' }) {
 function AnimatedGoldText({ children }) {
   return (
     <span className="inline-block relative z-20 font-black text-foreground">
-      <span className="text-primary">{children}</span>
+      <span className="text-primary-text">{children}</span>
       <span
         aria-hidden="true"
         className="absolute inset-0 z-0 opacity-80 select-none pointer-events-none"
@@ -206,7 +194,9 @@ function PremiumBackgroundLayer() {
   const reduce = useReducedMotion()
 
   useEffect(() => {
-    if (reduce) return
+    if (reduce || typeof window === 'undefined') return undefined
+    const isFinePointer = window.matchMedia?.('(pointer: fine)').matches
+    if (!isFinePointer) return undefined
     const handleMouseMove = (e) => {
       document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`)
       document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`)
@@ -251,9 +241,9 @@ function PremiumBackgroundLayer() {
       {/* Dynamic Grid breathing structure */}
       <div className="absolute inset-0 opacity-[0.06] dark:opacity-[0.12] [background-image:linear-gradient(rgba(15,23,42,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.08)_1px,transparent_1px)] dark:[background-image:linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:56px_56px] animate-[bb-grid-breathe_12s_ease-in-out_infinite]" />
 
-      {/* High-fidelity Star Dust Layer */}
-      <div className="absolute inset-0 opacity-0 dark:opacity-60 hidden dark:block">
-        {Array.from({ length: 45 }).map((_, i) => {
+      {/* High-fidelity Star Dust Layer (desktop dark mode) */}
+      <div className="absolute inset-0 opacity-0 dark:md:opacity-60 hidden dark:md:block">
+        {Array.from({ length: 20 }).map((_, i) => {
           const size = 1 + (i % 3) * 0.5
           const left = (i * 29 + 11) % 100
           const top = (i * 47 + 7) % 100
@@ -315,8 +305,6 @@ function PremiumBackgroundLayer() {
 // ==========================================
 
 export default function Home({ user }) {
-  const floatingBadgeNodes = useMemo(() => FLOATING_BADGES, [])
-
   const resumeModes = useMemo(() => {
     return [
       {
@@ -349,35 +337,26 @@ export default function Home({ user }) {
   const [modeKey, setModeKey] = useState('Product')
   const mode = useMemo(() => resumeModes.find((m) => m.key === modeKey) || resumeModes[0], [resumeModes, modeKey])
 
-  const dockItems = [
-    { id: 'snapshot', label: 'Resume Snapshot', icon: Sparkles, to: '/normal' },
-    { id: 'royal', label: 'Royal Resume', icon: Crown, to: '/premium' },
-    { id: 'template', label: 'Modern Template', icon: Zap, to: '/templates' },
-    { id: 'preview', label: 'Instant Preview', icon: BadgeCheck, to: '/normal/preview' },
-    { id: 'export', label: 'Export Ready', icon: Download, to: '/normal/download' },
-    { id: 'live', label: 'Live Operational Feed', icon: Check, to: '/premium/dashboard' },
-  ]
-
   return (
-    <div className="relative z-10 min-h-screen text-foreground overflow-hidden bg-background font-sans selection:bg-primary/30 selection:text-primary-foreground">
+    <div className="relative z-10 min-h-screen text-foreground overflow-x-clip bg-background font-sans selection:bg-primary/30 selection:text-primary-foreground">
       {/* Visual background layers */}
       <PremiumBackgroundLayer />
 
 
       {/* Main Content Layout */}
-      <div className="relative pt-6 pb-24 z-10">
+      <div className="relative pt-4 sm:pt-6 pb-20 sm:pb-24 z-10">
 
         {/* ==========================================
             HERO MAIN HERO SECTION 
            ========================================== */}
-        <section id="hero" style={{ scrollMarginTop: "6rem" }} aria-labelledby="hero-heading" className="pt-6 pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="w-[90%] max-w-none mx-auto grid gap-16 lg:grid-cols-[1.1fr_0.9fr] items-center relative z-10">
+        <section id="hero" style={{ scrollMarginTop: "6rem" }} aria-labelledby="hero-heading" className="pt-4 sm:pt-6 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto grid gap-10 sm:gap-12 lg:gap-16 lg:grid-cols-[1.1fr_0.9fr] items-center relative z-10">
 
             {/* Left Column Text Block Elements Wrapper */}
-            <div className="space-y-8 text-left">
+            <div className="space-y-6 sm:space-y-8 text-left min-w-0">
               <Reveal delay={0.05}>
-                <div className="inline-flex items-center gap-3 rounded-full border border-primary/20 bg-surface-elevated/50 dark:bg-slate-900/50 px-4 py-1.5 text-xs text-foreground/80 backdrop-blur-xl shadow-lg">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-primary" aria-hidden="true">✦</span>
+                <div className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full border border-primary/20 bg-surface-elevated/50 dark:bg-slate-900/50 px-3.5 sm:px-4 py-1.5 text-xs text-foreground/80 backdrop-blur-xl shadow-lg max-w-full">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-primary-text shrink-0" aria-hidden="true">✦</span>
                   <span className="font-medium tracking-wide text-muted dark:text-slate-300 text-[11px] sm:text-xs">⚡ Build resumes faster with modern AI workflow.</span>
                 </div>
               </Reveal>
@@ -385,7 +364,7 @@ export default function Home({ user }) {
               <Reveal delay={0.15}>
                 <h1
                   id="hero-heading"
-                  className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[1.05] text-foreground"
+                  className="text-3xl min-[375px]:text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[1.07] text-foreground"
                 >
                   Build a professional resume <br className="hidden sm:inline" />
                   <AnimatedGoldText>step by step</AnimatedGoldText>, in minutes.
@@ -400,11 +379,11 @@ export default function Home({ user }) {
 
               {/* Action Buttons Hub Block Section */}
               <Reveal delay={0.3}>
-                <div className="flex flex-col sm:flex-row gap-4 sm:max-w-md">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:max-w-md">
                   <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }} className="flex-1">
                     <Link
                       to={user ? "/select" : "/auth"}
-                      className="w-full inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 focus:outline-none"
+                      className="w-full min-h-[46px] inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-xs font-black text-primary-foreground shadow-xl shadow-primary/10 transition hover:brightness-110 focus:outline-none"
                     >
                       <span>{user ? "Go to Dashboard \u2192" : "Get Started \u2192"}</span>
                     </Link>
@@ -412,8 +391,8 @@ export default function Home({ user }) {
 
                   <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }} className="flex-1">
                     <Link
-                      to="/select"
-                      className="w-full inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3.5 text-xs font-bold text-foreground transition hover:border-primary/45 hover:bg-surface-hover focus:outline-none"
+                      to={user ? "/select" : "/plans"}
+                      className="w-full min-h-[46px] inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3.5 text-xs font-bold text-foreground transition hover:border-primary/45 hover:bg-surface-hover focus:outline-none"
                     >
                       <span>Explore Plans</span>
                     </Link>
@@ -449,7 +428,7 @@ export default function Home({ user }) {
                         className="rounded-xl border border-border bg-card/30 dark:bg-white/[0.01] p-3 backdrop-blur-md"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
                             <BadgeIcon className="h-3.5 w-3.5" />
                           </span>
                           <div className="text-xs font-bold text-foreground">{t.title}</div>
@@ -488,7 +467,7 @@ export default function Home({ user }) {
                           <div className="mt-1 text-xl font-black text-foreground tracking-tight">{mode.title}</div>
                           <div className="text-xs text-muted mt-0.5">{mode.subtitle}</div>
                         </div>
-                        <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[9px] uppercase font-black tracking-widest text-primary self-start sm:self-center">
+                        <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[9px] uppercase font-black tracking-widest text-primary-text self-start sm:self-center">
                           Live Active
                         </div>
                       </div>
@@ -502,7 +481,7 @@ export default function Home({ user }) {
                             aria-selected={m.key === modeKey}
                             onClick={() => setModeKey(m.key)}
                             className={`rounded-lg px-3 py-1.5 text-xs font-bold tracking-wide transition focus:outline-none ${m.key === modeKey
-                              ? 'bg-primary/15 text-primary border border-primary/30 shadow-inner'
+                              ? 'bg-primary/15 text-primary-text border border-primary/30 shadow-inner'
                               : 'bg-surface-elevated text-muted border border-transparent hover:bg-surface-hover hover:text-foreground'
                               }`}
                           >
@@ -514,7 +493,7 @@ export default function Home({ user }) {
                       <div className="mt-4 space-y-2">
                         {mode.bullets.map((bulletString, bIdx) => (
                           <div key={bIdx} className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/20 p-2.5">
-                            <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                            <Check className="h-3.5 w-3.5 text-primary-text shrink-0 mt-0.5" />
                             <span className="text-xs leading-relaxed font-medium text-foreground/90">{bulletString}</span>
                           </div>
                         ))}
@@ -535,7 +514,7 @@ export default function Home({ user }) {
                             className="rounded-xl border border-border bg-card/60 p-3 transition hover:border-primary/30"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary">
+                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary-text">
                                 <FeatureIcon className="h-3.5 w-3.5" />
                               </span>
                               <span className="font-bold text-xs text-foreground">{item.label}</span>
@@ -581,7 +560,7 @@ export default function Home({ user }) {
                           const TagIcon = tagObj.icon
                           return (
                             <div key={tIdx} className="flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-[10px] font-medium text-muted">
-                              <TagIcon className="h-3 w-3 text-primary" />
+                              <TagIcon className="h-3 w-3 text-primary-text" />
                               <span>{tagObj.text}</span>
                             </div>
                           )
@@ -605,7 +584,7 @@ export default function Home({ user }) {
             <Reveal>
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
                 <div className="space-y-2">
-                  <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Used by professionals</div>
+                  <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary-text">Used by professionals</div>
                   <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Built for every kind of job seeker.</h2>
                 </div>
                 <p className="max-w-xl text-xs sm:text-sm text-muted leading-relaxed">
@@ -661,7 +640,7 @@ export default function Home({ user }) {
 
                     <div className="relative z-10 space-y-4">
                       <div className="flex items-center justify-between">
-                        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated border border-border text-primary">
+                        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated border border-border text-primary-text">
                           <FeatureIcon className="h-4 w-4" />
                         </div>
                         <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-md bg-surface-elevated text-muted border border-border/80">
@@ -670,7 +649,7 @@ export default function Home({ user }) {
                       </div>
 
                       <div>
-                        <div className="text-[10px] font-bold text-primary uppercase tracking-wide">{feat.category}</div>
+                        <div className="text-[10px] font-bold text-primary-text uppercase tracking-wide">{feat.category}</div>
                         <h3 className="mt-1 text-base font-bold text-foreground tracking-tight">{feat.title}</h3>
                         <p className="mt-2 text-xs text-muted leading-relaxed font-medium">{feat.desc}</p>
                       </div>
@@ -720,7 +699,7 @@ export default function Home({ user }) {
                         className="rounded-xl border border-border bg-card/60 dark:bg-slate-900/30 p-4 backdrop-blur-md transition-all hover:border-border/80 dark:hover:border-white/10"
                       >
                         <div className="flex gap-3">
-                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary shrink-0">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated border border-border text-primary-text shrink-0">
                             <GridIcon className="h-3.5 w-3.5" />
                           </span>
                           <div>
@@ -746,7 +725,7 @@ export default function Home({ user }) {
                         <div className="text-[9px] uppercase font-mono text-muted tracking-widest">SYSTEM LEDGER SIMULATOR</div>
                         <div className="mt-0.5 text-xl font-black text-foreground tracking-tight">Active Synthesis Matrix Feed</div>
                       </div>
-                      <span className="rounded-md bg-surface-elevated border border-border px-2 py-1 text-[9px] uppercase tracking-wider font-mono text-primary">
+                      <span className="rounded-md bg-surface-elevated border border-border px-2 py-1 text-[9px] uppercase tracking-wider font-mono text-primary-text">
                         Asynchronous Mode
                       </span>
                     </div>
@@ -782,7 +761,7 @@ export default function Home({ user }) {
                       ].map((item, i) => (
                         <div key={i} className="rounded-xl border border-border bg-surface-elevated/30 p-3 space-y-1">
                           <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/15 text-primary">
+                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/15 text-primary-text">
                               <Check className="h-3 w-3 stroke-[2.5]" />
                             </span>
                             <span>{item.head}</span>
@@ -848,8 +827,8 @@ export default function Home({ user }) {
 
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary transition-colors">{tmpl.name}</h3>
-                      <span className="text-xs font-mono text-primary select-none">✦</span>
+                      <h3 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary-text transition-colors">{tmpl.name}</h3>
+                      <span className="text-xs font-mono text-primary-text select-none">✦</span>
                     </div>
 
                     <p className="text-xs text-muted leading-relaxed font-medium">{tmpl.desc}</p>
@@ -857,7 +836,7 @@ export default function Home({ user }) {
                     <div className="rounded-xl border border-border bg-background p-3.5 space-y-2 shadow-inner">
                       <div className="flex items-center justify-between text-[10px] font-mono text-muted/80">
                         <span>STRUCTURAL WIREFRAME</span>
-                        <span className="text-primary font-bold">READY</span>
+                        <span className="text-primary-text font-bold">READY</span>
                       </div>
                       <div className="h-2 w-full rounded-full bg-surface-elevated overflow-hidden">
                         <div className={`h-full rounded-full ${tmpl.trackingColor} ${tmpl.activePct}`} />
@@ -914,7 +893,7 @@ export default function Home({ user }) {
                         'Contextual keywords adapt sequentially without breaking natural scannability metrics.'
                       ].map((item, index) => (
                         <div key={index} className="flex gap-3 rounded-xl border border-border bg-surface-elevated/40 p-3">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0 mt-0.5">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary-text shrink-0 mt-0.5">
                             <Check className="h-3 w-3 stroke-[2.5]" />
                           </span>
                           <div className="text-xs leading-relaxed text-foreground/90 font-medium">
@@ -956,7 +935,7 @@ export default function Home({ user }) {
                           <div key={idx} className="rounded-xl border border-border bg-surface-elevated/40 p-3.5 space-y-2.5">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2.5">
-                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface border border-border text-primary">
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface border border-border text-primary-text">
                                   <IndicatorIcon className="h-4 w-4" />
                                 </span>
                                 <div>
@@ -982,7 +961,7 @@ export default function Home({ user }) {
                     <div className="rounded-2xl border border-border bg-surface-elevated/60 p-4 space-y-3">
                       <div className="flex items-center justify-between border-b border-border/50 pb-2">
                         <h4 className="text-xs font-bold text-foreground/80">Asynchronous System Recommendations</h4>
-                        <span className="text-[9px] font-mono uppercase bg-primary/10 text-primary px-2 py-0.5 rounded">AUTO</span>
+                        <span className="text-[9px] font-mono uppercase bg-primary/10 text-primary-text px-2 py-0.5 rounded">AUTO</span>
                       </div>
 
                       <div className="space-y-2">
@@ -992,7 +971,7 @@ export default function Home({ user }) {
                           'Confirm profile target metadata objects match deployment job descriptions.'
                         ].map((recText, rIdx) => (
                           <div key={rIdx} className="flex gap-2 items-center text-xs text-foreground/90 font-medium">
-                            <span className="text-primary font-bold shrink-0 text-[11px]">✦</span>
+                            <span className="text-primary-text font-bold shrink-0 text-[11px]">✦</span>
                             <span>{recText}</span>
                           </div>
                         ))}
@@ -1046,7 +1025,7 @@ export default function Home({ user }) {
                 >
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary font-mono font-black select-none">
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary-text font-mono font-black select-none">
                         {rev.initial}
                       </span>
                       <div>
@@ -1099,7 +1078,7 @@ export default function Home({ user }) {
                       }`}
                   >
                     {tier.highlight && (
-                      <div className="absolute top-3 right-4 rounded-full bg-primary/10 border border-primary/20 px-3 py-0.5 text-[9px] font-black tracking-widest text-primary uppercase">
+                      <div className="absolute top-3 right-4 rounded-full bg-primary/10 border border-primary/20 px-3 py-0.5 text-[9px] font-black tracking-widest text-primary-text uppercase">
                         Most Active Tier
                       </div>
                     )}
@@ -1117,7 +1096,7 @@ export default function Home({ user }) {
                       <div className="space-y-2 pt-2 border-t border-border">
                         {tier.features.map((featureString) => (
                           <div key={featureString} className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/45 p-2.5">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0 mt-0.5">
+                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary-text shrink-0 mt-0.5">
                               <Check className="h-3 w-3 stroke-[2.5]" />
                             </span>
                             <span className="text-xs font-semibold text-foreground/90 leading-normal">{featureString}</span>
@@ -1165,7 +1144,7 @@ export default function Home({ user }) {
                   transition={{ duration: 0.4, delay: idx * 0.04 }}
                   className="rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover space-y-2.5 transition-all hover:bg-surface-hover"
                 >
-                  <div className="text-[9px] font-mono uppercase text-primary tracking-widest font-bold">KNOWLEDGE CELL LOG</div>
+                  <div className="text-[9px] font-mono uppercase text-primary-text tracking-widest font-bold">KNOWLEDGE CELL LOG</div>
                   <h3 className="text-base font-bold text-foreground tracking-tight">{faqItem.q}</h3>
                   <p className="text-xs text-muted leading-relaxed font-medium pt-1 border-t border-border mt-2">{faqItem.a}</p>
                 </motion.div>
@@ -1183,7 +1162,7 @@ export default function Home({ user }) {
 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div className="space-y-3">
-                <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary">Get started</div>
+                <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-primary-text">Get started</div>
                 <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground leading-tight">
                   Ready to build your resume?
                 </h2>
@@ -1214,29 +1193,6 @@ export default function Home({ user }) {
         </section>
 
       </div>
-
-      {/* Structural layout scrollbar normalization controls */}
-      <style>{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </div>
-  )
-}
-
-// ==========================================
-// HIDDEN DOCK COMPONENT ACCESSIBILITY TOOLTIP
-// ==========================================
-
-function AnimatePresenceTooltip({ label, index }) {
-  return (
-    <span
-      role="tooltip"
-      className="pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-950 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xl backdrop-blur-md border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-200 z-[6500] scale-95 group-hover:scale-100"
-      style={{ transitionDelay: `${index * 0.01}s` }}
-    >
-      {label}
-      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rotate-45 bg-slate-950 border-r border-b border-white/10" aria-hidden="true" />
-    </span>
   )
 }

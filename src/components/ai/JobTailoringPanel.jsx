@@ -170,12 +170,59 @@ export default function JobTailoringPanel({
                 {result.roleSummary?.detectedTitle || 'Role Analysis'}
                 {result.roleSummary?.seniority ? ` • ${result.roleSummary.seniority}` : ''}
               </div>
-              {result.baselineMatchScore !== null && result.baselineMatchScore !== undefined && (
-                <span className="rounded-lg bg-primary/10 border border-primary/25 px-2.5 py-1 font-bold text-primary">
-                  Keyword Match: {result.baselineMatchScore}%
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {result.baselineMatchScore !== null && result.baselineMatchScore !== undefined && (
+                  <span className="rounded-lg bg-primary/10 border border-primary/25 px-2.5 py-1 font-bold text-primary">
+                    Keyword Coverage: {result.baselineMatchScore}%
+                    {result.keywordCoverage?.totalCount > 0
+                      ? ` (${result.keywordCoverage.matchedCount}/${result.keywordCoverage.totalCount})`
+                      : ''}
+                  </span>
+                )}
+              </div>
             </div>
+
+            {result.assessedNotOnResumeMatches?.length > 0 && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-300">
+                <span className="font-bold">Verified Assessment Matches: </span>
+                You already passed assessments for{' '}
+                {result.assessedNotOnResumeMatches
+                  .map((m) => `${m.skillName} (${m.scorePercent ?? 'passed'}%)`)
+                  .join(', ')}
+                . Add them to Skills if relevant to this role.
+              </div>
+            )}
+
+            {(result.relevantExperience?.length > 0 || result.relevantProjects?.length > 0) && (
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-border bg-card p-2.5 space-y-1">
+                  <div className="font-bold text-foreground text-[11px]">Relevant Experience</div>
+                  {result.relevantExperience?.length > 0 ? (
+                    result.relevantExperience.map((e, idx) => (
+                      <div key={e.id || idx} className="text-[11px] text-muted">
+                        <span className="font-semibold text-foreground">{e.role}{e.company ? ` @ ${e.company}` : ''}</span>
+                        {e.matchedTerms?.length ? ` (${e.matchedTerms.slice(0, 4).join(', ')})` : ''}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-[11px] text-muted">None directly overlapping JD terms yet.</div>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border bg-card p-2.5 space-y-1">
+                  <div className="font-bold text-foreground text-[11px]">Relevant Projects</div>
+                  {result.relevantProjects?.length > 0 ? (
+                    result.relevantProjects.map((p, idx) => (
+                      <div key={p.id || idx} className="text-[11px] text-muted">
+                        <span className="font-semibold text-foreground">{p.name}</span>
+                        {p.matchedTerms?.length ? ` (${p.matchedTerms.slice(0, 4).join(', ')})` : ''}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-[11px] text-muted">None directly overlapping JD terms yet.</div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {result.roleSummary?.keyRequirements?.length > 0 && (
               <div>

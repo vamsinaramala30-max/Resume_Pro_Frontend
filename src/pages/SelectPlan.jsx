@@ -19,12 +19,12 @@ function PlanCard({ title, subtitle, badge, glow, onClick, icon, features }) {
         <CardHeader className="pb-4 relative z-10 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className={cn("inline-flex h-10 w-10 items-center justify-center rounded-xl", glow ? "bg-primary/20 text-primary" : "bg-surface-elevated text-foreground")}>
+              <span className={cn("inline-flex h-10 w-10 items-center justify-center rounded-xl", glow ? "bg-primary/20 text-primary-text" : "bg-surface-elevated text-foreground")}>
                 {icon}
               </span>
-              <span className="text-xs uppercase tracking-widest font-bold text-foreground/60">{badge}</span>
+              <span className="text-xs uppercase tracking-widest font-bold text-foreground/70">{badge}</span>
             </div>
-            {glow ? <Zap className="h-6 w-6 text-primary" /> : <ShieldCheck className="h-6 w-6 text-foreground/40" />}
+            {glow ? <Zap className="h-6 w-6 text-primary-text" /> : <ShieldCheck className="h-6 w-6 text-foreground/40" />}
           </div>
           <h2 className="text-h3 font-black text-foreground">{title}</h2>
           <p className="text-body text-foreground/70">{subtitle}</p>
@@ -33,15 +33,15 @@ function PlanCard({ title, subtitle, badge, glow, onClick, icon, features }) {
         <CardContent className="flex-1 flex flex-col relative z-10 pt-2 space-y-6">
           <div className="space-y-3 flex-1">
             {features.map((feature, idx) => (
-              <div key={idx} className="flex items-center gap-3 text-sm text-foreground/80">
-                <BadgeCheck className={cn("h-5 w-5 shrink-0", glow ? "text-primary" : "text-foreground/40")} />
+              <div key={idx} className="flex items-center gap-3 text-sm text-foreground/85">
+                <BadgeCheck className={cn("h-5 w-5 shrink-0", glow ? "text-primary-text" : "text-foreground/45")} />
                 <span>{feature}</span>
               </div>
             ))}
           </div>
 
           <div className="pt-6 border-t border-border mt-auto flex flex-col sm:flex-row items-center gap-4">
-            <Button onClick={onClick} className="w-full sm:w-auto" variant={glow ? "default" : "secondary"}>
+            <Button onClick={onClick} className="w-full sm:w-auto min-h-[44px]" variant={glow ? "default" : "secondary"}>
               Select {badge}
             </Button>
             <span className="text-xs uppercase tracking-widest text-foreground/50 font-medium">
@@ -61,19 +61,19 @@ export default function SelectPlan() {
     <div className="flex-1 flex flex-col relative z-10 w-full">
       <div className="space-y-12">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Card className="bg-surface/50 border-border p-8 lg:p-12">
-            <div className="inline-flex items-center gap-3 rounded-full bg-surface-elevated border border-border px-4 py-2 text-sm text-foreground mb-8">
-              <Crown className="h-4 w-4 text-primary" /> Pick the workflow that fits your career.
+          <Card className="bg-surface/50 border-border p-5 sm:p-8 lg:p-12">
+            <div className="inline-flex items-center gap-2.5 sm:gap-3 rounded-full bg-surface-elevated border border-border px-3.5 sm:px-4 py-2 text-xs sm:text-sm text-foreground mb-6 sm:mb-8">
+              <Crown className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" /> Pick the workflow that fits your career.
             </div>
-            <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+            <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
               <div>
-                <h1 className="text-h2 font-black tracking-tight text-foreground">Choose your resume experience.</h1>
-                <p className="mt-4 max-w-xl text-body-large text-foreground/70">
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-foreground">Choose your resume experience.</h1>
+                <p className="mt-4 max-w-xl text-base text-muted leading-relaxed">
                   From fast form-based creation to premium AI-guided resume design, select the plan that brings your story to life.
                 </p>
               </div>
-              <div className="rounded-2xl bg-surface-elevated/50 p-6 border border-border">
-                <div className="text-xs uppercase tracking-widest text-primary font-bold mb-4">Why choose</div>
+              <div className="rounded-2xl bg-surface-elevated/50 p-5 sm:p-6 border border-border">
+                <div className="text-xs uppercase tracking-widest text-primary-text font-bold mb-4">Why choose</div>
                 <div className="space-y-3 text-sm text-foreground/80 font-medium">
                   <p className="flex gap-2"><span>⟶</span> Speed through setup with structured flow.</p>
                   <p className="flex gap-2"><span>⟶</span> Unlock richer formats and premium visuals.</p>

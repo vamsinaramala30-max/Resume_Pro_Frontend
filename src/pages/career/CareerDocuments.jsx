@@ -19,12 +19,12 @@ import {
   ExternalLink,
   RefreshCw,
   ChevronRight,
-  X,
   Loader2,
   AlertCircle,
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import { Modal } from '../../components/ui/Modal.jsx';
 import CareerWorkspaceNav from '../../components/career/CareerWorkspaceNav.jsx';
 import TagInput from '../../components/resume/TagInput.jsx';
 import VersionHistoryModal from '../../components/resume/VersionHistoryModal.jsx';
@@ -597,12 +597,12 @@ export default function CareerDocuments() {
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search documents"
                 placeholder="Search resumes, cover letters, uploaded files, or tags..."
-                className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-sm text-foreground outline-none focus:border-primary"
+                className="w-full min-h-[42px] rounded-xl border border-border bg-background pl-10 pr-4 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-border bg-surface-elevated p-1 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="grid grid-cols-2 min-[420px]:inline-flex w-full sm:w-auto gap-1 rounded-xl border border-border bg-surface-elevated p-1 text-xs font-bold">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'resume', label: 'Resumes' },
@@ -613,7 +613,7 @@ export default function CareerDocuments() {
                     key={tab.id}
                     type="button"
                     onClick={() => setTypeFilter(tab.id)}
-                    className={`rounded-lg px-2.5 py-1.5 transition ${
+                    className={`min-h-[38px] rounded-lg px-2.5 py-1.5 transition text-center ${
                       typeFilter === tab.id ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -626,13 +626,13 @@ export default function CareerDocuments() {
                 type="button"
                 onClick={() => setFavoritesOnly((v) => !v)}
                 aria-pressed={favoritesOnly}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                   favoritesOnly
-                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-400'
+                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-400'
                     : 'border-border bg-surface-elevated text-muted hover:text-foreground'
                 }`}
               >
-                <Star className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-amber-400' : ''}`} />
+                <Star className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-amber-500 dark:fill-amber-400' : ''}`} />
                 Favorites
               </button>
 
@@ -945,206 +945,262 @@ export default function CareerDocuments() {
       </div>
 
       {/* Folder Create/Rename Modal */}
-      {folderModal && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Folder">
-          <form onSubmit={handleSaveFolder} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-foreground">
-                {folderModal.mode === 'create' ? (folderModal.parentId ? 'Create Subfolder' : 'Create Folder') : 'Rename Folder'}
-              </h2>
-              <button type="button" onClick={() => setFolderModal(null)} className="p-1 text-muted hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <input
-              autoFocus
-              required
-              maxLength={80}
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-              placeholder="Folder name (e.g. Backend Applications)"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setFolderModal(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
-                Save
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(folderModal)}
+        onClose={() => setFolderModal(null)}
+        size="sm"
+        title={
+          folderModal?.mode === 'create'
+            ? folderModal?.parentId
+              ? 'Create Subfolder'
+              : 'Create Folder'
+            : 'Rename Folder'
+        }
+      >
+        <form onSubmit={handleSaveFolder} className="space-y-4">
+          <input
+            autoFocus
+            required
+            maxLength={80}
+            value={folderName}
+            onChange={(e) => setFolderName(e.target.value)}
+            placeholder="Folder name (e.g. Backend Applications)"
+            className="w-full min-h-[44px] rounded-xl border border-border bg-background px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none focus:border-primary"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setFolderModal(null)}
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Upload Career Document Modal */}
-      {uploadModalOpen && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Upload Career Document">
-          <form onSubmit={handleUploadDoc} className="w-full max-w-lg rounded-3xl border border-border bg-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-foreground">Upload Career Document</h2>
-              <button type="button" onClick={() => setUploadModalOpen(false)} className="p-1 text-muted hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="text-xs text-muted">
-              Files are stored privately and served only to your authenticated account (PDF, DOCX, TXT, MD, PNG, JPEG, WebP up to 10 MB).
-            </p>
+      <Modal
+        open={uploadModalOpen}
+        onClose={() => setUploadModalOpen(false)}
+        size="md"
+        title="Upload Career Document"
+        description="Files are stored privately and served only to your authenticated account (PDF, DOCX, TXT, MD, PNG, JPEG, WebP up to 10 MB)."
+      >
+        <form onSubmit={handleUploadDoc} className="space-y-4">
+          <input
+            type="file"
+            accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0] || null;
+              setUploadForm((p) => ({
+                ...p,
+                file,
+                title: p.title || (file ? file.name.replace(/\.[^.]+$/, '') : ''),
+              }));
+            }}
+            className="w-full rounded-xl border border-dashed border-border bg-background p-3 text-xs text-foreground"
+          />
+          <div className="grid sm:grid-cols-2 gap-3">
             <input
-              type="file"
-              accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                setUploadForm((p) => ({
-                  ...p,
-                  file,
-                  title: p.title || (file ? file.name.replace(/\.[^.]+$/, '') : ''),
-                }));
-              }}
-              className="w-full rounded-xl border border-dashed border-border bg-background p-3 text-xs text-foreground"
+              value={uploadForm.title}
+              onChange={(e) => setUploadForm((p) => ({ ...p, title: e.target.value }))}
+              placeholder="Document title"
+              className="min-h-[44px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
             />
-            <div className="grid sm:grid-cols-2 gap-3">
-              <input
-                value={uploadForm.title}
-                onChange={(e) => setUploadForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Document title"
-                className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-              />
-              <select
-                value={uploadForm.docType}
-                onChange={(e) => setUploadForm((p) => ({ ...p, docType: e.target.value }))}
-                className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-              >
-                {Object.entries(DOC_TYPE_LABELS).map(([k, lbl]) => (
-                  <option key={k} value={k}>
-                    {lbl}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-muted mb-1">Tags</label>
-              <TagInput
-                tags={uploadForm.tags}
-                onChange={(tags) => setUploadForm((p) => ({ ...p, tags }))}
-                placeholder="Add tags..."
-              />
-            </div>
-            <textarea
-              rows={2}
-              value={uploadForm.notes}
-              onChange={(e) => setUploadForm((p) => ({ ...p, notes: e.target.value }))}
-              placeholder="Optional notes..."
-              className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setUploadModalOpen(false)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" disabled={uploading} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">
-                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
-                {uploading ? 'Uploading...' : 'Upload Securely'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Rename Document Modal */}
-      {renameItem && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Rename Document">
-          <form onSubmit={handleRenameSubmit} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">Rename {renameItem.kindLabel}</h2>
-            <input
-              autoFocus
-              required
-              maxLength={200}
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground"
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRenameItem(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
-                Save
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Move Folder Modal */}
-      {moveItem && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Move Document">
-          <form onSubmit={handleMoveSubmit} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">Move &ldquo;{moveItem.title}&rdquo;</h2>
             <select
-              aria-label="Target folder"
-              value={moveTargetFolderId}
-              onChange={(e) => setMoveTargetFolderId(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground"
+              value={uploadForm.docType}
+              onChange={(e) => setUploadForm((p) => ({ ...p, docType: e.target.value }))}
+              className="min-h-[44px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground"
             >
-              <option value="">Root (No Folder)</option>
-              {(overview.folders || []).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
+              {Object.entries(DOC_TYPE_LABELS).map(([k, lbl]) => (
+                <option key={k} value={k}>
+                  {lbl}
                 </option>
               ))}
             </select>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setMoveItem(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
-                Move
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-muted mb-1">Tags</label>
+            <TagInput
+              tags={uploadForm.tags}
+              onChange={(tags) => setUploadForm((p) => ({ ...p, tags }))}
+              placeholder="Add tags..."
+            />
+          </div>
+          <textarea
+            rows={2}
+            value={uploadForm.notes}
+            onChange={(e) => setUploadForm((p) => ({ ...p, notes: e.target.value }))}
+            placeholder="Optional notes..."
+            className="w-full rounded-xl border border-border bg-background p-3 text-base sm:text-xs text-foreground"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setUploadModalOpen(false)}
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={uploading}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileUp className="h-3.5 w-3.5" aria-hidden="true" />}
+              {uploading ? 'Uploading...' : 'Upload Securely'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Rename Document Modal */}
+      <Modal
+        open={Boolean(renameItem)}
+        onClose={() => setRenameItem(null)}
+        size="sm"
+        title={renameItem ? `Rename ${renameItem.kindLabel}` : 'Rename Document'}
+      >
+        <form onSubmit={handleRenameSubmit} className="space-y-4">
+          <input
+            autoFocus
+            required
+            maxLength={200}
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            className="w-full min-h-[44px] rounded-xl border border-border bg-background px-3.5 py-2.5 text-base sm:text-sm text-foreground"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setRenameItem(null)}
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Move Folder Modal */}
+      <Modal
+        open={Boolean(moveItem)}
+        onClose={() => setMoveItem(null)}
+        size="sm"
+        title={moveItem ? `Move "${moveItem.title}"` : 'Move Document'}
+      >
+        <form onSubmit={handleMoveSubmit} className="space-y-4">
+          <select
+            aria-label="Target folder"
+            value={moveTargetFolderId}
+            onChange={(e) => setMoveTargetFolderId(e.target.value)}
+            className="w-full min-h-[44px] rounded-xl border border-border bg-background px-3.5 py-2.5 text-base sm:text-sm text-foreground"
+          >
+            <option value="">Root (No Folder)</option>
+            {(overview.folders || []).map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setMoveItem(null)}
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Move
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Edit Tags Modal */}
-      {tagItem && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Edit Tags">
-          <form onSubmit={handleTagsSubmit} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">Tags for &ldquo;{tagItem.title}&rdquo;</h2>
-            <TagInput tags={tagValues} onChange={setTagValues} placeholder="Add tag and press Enter..." />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setTagItem(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
-                Cancel
-              </button>
-              <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
-                Save Tags
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(tagItem)}
+        onClose={() => setTagItem(null)}
+        size="sm"
+        title={tagItem ? `Tags for "${tagItem.title}"` : 'Edit Tags'}
+      >
+        <form onSubmit={handleTagsSubmit} className="space-y-4">
+          <TagInput tags={tagValues} onChange={setTagValues} placeholder="Add tag and press Enter..." />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setTagItem(null)}
+              className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Save Tags
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Delete Confirm Modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Confirm Delete">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-foreground">
-              Delete {confirmDelete.kind === 'folder' ? 'Folder' : confirmDelete.target.kindLabel}?
-            </h2>
-            <p className="text-xs text-muted">
-              Are you sure you want to delete <strong className="text-foreground">{confirmDelete.target.name || confirmDelete.target.title}</strong>?
+      <Modal
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        size="sm"
+        title={
+          confirmDelete
+            ? `Delete ${confirmDelete.kind === 'folder' ? 'Folder' : confirmDelete.target.kindLabel}?`
+            : 'Confirm Delete'
+        }
+      >
+        {confirmDelete && (
+          <div className="space-y-4">
+            <p className="text-xs text-muted leading-relaxed">
+              Are you sure you want to delete{' '}
+              <strong className="text-foreground">
+                {confirmDelete.target.name || confirmDelete.target.title}
+              </strong>
+              ?
               {confirmDelete.kind === 'folder' && ' Documents inside will remain safely in your vault.'}
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="min-h-[40px] rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-bold text-foreground"
+              >
                 Cancel
               </button>
-              <button type="button" onClick={executeDelete} className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white">
+              <button
+                type="button"
+                onClick={executeDelete}
+                className="min-h-[40px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+              >
                 Delete
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Resume Version History Modal (reused from Phase 3) */}
       <VersionHistoryModal
@@ -1160,106 +1216,100 @@ export default function CareerDocuments() {
       />
 
       {/* Cover Letter / Uploaded Document Version History Modal */}
-      {docVersionTarget && (
-        <div className="fixed inset-0 z-[2500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Document Versions">
-          <div className="w-full max-w-xl rounded-3xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <div>
-                <h2 className="text-base font-black text-foreground">Versions — {docVersionTarget.title}</h2>
-                <p className="text-xs text-muted">Maintain and restore snapshots safely.</p>
+      <Modal
+        open={Boolean(docVersionTarget)}
+        onClose={() => setDocVersionTarget(null)}
+        size="lg"
+        title={docVersionTarget ? `Versions — ${docVersionTarget.title}` : 'Document Versions'}
+        description="Maintain and restore snapshots safely."
+      >
+        {docVersionTarget && (
+          <div className="space-y-4">
+            <form onSubmit={handleSaveDocVersion} className="space-y-2 rounded-2xl border border-border bg-surface-elevated p-4">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  value={versionLabel}
+                  onChange={(e) => setVersionLabel(e.target.value)}
+                  placeholder="Version label (e.g. Tailored for Stripe)"
+                  className="flex-1 min-h-[42px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-xs text-foreground"
+                />
+                <button
+                  type="submit"
+                  disabled={versionSaving}
+                  className="min-h-[42px] rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50"
+                >
+                  {versionSaving ? 'Saving...' : docVersionTarget.kind === 'cover_letter' ? 'Save Snapshot' : 'Upload New Version'}
+                </button>
               </div>
-              <button type="button" onClick={() => setDocVersionTarget(null)} className="p-2 text-muted hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+              {docVersionTarget.kind === 'career_document' && (
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
+                  onChange={(e) => setVersionFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-muted"
+                />
+              )}
+            </form>
 
-            <div className="p-6 overflow-y-auto space-y-4">
-              <form onSubmit={handleSaveDocVersion} className="space-y-2 rounded-2xl border border-border bg-surface-elevated p-4">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    value={versionLabel}
-                    onChange={(e) => setVersionLabel(e.target.value)}
-                    placeholder="Version label (e.g. Tailored for Stripe)"
-                    className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
-                  />
-                  <button
-                    type="submit"
-                    disabled={versionSaving}
-                    className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50"
-                  >
-                    {versionSaving ? 'Saving...' : docVersionTarget.kind === 'cover_letter' ? 'Save Snapshot' : 'Upload New Version'}
-                  </button>
-                </div>
-                {docVersionTarget.kind === 'career_document' && (
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
-                    onChange={(e) => setVersionFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs text-muted"
-                  />
-                )}
-              </form>
-
-              {versionsLoading ? (
-                <div className="py-8 text-center text-xs text-muted">Loading versions...</div>
-              ) : docVersions.length === 0 ? (
-                <div className="py-8 text-center text-xs text-muted">No versions recorded yet.</div>
-              ) : (
-                <div className="space-y-2">
-                  {docVersions.map((v) => (
-                    <div key={v.id} className="rounded-2xl border border-border bg-surface-elevated p-3.5 flex items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="font-bold text-foreground">
-                          v{v.versionNumber} — {v.label || `Version ${v.versionNumber}`}
-                        </div>
-                        <div className="text-[11px] text-muted">
-                          {new Date(v.createdAt).toLocaleString()}
-                          {v.snapshot?.fileName ? ` • ${v.snapshot.fileName}` : ''}
-                        </div>
+            {versionsLoading ? (
+              <div className="py-8 text-center text-xs text-muted">Loading versions...</div>
+            ) : docVersions.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted">No versions recorded yet.</div>
+            ) : (
+              <div className="space-y-2">
+                {docVersions.map((v) => (
+                  <div key={v.id} className="rounded-2xl border border-border bg-surface-elevated p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-foreground">
+                        v{v.versionNumber} — {v.label || `Version ${v.versionNumber}`}
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {docVersionTarget.kind === 'career_document' && (
-                          <>
-                            {isPreviewableDocument(
-                              v.snapshot?.mimeType || docVersionTarget.raw?.mimeType,
-                              v.snapshot?.fileName || docVersionTarget.fileName
-                            ) && (
-                              <button
-                                type="button"
-                                aria-label={`Preview version ${v.versionNumber}`}
-                                onClick={() => handlePreviewDocVersion(docVersionTarget, v)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground hover:border-primary/40 hover:text-primary"
-                              >
-                                <Eye className="h-3 w-3" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              aria-label={`Download version ${v.versionNumber}`}
-                              onClick={() => handleDownloadDocVersion(docVersionTarget, v)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground"
-                            >
-                              <Download className="h-3 w-3" />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          disabled={versionSaving}
-                          onClick={() => handleRestoreDocVersion(v.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground hover:border-primary/40 hover:text-primary"
-                        >
-                          <RotateCcw className="h-3 w-3" /> Restore
-                        </button>
+                      <div className="text-[11px] text-muted">
+                        {new Date(v.createdAt).toLocaleString()}
+                        {v.snapshot?.fileName ? ` • ${v.snapshot.fileName}` : ''}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {docVersionTarget.kind === 'career_document' && (
+                        <>
+                          {isPreviewableDocument(
+                            v.snapshot?.mimeType || docVersionTarget.raw?.mimeType,
+                            v.snapshot?.fileName || docVersionTarget.fileName
+                          ) && (
+                            <button
+                              type="button"
+                              aria-label={`Preview version ${v.versionNumber}`}
+                              onClick={() => handlePreviewDocVersion(docVersionTarget, v)}
+                              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground hover:border-primary/40 hover:text-primary-text"
+                            >
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Download version ${v.versionNumber}`}
+                            onClick={() => handleDownloadDocVersion(docVersionTarget, v)}
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        disabled={versionSaving}
+                        onClick={() => handleRestoreDocVersion(v.id)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 font-bold text-foreground hover:border-primary/40 hover:text-primary-text"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" /> Restore
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Protected Inline Document Preview Modal */}
       <DocumentPreviewModal

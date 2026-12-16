@@ -202,7 +202,7 @@ export default function PremiumDashboard() {
               whileHover={{ y: -4 }}
               className="rounded-3xl border border-border bg-surface-elevated shadow-card p-5 hover:border-primary/30 hover:shadow-card-hover transition-all"
             >
-              <Icon className="w-6 h-6 text-primary" />
+              <Icon className="w-6 h-6 text-primary-text" aria-hidden="true" />
               <div className="text-sm font-bold mt-3 text-foreground">{title}</div>
               <div className="text-xs text-muted-foreground mt-2">{subtitle}</div>
             </motion.div>
@@ -216,7 +216,7 @@ export default function PremiumDashboard() {
             <div className="mt-4 text-sm text-muted-foreground leading-relaxed">
               Explore premium template previews, polished spacing, and live output for every application.
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-3">
+            <div className="mt-5 grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
               {TEMPLATE_LIST.filter((t) => t.premium).slice(0, 3).map((item) => (
                 <div key={item.id} className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
                   <div
@@ -253,7 +253,7 @@ export default function PremiumDashboard() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="text-sm font-bold text-foreground flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-primary" />
+              <BarChart3 className="w-4 h-4 text-primary-text" aria-hidden="true" />
               Premium Next Steps
             </div>
             <div className="text-xs text-muted-foreground mt-2">

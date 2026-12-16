@@ -72,10 +72,10 @@ export default function BlogPost() {
 
   if (!post) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
         <div className="mx-auto max-w-3xl">
           <Breadcrumbs items={breadcrumbs} />
-          <div className="rounded-[40px] border border-border bg-card shadow-card p-8">
+          <div className="rounded-3xl border border-border bg-card shadow-card p-6 sm:p-8">
             <h1 className="text-3xl font-black text-foreground">Article not found</h1>
             <p className="mt-4 text-muted-foreground leading-7">The blog post you're looking for doesn't exist.</p>
             <div className="mt-8">
@@ -93,7 +93,7 @@ export default function BlogPost() {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
       <div className="mx-auto max-w-4xl">
         <Breadcrumbs items={breadcrumbs} />
 
@@ -101,22 +101,22 @@ export default function BlogPost() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="rounded-[40px] border border-border bg-card shadow-card p-8"
+          className="rounded-3xl border border-border bg-card shadow-card p-6 sm:p-8"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-4 py-2 text-sm text-foreground">
-                <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Tag className="h-4 w-4 text-primary-text" aria-hidden="true" />
                 {post.category}
               </div>
-              <h1 className="mt-5 text-4xl font-black tracking-tight text-foreground">{post.title}</h1>
-              <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+              <h1 className="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-foreground">{post.title}</h1>
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted">
                 <span>{post.author || 'Resume PRO Team'}</span>
                 <span aria-hidden="true">•</span>
                 <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
                 <span aria-hidden="true">•</span>
                 <span className="inline-flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <Clock className="h-4 w-4 text-primary-text" aria-hidden="true" />
                   {post.readingTimeMinutes} min read
                 </span>
               </div>

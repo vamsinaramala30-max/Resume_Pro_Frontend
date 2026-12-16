@@ -1,4 +1,5 @@
 import { normalizeResumePayload } from './resume/schemaV2.js';
+import { textMentionsSkillToken } from './skills/skillEvidenceClient.js';
 
 const WEIGHTS = {
   contactInfo: 15,
@@ -9,6 +10,9 @@ const WEIGHTS = {
   skills: 15,
   extras: 5,
 };
+
+const ACTION_VERB_REGEX = /^(accelerated|achieved|architected|automated|built|championed|collaborated|created|decreased|delivered|designed|developed|directed|drove|engineered|established|executed|expanded|generated|implemented|improved|increased|initiated|launched|led|managed|mentored|migrated|modernized|optimized|orchestrated|owned|pioneered|reduced|refactored|scaled|shipped|simplified|spearheaded|streamlined|transformed)/i;
+const TWO_COLUMN_TEMPLATES = new Set(['modern', 'royal', 'luxury', 'creative', 'sleek']);
 
 function countWords(str) {
   if (!str || typeof str !== 'string') return 0;
@@ -88,6 +92,53 @@ export function calculateATSScore(rawResume) {
     contactScore + summaryScore + experienceScore + projectsScore + educationScore + skillsScore + extrasScore
   );
 
+  // Extended transparent diagnostic signals aligned with backend deterministic ATS analyzer
+  const hidden = new Set(data.meta?.hiddenSections || []);
+  const design = data.meta?.design || {};
+  const expBullets = data.experience.flatMap((e) => e.bullets || []).filter(Boolean);
+  const allListedSkills = data.skills.flatMap((g) => g.items || []).filter(Boolean);
+  const backingText = [
+    ...data.experience.flatMap((e) => [e.role, e.summary, ...(e.bullets || [])]),
+    ...data.projects.flatMap((p) => [p.name, p.description, ...(p.techStack || []), ...(p.bullets || [])]),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const backedSkillsCount = allListedSkills.filter((s) => textMentionsSkillToken(backingText, s)).length;
+
+  let formattingDeductions = 0;
+  if (TWO_COLUMN_TEMPLATES.has(design.templateId || 'ats')) formattingDeductions += 8;
+  if (data.basics.showPhoto && (design.templateId || 'ats') !== 'ats') formattingDeductions += 6;
+  if (expBullets.some((b) => countWords(b) > 42)) formattingDeductions += 10;
+  if (expBullets.some((b) => countWords(b) < 5)) formattingDeductions += 6;
+  if (data.experience.some((e) => !e.startDate && !e.endDate && !e.current)) formattingDeductions += 8;
+  if (/\b(I|me|my|mine)\b/.test(data.summary.content || '')) formattingDeductions += 5;
+  const formattingScore = Math.min(100, Math.max(30, 100 - formattingDeductions));
+
+  const completeChecks = [
+    Boolean(data.basics.fullName && data.basics.email),
+    summaryWords >= 12 && !hidden.has('summary'),
+    data.experience.length > 0 && !hidden.has('experience'),
+    data.education.length > 0 && !hidden.has('education'),
+    totalSkills >= 3 && !hidden.has('skills'),
+    data.projects.length > 0 && !hidden.has('projects'),
+  ];
+  const sectionCompletenessScore = Math.round(
+    (completeChecks.filter(Boolean).length / completeChecks.length) * 100
+  );
+
+  const actionVerbCount = expBullets.filter((b) => ACTION_VERB_REGEX.test(b.trim())).length;
+  const readabilityPenalty =
+    (expBullets.some((b) => countWords(b) > 42) ? 8 : 0) +
+    (expBullets.some((b) => countWords(b) < 5) ? 5 : 0);
+  const readabilityScore = Math.min(
+    100,
+    Math.max(25, total - readabilityPenalty + (actionVerbCount >= 3 ? 4 : 0))
+  );
+  const keywordRelevanceScore =
+    totalSkills > 0
+      ? Math.min(100, Math.round((backedSkillsCount / totalSkills) * 75 + (totalSkills >= 5 ? 25 : totalSkills * 5)))
+      : 0;
+
   const breakdown = {
     contactInfo: { score: contactScore, max: WEIGHTS.contactInfo },
     summary: { score: summaryScore, max: WEIGHTS.summary },
@@ -105,7 +156,17 @@ export function calculateATSScore(rawResume) {
   else if (total >= 60) grade = 'C';
   else if (total >= 50) grade = 'D';
 
-  return { total, breakdown, grade, tips };
+  return {
+    total,
+    breakdown,
+    grade,
+    tips,
+    structureScore: total,
+    sectionCompletenessScore,
+    formattingScore,
+    readabilityScore,
+    keywordRelevanceScore,
+  };
 }
 
 export function getScoreColor(score) {

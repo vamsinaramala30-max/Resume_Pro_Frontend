@@ -46,7 +46,7 @@ function validate(form) {
 const clean = (value) => value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim()
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-surface-elevated px-4 py-3 text-sm text-foreground placeholder-muted-foreground outline-none transition duration-200 focus:ring-2 disabled:opacity-60 ${hasError ? 'border-error focus:border-error focus:ring-error/20' : 'border-border focus:border-primary focus:ring-primary/20'
+  `w-full min-h-[44px] rounded-xl border bg-surface-elevated px-4 py-3 text-base sm:text-sm text-foreground placeholder-muted outline-none transition duration-200 focus:ring-2 disabled:opacity-60 ${hasError ? 'border-error focus:border-error focus:ring-error/20' : 'border-border focus:border-primary focus:ring-primary/20'
   }`
 
 function Field({ id, label, required, hint, error, children }) {
@@ -150,11 +150,11 @@ export default function Contact() {
   })
 
   return (
-    <div className="min-h-screen px-4 py-28 sm:px-6 lg:px-8">
+    <div className="px-4 py-6 sm:py-10 pb-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="text-center">
-          <h1 className="text-4xl font-black text-foreground sm:text-5xl">
-            Contact <span className="text-primary">Us</span>
+          <h1 className="text-3xl sm:text-5xl font-black text-foreground">
+            Contact <span className="text-primary-text">Us</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
             Questions about your resume, your plan or a problem? Send us a message and we will reply by email.
@@ -162,8 +162,8 @@ export default function Contact() {
         </header>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-5">
-          <section className="lg:col-span-3" aria-labelledby="contact-form-heading">
-            <div className="rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
+          <section className="min-w-0 lg:col-span-3" aria-labelledby="contact-form-heading">
+            <div className="rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
               <h2 id="contact-form-heading" className="text-2xl font-bold text-foreground">Send us a message</h2>
               <p className="mt-1 text-sm text-muted-foreground">Fields marked <span className="text-error">*</span> are required.</p>
 
@@ -237,28 +237,28 @@ export default function Contact() {
             </div>
           </section>
 
-          <aside className="space-y-6 lg:col-span-2" aria-label="Other ways to reach us">
-            <div className="rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
+          <aside className="min-w-0 space-y-6 lg:col-span-2" aria-label="Other ways to reach us">
+            <div className="rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
               <h2 className="text-xl font-bold text-foreground">Prefer to write directly?</h2>
               <ul className="mt-5 space-y-3">
                 {contactInfo.map((item) => (
-                  <li key={item.label} className="flex items-center gap-4 rounded-2xl border border-border bg-surface-elevated p-4 transition hover:border-primary/30">
-                    <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <li key={item.label} className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface-elevated p-3.5 sm:p-4 transition hover:border-primary/30 min-w-0">
+                    <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
                       <item.icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{item.label}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted">{item.label}</p>
                       {item.href ? (
                         <a
                           href={item.href}
                           target={item.href.startsWith('http') ? '_blank' : undefined}
                           rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                          className="break-words text-foreground transition hover:text-primary"
+                          className="block break-all text-sm sm:text-base text-foreground transition hover:text-primary-text"
                         >
                           {item.value}
                         </a>
                       ) : (
-                        <p className="text-foreground">{item.value}</p>
+                        <p className="text-foreground break-words">{item.value}</p>
                       )}
                     </div>
                   </li>
@@ -282,13 +282,13 @@ export default function Contact() {
               </div>
             ) : null}
 
-            <div className="flex items-start gap-4 rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex items-start gap-4 rounded-3xl border border-border bg-card p-4 sm:p-8 shadow-card min-w-0">
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
                 <Clock className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-lg font-semibold text-foreground">Reply time</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-muted">
                   We usually reply within 24 hours, Monday to Saturday, 9 AM to 6 PM IST.
                 </p>
               </div>

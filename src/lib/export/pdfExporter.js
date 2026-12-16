@@ -343,6 +343,7 @@ export async function exportResumeToPdf(rawData, options = {}) {
           cert.name,
           cert.issuer,
           cert.issueDate ? `(${cert.issueDate}${cert.expiryDate ? ` - ${cert.expiryDate}` : ''})` : '',
+          cert.credentialId ? `ID: ${cert.credentialId}` : '',
           cert.credentialUrl,
         ].filter(Boolean).join(' -- ');
         writeLines(line, { bullet: true, indent: 1.5, gapAfter: 0.6 });

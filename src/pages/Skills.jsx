@@ -1,16 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   UserCheck,
   FileText,
   Search,
-  Info,
   AlertTriangle,
   ArrowRight,
   Layers,
-} from 'lucide-react'
-import { PageShell, PageHeader } from '../components/layout/PageShell.jsx'
+  Plus,
+  Play,
+  RotateCcw,
+  Award,
+  TrendingUp,
+  History,
+  Trash2,
+  Compass,
+  CheckCircle2,
+  BarChart3,
+  Check,
+} from 'lucide-react';
+import { PageShell, PageHeader } from '../components/layout/PageShell.jsx';
 import {
   Button,
   Badge,
@@ -20,370 +30,1049 @@ import {
   CardDescription,
   CardContent,
   Input,
+  Modal,
   PageSkeleton,
   EmptyState,
   ErrorState,
-} from '../components/ui/index.jsx'
-import { apiGetCareerProfile } from '../lib/apiCareer.js'
-import { apiGetMyResumes } from '../lib/apiResume.js'
-import { collectSavedSkills, filterSkillGroups } from '../lib/skills/skillsHelpers.js'
-import { useAuth } from '../lib/authStore.js'
-import { useSeo } from '../lib/seo.js'
+  SuccessBanner,
+} from '../components/ui/index.jsx';
+import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
+import {
+  SkillScoresChart,
+  DifficultyPerformanceChart,
+  TopicMasteryChart,
+  ScoreHistoryTrendChart,
+} from '../components/assessments/AssessmentCharts.jsx';
+import {
+  apiGetAssessmentDashboard,
+  apiGetAssessmentCatalog,
+  apiGetAssessmentHistory,
+  apiAddAssessmentSkills,
+  apiRemovePendingAssessmentSkill,
+  PROFICIENCY_META,
+  REQUIREMENT_STATUS_META,
+  formatDurationSeconds,
+} from '../lib/apiAssessment.js';
+import { apiGetCareerProfile } from '../lib/apiCareer.js';
+import { apiGetMyResumes } from '../lib/apiResume.js';
+import { collectSavedSkills, filterSkillGroups } from '../lib/skills/skillsHelpers.js';
+import { classifyClientSkillEvidence, normalizeSkillToken } from '../lib/skills/skillEvidenceClient.js';
+import { useAuth } from '../lib/authStore.js';
+import { useToasts } from '../lib/toastStore.js';
+import { useSeo } from '../lib/seo.js';
 
 export default function Skills() {
   useSeo({
-    title: 'Skills | Resume PRO',
-    description: 'Review the saved skills from your Career Profile and resumes in one organized workspace.',
-  })
+    title: 'Skill Assessments & Readiness | Resume PRO',
+    description: 'Complete verified skill assessments, track topic mastery, manage skills, and view detailed reports.',
+  });
 
-  const navigate = useNavigate()
-  const { token } = useAuth()
+  const navigate = useNavigate();
+  const { token } = useAuth();
+  const { addToast } = useToasts();
 
-  const [profile, setProfile] = useState(null)
-  const [resumes, setResumes] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [profileWarning, setProfileWarning] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [activeTab, setActiveTab] = useState('assessments'); // 'assessments' | 'history' | 'inventory'
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [migrationWarning, setMigrationWarning] = useState('');
 
-  const loadSkillsData = useCallback(async () => {
+  // Assessment Engine state
+  const [dashboard, setDashboard] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [catalog, setCatalog] = useState({ categories: [], skills: [] });
+
+  // Add Skills modal state
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [addSearch, setAddSearch] = useState('');
+  const [addSelectedIds, setAddSelectedIds] = useState([]);
+  const [addingSkills, setAddingSkills] = useState(false);
+  const [busySkillId, setBusySkillId] = useState(null);
+
+  // Saved Profile & Resume inventory state (preserved cleanly)
+  const [profile, setProfile] = useState(null);
+  const [resumes, setResumes] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const loadAll = useCallback(async () => {
     if (!token) {
-      navigate('/auth')
-      return
+      navigate('/auth');
+      return;
     }
-    setLoading(true)
-    setError('')
-    setProfileWarning('')
+    setLoading(true);
+    setError('');
+    setMigrationWarning('');
 
     try {
-      const [profileOutcome, resumesOutcome] = await Promise.allSettled([
+      const [dashOut, histOut, catOut, profOut, resOut] = await Promise.allSettled([
+        apiGetAssessmentDashboard(),
+        apiGetAssessmentHistory(),
+        apiGetAssessmentCatalog(),
         apiGetCareerProfile(),
         apiGetMyResumes({ token }),
-      ])
+      ]);
 
-      const authError =
-        (profileOutcome.status === 'rejected' && profileOutcome.reason?.status === 401) ||
-        (resumesOutcome.status === 'rejected' && resumesOutcome.reason?.status === 401)
-
-      if (authError) {
-        navigate('/auth')
-        return
+      const authErr = [dashOut, histOut, catOut, profOut, resOut].some(
+        (r) => r.status === 'rejected' && r.reason?.status === 401
+      );
+      if (authErr) {
+        navigate('/auth');
+        return;
       }
 
-      if (profileOutcome.status === 'rejected' && resumesOutcome.status === 'rejected') {
-        setError(
-          resumesOutcome.reason?.message ||
-            profileOutcome.reason?.message ||
-            'Unable to load your saved skills right now.',
-        )
-        return
+      if (dashOut.status === 'fulfilled') {
+        setDashboard(dashOut.value);
+      } else if (dashOut.reason?.code === 'ASSESSMENT_MIGRATION_REQUIRED') {
+        setMigrationWarning(dashOut.reason.message);
+      } else if (profOut.status === 'rejected' && resOut.status === 'rejected') {
+        setError(dashOut.reason?.message || 'Unable to load skill assessments right now.');
+        return;
       }
 
-      if (profileOutcome.status === 'fulfilled') {
-        setProfile(profileOutcome.value?.profile || null)
-        if (profileOutcome.value?.migrationRequired) {
-          setProfileWarning(
-            'Career Profile cloud persistence is not enabled yet. Showing any skills saved in your resumes.',
-          )
-        }
-      } else {
-        setProfile(null)
-        setProfileWarning(
-          profileOutcome.reason?.message ||
-            'Career Profile could not be loaded. Showing skills saved in your resumes.',
-        )
+      if (histOut.status === 'fulfilled') {
+        setHistory(histOut.value?.history || []);
       }
 
-      if (resumesOutcome.status === 'fulfilled') {
-        setResumes(Array.isArray(resumesOutcome.value) ? resumesOutcome.value : [])
-      } else {
-        setResumes([])
-        setProfileWarning((prev) =>
-          prev ||
-          resumesOutcome.reason?.message ||
-          'Resumes could not be loaded. Showing skills saved in your Career Profile.',
-        )
+      if (catOut.status === 'fulfilled') {
+        setCatalog({
+          categories: catOut.value?.categories || [],
+          skills: catOut.value?.skills || [],
+        });
+      }
+
+      if (profOut.status === 'fulfilled') {
+        setProfile(profOut.value?.profile || null);
+      }
+      if (resOut.status === 'fulfilled') {
+        setResumes(Array.isArray(resOut.value) ? resOut.value : []);
       }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [token, navigate])
+  }, [token, navigate]);
 
   useEffect(() => {
-    loadSkillsData()
-  }, [loadSkillsData])
+    loadAll();
+  }, [loadAll]);
 
-  const summary = useMemo(
+  const inventorySummary = useMemo(
     () => collectSavedSkills({ profile, resumes }),
-    [profile, resumes],
-  )
+    [profile, resumes]
+  );
 
-  useEffect(() => {
-    if (
-      selectedCategory !== 'all' &&
-      !summary.groups.some((g) => g.category.toLowerCase() === selectedCategory.toLowerCase())
-    ) {
-      setSelectedCategory('all')
-    }
-  }, [summary.groups, selectedCategory])
-
-  const filteredGroups = useMemo(
+  const filteredInventoryGroups = useMemo(
     () =>
-      filterSkillGroups(summary.groups, {
+      filterSkillGroups(inventorySummary.groups, {
         category: selectedCategory,
         query: searchQuery,
       }),
-    [summary.groups, selectedCategory, searchQuery],
-  )
+    [inventorySummary.groups, selectedCategory, searchQuery]
+  );
+
+  const clientSkillClassification = useMemo(
+    () =>
+      classifyClientSkillEvidence({
+        profile,
+        requirements: dashboard?.requirements || [],
+        assessmentResults: dashboard?.recentResults || [],
+        catalog: catalog.skills || [],
+        backendSkillEvidence: dashboard?.skillEvidence || null,
+      }),
+    [profile, dashboard, catalog.skills]
+  );
+
+  const existingRequirementSkillIds = useMemo(
+    () => new Set((dashboard?.requirements || []).map((r) => r.skillId)),
+    [dashboard?.requirements]
+  );
+
+  const availableToAddSkills = useMemo(() => {
+    const q = addSearch.trim().toLowerCase();
+    return (catalog.skills || []).filter((s) => {
+      if (existingRequirementSkillIds.has(s.id)) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.categoryName?.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q)
+      );
+    });
+  }, [catalog.skills, existingRequirementSkillIds, addSearch]);
+
+  const handleAddSkills = async () => {
+    if (addSelectedIds.length === 0) return;
+    setAddingSkills(true);
+    try {
+      await apiAddAssessmentSkills({
+        skillIds: addSelectedIds,
+        targetDifficulty: 'comprehensive',
+        syncToCareerProfile: true,
+      });
+      addToast(
+        'success',
+        'Skills Added',
+        `Added ${addSelectedIds.length} new skill assessment${addSelectedIds.length === 1 ? '' : 's'} without affecting your existing results.`
+      );
+      setAddModalOpen(false);
+      setAddSelectedIds([]);
+      setAddSearch('');
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Failed to Add Skills', err?.message || 'Unable to add selected skills.');
+    } finally {
+      setAddingSkills(false);
+    }
+  };
+
+  const handleRemovePending = async (skillId, skillName) => {
+    setBusySkillId(skillId);
+    try {
+      await apiRemovePendingAssessmentSkill(skillId);
+      addToast('success', 'Removed Skill', `Removed ${skillName} from pending assessments.`);
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Cannot Remove Skill', err?.message || 'Unable to remove this skill.');
+    } finally {
+      setBusySkillId(null);
+    }
+  };
+
+  const gate = dashboard?.gate || null;
+  const summary = dashboard?.summary || {};
+  const requirements = dashboard?.requirements || [];
+  const activeAttempts = dashboard?.activeAttemptsBySkill || {};
+  const charts = dashboard?.charts || {};
 
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Skills"
-        title="Skills Overview"
-        description="Review all skills saved in your Career Profile and resumes in one place."
+        eyebrow="Skill Assessment Engine"
+        title="Skills & Readiness Dashboard"
+        description="Complete independent skill assessments, review topic mastery, and manage verified skills across your career."
         primaryAction={
-          <Button asChild size="default" className="w-full sm:w-auto">
-            <Link to="/career/profile">
-              Manage Skills in Profile
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
+              <Link to="/skills/onboarding">
+                <Compass className="mr-1.5 h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                {dashboard?.onboarding?.completed ? 'Career Onboarding' : 'Start Onboarding'}
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              onClick={() => setAddModalOpen(true)}
+            >
+              <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              Add Skill
+            </Button>
+          </div>
         }
       />
 
-      {profileWarning && !loading && !error && (
+      {migrationWarning && (
         <div
           role="alert"
           className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-xs sm:text-sm text-foreground"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-          <p>{profileWarning}</p>
+          <p>{migrationWarning}</p>
         </div>
       )}
 
       {loading ? (
-        <PageSkeleton cards={3} rows={2} />
+        <PageSkeleton cards={4} rows={2} />
       ) : error ? (
-        <ErrorState
-          title="Could not load skills"
-          message={error}
-          onRetry={loadSkillsData}
-        />
-      ) : summary.totalUniqueSkills === 0 ? (
-        <EmptyState
-          icon={Sparkles}
-          title="No skills saved yet"
-          description="Add your skills to your Career Profile or inside a resume so you can review and organize them here."
-          action={
-            <Button asChild>
-              <Link to="/career/profile">
-                <UserCheck className="mr-2 h-4 w-4" aria-hidden="true" />
-                Add Skills in Profile
-              </Link>
-            </Button>
-          }
-          secondaryAction={
-            <Button asChild variant="outline">
-              <Link to="/resumes">
-                <FileText className="mr-2 h-4 w-4" aria-hidden="true" />
-                Open Resume Studio
-              </Link>
-            </Button>
-          }
-        />
+        <ErrorState title="Could not load skills dashboard" message={error} onRetry={loadAll} />
       ) : (
         <div className="space-y-6">
-          {/* Honest Saved Inventory Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Saved Unique Skills</CardDescription>
-                <CardTitle className="text-2xl sm:text-3xl font-extrabold">
-                  {summary.totalUniqueSkills}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted">
-                  Combined from your Career Profile and saved resumes
-                </p>
-              </CardContent>
-            </Card>
+          {/* Gate Status Callout */}
+          {gate && (!gate.unlocked || (gate.pendingSkills?.length || 0) > 0 || (gate.failedSkills?.length || 0) > 0) && (
+            <AssessmentGateNotice gate={gate} variant="banner" showPendingWhenUnlocked />
+          )}
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>In Career Profile</CardDescription>
-                <CardTitle className="text-2xl sm:text-3xl font-extrabold">
-                  {summary.profileSkillCount}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted">
-                  Self-reported skills saved in your master profile
-                </p>
-              </CardContent>
-            </Card>
+          {gate?.unlocked && gate?.existingResumesCount === 0 && (
+            <SuccessBanner
+              title="Ready to Build Your First Resume"
+              message="Your required skill assessment is complete. Jump into the Resume Studio whenever you are ready."
+              action={
+                <Button asChild size="sm">
+                  <Link to="/builder" state={{ fresh: true }}>
+                    <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Create First Resume
+                  </Link>
+                </Button>
+              }
+            />
+          )}
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Skill Categories</CardDescription>
-                <CardTitle className="text-2xl sm:text-3xl font-extrabold">
-                  {summary.categoryCount}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted">
-                  {summary.targetRoles.length > 0
-                    ? `Target roles: ${summary.targetRoles.join(', ')}`
-                    : 'No target roles set in Profile yet'}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Phase 2 Roadmap Note (No fake scores/gaps) */}
+          {/* Section Tabs */}
           <div
-            role="note"
-            className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 text-sm shadow-card"
+            role="tablist"
+            aria-label="Skills hub sections"
+            className="inline-flex flex-wrap rounded-2xl border border-border bg-card p-1.5 shadow-card gap-1"
           >
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-semibold text-foreground">
-                Skill assessments are planned for a future phase
-              </p>
-              <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                This foundation view displays only the skills you have saved in your Career Profile and resumes. Interactive skill checks and assessments will be added in a future phase.
-              </p>
-            </div>
-          </div>
-
-          {/* Search & Category Filter */}
-          <Card>
-            <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <CardTitle className="text-lg">Saved Skill Inventory</CardTitle>
-                <CardDescription>
-                  Filter by category or search across your saved skills.
-                </CardDescription>
-              </div>
-              <div className="w-full sm:w-72 relative">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
-                  aria-hidden="true"
-                />
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search saved skills..."
-                  aria-label="Search saved skills"
-                  className="pl-10"
-                />
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-5">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter skills by category">
+            {[
+              { id: 'assessments', label: `Assessments & Reports (${requirements.length})`, icon: BarChart3 },
+              { id: 'history', label: `Attempt History (${history.length})`, icon: History },
+              { id: 'inventory', label: `Profile & Resume Inventory (${inventorySummary.totalUniqueSkills})`, icon: Layers },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={() => setSelectedCategory('all')}
-                  aria-pressed={selectedCategory === 'all'}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
-                    selectedCategory === 'all'
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-surface text-muted border-border hover:text-foreground hover:bg-surface-hover'
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition min-h-[40px] ${
+                    active
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted hover:text-foreground hover:bg-surface-hover'
                   }`}
                 >
-                  All Categories ({summary.groups.length})
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tab.label}</span>
                 </button>
-                {summary.groups.map((group) => {
-                  const active = selectedCategory.toLowerCase() === group.category.toLowerCase()
-                  return (
-                    <button
-                      key={group.category}
-                      type="button"
-                      onClick={() => setSelectedCategory(group.category)}
-                      aria-pressed={active}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
-                        active
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-surface text-muted border-border hover:text-foreground hover:bg-surface-hover'
-                      }`}
-                    >
-                      {group.category} ({group.items.length})
-                    </button>
-                  )
-                })}
+              );
+            })}
+          </div>
+
+          {/* ==================== TAB 1: ASSESSMENTS & DASHBOARD ==================== */}
+          {activeTab === 'assessments' && (
+            <div className="space-y-6">
+              {/* KPI Summary Strip */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Selected Skills</CardDescription>
+                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums">
+                      {summary.completedCount ?? 0} / {summary.totalSelectedSkills ?? 0}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted">
+                      Completed &amp; passed independent assessments
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Average Best Score</CardDescription>
+                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums text-primary-text">
+                      {summary.averageBestScore !== null && summary.averageBestScore !== undefined
+                        ? `${summary.averageBestScore}%`
+                        : '—'}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted">
+                      {summary.assessedSkillsCount > 0
+                        ? `Calculated across ${summary.assessedSkillsCount} assessed skill${summary.assessedSkillsCount === 1 ? '' : 's'}`
+                        : 'No completed attempts yet'}
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Overall Proficiency</CardDescription>
+                    <CardTitle className="text-2xl font-extrabold">
+                      {summary.overallProficiency || 'Pending'}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted">
+                      Foundation · Developing · Proficient · Advanced
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription>Pending / Retakes</CardDescription>
+                    <CardTitle className="text-2xl sm:text-3xl font-extrabold tabular-nums">
+                      {(summary.pendingCount ?? 0) + (summary.inProgressCount ?? 0) + (summary.failedCount ?? 0)}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted">
+                      {summary.failedCount > 0
+                        ? `${summary.failedCount} need retake`
+                        : 'Independent status per skill'}
+                    </p>
+                  </CardContent>
+                </Card>
               </div>
 
-              {filteredGroups.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                  <p className="text-sm font-medium text-foreground">No matching skills</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Try clearing your search or switching back to all categories.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {filteredGroups.map((group) => (
-                    <section
-                      key={group.category}
-                      className="rounded-2xl border border-border bg-surface/60 p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Layers className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                          <h2 className="text-sm font-bold text-foreground">{group.category}</h2>
-                        </div>
-                        <Badge variant="default" size="sm">
-                          {group.items.length} {group.items.length === 1 ? 'skill' : 'skills'}
+              {/* Career Onboarding Context Bar */}
+              {dashboard?.onboarding?.completed ? (
+                <Card>
+                  <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="emerald" size="sm">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Onboarding Complete
                         </Badge>
+                        {dashboard.onboarding.primaryTargetRole && (
+                          <span className="text-sm font-bold text-foreground">
+                            Target: {dashboard.onboarding.primaryTargetRole}
+                          </span>
+                        )}
+                        {dashboard.onboarding.experienceLevel && (
+                          <Badge variant="outline" size="sm" className="capitalize">
+                            {dashboard.onboarding.experienceLevel} level
+                          </Badge>
+                        )}
                       </div>
+                      {dashboard.onboarding.careerObjective && (
+                        <p className="text-xs text-muted line-clamp-2 max-w-3xl">
+                          {dashboard.onboarding.careerObjective}
+                        </p>
+                      )}
+                    </div>
+                    <Button asChild variant="outline" size="sm" className="shrink-0">
+                      <Link to="/skills/onboarding">Update Career Goals</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <EmptyState
+                  icon={Compass}
+                  title="Start with Career Onboarding"
+                  description="Set your career objective, target role, education, and experience level, and select technical & non-technical skills to generate your independent skill assessments."
+                  action={
+                    <Button asChild>
+                      <Link to="/skills/onboarding">
+                        <Compass className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Complete Career Onboarding
+                      </Link>
+                    </Button>
+                  }
+                />
+              )}
 
-                      <div className="flex flex-wrap gap-2">
-                        {group.items.map((item) => {
-                          const hasResumes = item.resumeTitles.length > 0
-                          const sourceBadge =
-                            item.inProfile && hasResumes
-                              ? 'Profile & Resume'
-                              : item.inProfile
-                                ? 'Profile'
-                                : 'Resume'
-                          const sourceLabel = item.inProfile
-                            ? hasResumes
-                              ? `Saved in Profile & ${item.resumeTitles.join(', ')}`
-                              : 'Saved in Career Profile'
-                            : `Saved in Resume: ${item.resumeTitles.join(', ')}`
+              {/* Independent Skill Assessment Cards */}
+              {requirements.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-extrabold text-foreground">
+                      Your Skill Assessments
+                    </h2>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setAddModalOpen(true)}>
+                      <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      Add Another Skill
+                    </Button>
+                  </div>
 
-                          return (
-                            <span
-                              key={`${group.category}-${item.name}`}
-                              title={sourceLabel}
-                              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-elevation-1"
-                            >
-                              <span>{item.name}</span>
-                              {(item.level || (item.yearsOfExperience !== null && item.yearsOfExperience !== undefined)) && (
-                                <span className="rounded-md bg-surface-elevated px-1.5 py-0.5 text-[10px] capitalize text-muted">
-                                  {item.level || 'Experience'}
-                                  {item.yearsOfExperience !== null && item.yearsOfExperience !== undefined
-                                    ? ` · ${item.yearsOfExperience}y`
-                                    : ''}
-                                </span>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {requirements.map((req) => {
+                      const skill = req.skill;
+                      if (!skill) return null;
+                      const statusMeta = REQUIREMENT_STATUS_META[req.status] || REQUIREMENT_STATUS_META.pending;
+                      const profMeta = req.bestProficiencyLevel
+                        ? PROFICIENCY_META[req.bestProficiencyLevel]
+                        : null;
+                      const activeAtt = activeAttempts[req.skillId];
+
+                      return (
+                        <Card key={req.id} className="flex flex-col justify-between">
+                          <CardHeader className="pb-3 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <CardTitle className="text-base truncate">{skill.name}</CardTitle>
+                                <CardDescription className="text-xs truncate">
+                                  {skill.categoryName} · v{skill.assessmentVersion}
+                                </CardDescription>
+                              </div>
+                              <Badge variant={statusMeta.variant} size="sm">
+                                {statusMeta.label}
+                              </Badge>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={skill.skillKind === 'non_technical' ? 'purple' : 'blue'} size="sm">
+                                {skill.skillKind === 'non_technical' ? 'Non-Technical' : 'Technical'}
+                              </Badge>
+                              {profMeta && (
+                                <Badge variant={profMeta.badgeVariant} size="sm">
+                                  {req.bestProficiencyLevel} · {req.bestScorePercent}%
+                                </Badge>
                               )}
-                              <span className="text-[11px] text-muted">{sourceBadge}</span>
-                            </span>
-                          )
-                        })}
-                      </div>
-                    </section>
-                  ))}
+                            </div>
+                          </CardHeader>
+
+                          <CardContent className="space-y-4">
+                            <div className="text-xs text-muted space-y-1">
+                              <div className="flex justify-between">
+                                <span>Pass threshold:</span>
+                                <span className="font-semibold text-foreground">{skill.passingScorePercent}%</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Time &amp; questions:</span>
+                                <span className="font-semibold text-foreground">
+                                  {formatDurationSeconds(skill.defaultTimeLimitSeconds)} · {skill.defaultQuestionCount}Q
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Attempts taken:</span>
+                                <span className="font-semibold text-foreground">{req.attemptsCount}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/70">
+                              {activeAtt ? (
+                                <Button asChild size="sm" className="flex-1">
+                                  <Link to={`/skills/attempt/${activeAtt.id}`}>
+                                    <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                    Resume Attempt
+                                  </Link>
+                                </Button>
+                              ) : (
+                                <Button asChild size="sm" className="flex-1">
+                                  <Link to={`/skills/assess/${skill.id}`}>
+                                    {req.attemptsCount > 0 ? (
+                                      <>
+                                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                        Retake
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                        Start Assessment
+                                      </>
+                                    )}
+                                  </Link>
+                                </Button>
+                              )}
+
+                              {req.latestAttemptId && req.attemptsCount > 0 && (
+                                <Button asChild variant="outline" size="sm">
+                                  <Link to={`/skills/results/${req.bestAttemptId || req.latestAttemptId}`}>
+                                    Report
+                                  </Link>
+                                </Button>
+                              )}
+
+                              {req.attemptsCount === 0 && !activeAtt && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={busySkillId === skill.id}
+                                  onClick={() => handleRemovePending(skill.id, skill.name)}
+                                  aria-label={`Remove pending ${skill.name}`}
+                                  title="Remove pending skill"
+                                  className="h-9 w-9 text-error hover:bg-error/10"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+
+              {/* Performance Analytics & Charts */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                      Skill Proficiency Breakdown
+                    </CardTitle>
+                    <CardDescription>
+                      Best verified scores across your assessed skills.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <SkillScoresChart items={charts.skillScores || []} />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <TrendingUp className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                      Score Progression Over Attempts
+                    </CardTitle>
+                    <CardDescription>
+                      Real chronological progression across submitted attempts.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ScoreHistoryTrendChart items={charts.scoreHistory || []} />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Performance by Difficulty Tier</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <DifficultyPerformanceChart items={charts.difficultyPerformance || []} />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Topic Mastery Snapshot</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <TopicMasteryChart items={charts.topicMastery || []} />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Strongest Areas & Improvement Focus */}
+              {(dashboard?.strongestAreas?.length > 0 || dashboard?.improvementAreas?.length > 0) && (
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Award className="h-4 w-4 text-success" aria-hidden="true" />
+                        Strongest Assessed Areas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {dashboard.strongestAreas.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          Score 70%+ in a topic to surface your strongest verified domains here.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {dashboard.strongestAreas.map((area) => (
+                            <div
+                              key={`${area.skillId}:${area.topicSlug}`}
+                              className="flex items-center justify-between rounded-xl border border-success/25 bg-success/10 px-3.5 py-2.5 text-xs"
+                            >
+                              <div>
+                                <span className="font-bold text-foreground">{area.topicName}</span>
+                                <span className="ml-1.5 text-muted">· {area.skillName}</span>
+                              </div>
+                              <strong className="text-success tabular-nums">{area.scorePercent}%</strong>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
+                        Priority Improvement Topics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {dashboard.improvementAreas.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          All assessed topics are currently performing at 70% or higher.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {dashboard.improvementAreas.map((area) => (
+                            <div
+                              key={`${area.skillId}:${area.topicSlug}`}
+                              className="flex items-center justify-between rounded-xl border border-warning/25 bg-warning/10 px-3.5 py-2.5 text-xs"
+                            >
+                              <div>
+                                <span className="font-bold text-foreground">{area.topicName}</span>
+                                <span className="ml-1.5 text-muted">· {area.skillName}</span>
+                              </div>
+                              <strong className="text-warning tabular-nums">{area.scorePercent}%</strong>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* Actionable Career & Learning Recommendations */}
+              {Array.isArray(dashboard?.recommendations) && dashboard.recommendations.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Compass className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                      Recommended Skills, Topics &amp; Next Steps
+                    </CardTitle>
+                    <CardDescription>
+                      Generated transparently from your assessment accuracy, weak topics, career profile, and saved resumes.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid md:grid-cols-2 gap-3">
+                      {dashboard.recommendations.map((rec) => (
+                        <div
+                          key={rec.id}
+                          className="rounded-2xl border border-border bg-surface-elevated p-4 flex flex-col justify-between gap-2.5"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <Badge
+                                variant={rec.priority === 'high' ? 'gold' : 'default'}
+                                size="sm"
+                              >
+                                {rec.priority} priority
+                              </Badge>
+                              {rec.category && (
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                                  {String(rec.category).replace(/_/g, ' ')}
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="text-sm font-bold text-foreground">{rec.title}</h4>
+                            <p className="text-xs text-muted leading-relaxed">{rec.description}</p>
+                            {rec.whyRecommended && (
+                              <p className="text-[11px] text-muted/80 italic">Why: {rec.whyRecommended}</p>
+                            )}
+                          </div>
+                          {rec.actionPath && (
+                            <Link
+                              to={rec.actionPath}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary-text hover:underline w-fit"
+                            >
+                              {rec.actionLabel || 'Take Action'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {/* ==================== TAB 2: ATTEMPT HISTORY ==================== */}
+          {activeTab === 'history' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Assessment History</CardTitle>
+                <CardDescription>
+                  Complete audit trail of all started, in-progress, and submitted skill assessments.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {history.length === 0 ? (
+                  <EmptyState
+                    icon={History}
+                    title="No assessment attempts yet"
+                    description="Select a skill and complete your first assessment to build your verified history."
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {history.map((item) => (
+                      <div
+                        key={item.attemptId}
+                        className="rounded-2xl border border-border bg-surface/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-extrabold text-foreground">{item.skillName}</span>
+                            <Badge variant="outline" size="sm" className="capitalize">
+                              {item.difficultyMode} · #{item.attemptNumber}
+                            </Badge>
+                            <Badge variant="gold" size="sm">
+                              v{item.assessmentVersion}
+                            </Badge>
+                            {item.result ? (
+                              <Badge variant={item.result.passed ? 'emerald' : 'red'} size="sm">
+                                {item.result.scorePercent}% · {item.result.proficiencyLevel}
+                              </Badge>
+                            ) : (
+                              <Badge variant="blue" size="sm" className="capitalize">
+                                {item.status.replace('_', ' ')}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted">
+                            Started {new Date(item.startedAt).toLocaleString()}
+                            {item.submittedAt ? ` · Submitted ${new Date(item.submittedAt).toLocaleString()}` : ''}
+                            {item.durationSeconds ? ` · Duration ${formatDurationSeconds(item.durationSeconds)}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0">
+                          {item.status === 'submitted' && item.result ? (
+                            <Button asChild variant="outline" size="sm">
+                              <Link to={`/skills/results/${item.attemptId}`}>
+                                View Report <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            </Button>
+                          ) : item.status === 'in_progress' ? (
+                            <Button asChild size="sm">
+                              <Link to={`/skills/attempt/${item.attemptId}`}>
+                                Resume <Play className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ==================== TAB 3: SAVED PROFILE & RESUME INVENTORY ==================== */}
+          {activeTab === 'inventory' && (
+            <div className="space-y-6">
+              {inventorySummary.totalUniqueSkills === 0 ? (
+                <EmptyState
+                  icon={Sparkles}
+                  title="No skills saved in Career Profile or resumes yet"
+                  description="Add skills in your Career Profile or complete Career Onboarding to sync them automatically."
+                  action={
+                    <Button asChild>
+                      <Link to="/career/profile">
+                        <UserCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Manage Profile Skills
+                      </Link>
+                    </Button>
+                  }
+                />
+              ) : (
+                <Card>
+                  <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <CardTitle className="text-lg">Saved Profile &amp; Resume Inventory</CardTitle>
+                      <CardDescription>
+                        Combined deduplicated skills from your Career Profile ({inventorySummary.profileSkillCount}) and saved resumes ({inventorySummary.resumeSkillCount}).
+                      </CardDescription>
+                    </div>
+                    <div className="w-full sm:w-72 relative">
+                      <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" aria-hidden="true" />
+                      <Input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search saved skills..."
+                        aria-label="Search saved skills"
+                        className="pl-10"
+                      />
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="space-y-5">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter skills by category">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('all')}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold border transition ${
+                          selectedCategory === 'all'
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-surface text-muted border-border hover:text-foreground'
+                        }`}
+                      >
+                        All Categories ({inventorySummary.groups.length})
+                      </button>
+                      {inventorySummary.groups.map((group) => (
+                        <button
+                          key={group.category}
+                          type="button"
+                          onClick={() => setSelectedCategory(group.category)}
+                          className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold border transition ${
+                            selectedCategory.toLowerCase() === group.category.toLowerCase()
+                              ? 'bg-primary text-primary-foreground border-primary'
+                              : 'bg-surface text-muted border-border hover:text-foreground'
+                          }`}
+                        >
+                          {group.category} ({group.items.length})
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid sm:grid-cols-4 gap-3 rounded-2xl border border-border bg-surface-elevated p-3.5 text-xs">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Assessed</div>
+                        <div className="text-base font-extrabold text-foreground mt-0.5">
+                          {clientSkillClassification.assessed.length}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Pending Assessment</div>
+                        <div className="text-base font-extrabold text-foreground mt-0.5">
+                          {clientSkillClassification.pendingAssessment.length}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">Exp / Project Backed</div>
+                        <div className="text-base font-extrabold text-foreground mt-0.5">
+                          {new Set([
+                            ...clientSkillClassification.experienceSupported.map((s) => s.key),
+                            ...clientSkillClassification.projectSupported.map((s) => s.key),
+                          ]).size}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Self-Reported</div>
+                        <div className="text-base font-extrabold text-foreground mt-0.5">
+                          {clientSkillClassification.selfReported.length}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      {filteredInventoryGroups.map((group) => (
+                        <section
+                          key={group.category}
+                          className="rounded-2xl border border-border bg-surface/60 p-4 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-bold text-foreground">{group.category}</h3>
+                            <Badge variant="default" size="sm">
+                              {group.items.length} {group.items.length === 1 ? 'skill' : 'skills'}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {group.items.map((item) => {
+                              const ev = clientSkillClassification.byKey.get(normalizeSkillToken(item.name));
+                              return (
+                                <span
+                                  key={`${group.category}-${item.name}`}
+                                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-elevation-1"
+                                >
+                                  <span>{item.name}</span>
+                                  {ev?.isAssessed ? (
+                                    <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                                      Assessed {ev.bestScorePercent ?? ''}%
+                                    </span>
+                                  ) : ev?.isFailedAssessment ? (
+                                    <span className="rounded-md bg-error/15 border border-error/30 px-1.5 py-0.5 text-[10px] font-bold text-error">
+                                      Retake Needed
+                                    </span>
+                                  ) : ev?.isPendingAssessment ? (
+                                    <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">
+                                      Pending Assessment
+                                    </span>
+                                  ) : (
+                                    <span className="rounded-md bg-surface-elevated border border-border px-1.5 py-0.5 text-[10px] text-muted">
+                                      Self-Reported
+                                    </span>
+                                  )}
+                                  {ev?.isExperienceSupported && (
+                                    <span className="rounded-md bg-sky-500/15 border border-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-400">
+                                      Experience
+                                    </span>
+                                  )}
+                                  {ev?.isProjectSupported && (
+                                    <span className="rounded-md bg-violet-500/15 border border-violet-500/30 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
+                                      Project
+                                    </span>
+                                  )}
+                                  <span className="text-[11px] text-muted">
+                                    {item.inProfile && item.resumeTitles.length > 0
+                                      ? 'Profile & Resume'
+                                      : item.inProfile
+                                        ? 'Profile'
+                                        : 'Resume'}
+                                  </span>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
         </div>
       )}
+
+      {/* Add Additional Skills Modal */}
+      <Modal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        title="Add New Skill Assessments"
+        description="Adding new skills creates independent pending assessments without invalidating any completed results."
+        size="lg"
+        footer={
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={addSelectedIds.length === 0}
+              isLoading={addingSkills}
+              onClick={handleAddSkills}
+            >
+              Add {addSelectedIds.length || ''} Skill{addSelectedIds.length === 1 ? '' : 's'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Input
+            type="search"
+            value={addSearch}
+            onChange={(e) => setAddSearch(e.target.value)}
+            placeholder="Search Python, React, SQL, UI/UX, Communication..."
+            aria-label="Search catalog skills to add"
+          />
+
+          {availableToAddSkills.length === 0 ? (
+            <p className="text-sm text-muted text-center py-6">
+              {catalog.skills.length === 0
+                ? 'Skill catalog unavailable.'
+                : 'You have already added all matching skills from the catalog!'}
+            </p>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-2.5 max-h-[50vh] overflow-y-auto pr-1">
+              {availableToAddSkills.map((skill) => {
+                const picked = addSelectedIds.includes(skill.id);
+                return (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() =>
+                      setAddSelectedIds((prev) =>
+                        prev.includes(skill.id)
+                          ? prev.filter((id) => id !== skill.id)
+                          : prev.length < 12
+                            ? [...prev, skill.id]
+                            : prev
+                      )
+                    }
+                    className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition ${
+                      picked
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-surface hover:bg-surface-hover'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-foreground">{skill.name}</div>
+                      <div className="text-[11px] text-muted">{skill.categoryName}</div>
+                    </div>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        picked ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-transparent'
+                      }`}
+                    >
+                      <Check className="h-3 w-3" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </Modal>
     </PageShell>
-  )
+  );
 }

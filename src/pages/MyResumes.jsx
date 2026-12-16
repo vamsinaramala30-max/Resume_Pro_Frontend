@@ -17,6 +17,8 @@ import {
 } from '../lib/apiResume.js';
 import { calculateATSScore, getScoreColor } from '../lib/atsScore.js';
 import { isPremiumUser } from '../lib/premium.js';
+import { apiGetAssessmentGate } from '../lib/apiAssessment.js';
+import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
 
 export default function MyResumes() {
   const navigate = useNavigate();
@@ -36,6 +38,7 @@ export default function MyResumes() {
   const [renameTarget, setRenameTarget] = useState(null);
   const [renameValue, setRenameValue] = useState('');
   const [importOpen, setImportOpen] = useState(false);
+  const [gate, setGate] = useState(null);
 
   const loadResumes = useCallback(async () => {
     if (!token) {
@@ -45,8 +48,12 @@ export default function MyResumes() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiGetMyResumes({ token });
+      const [data, gateRes] = await Promise.all([
+        apiGetMyResumes({ token }),
+        apiGetAssessmentGate().catch(() => null),
+      ]);
       setResumes(Array.isArray(data) ? data : []);
+      if (gateRes) setGate(gateRes);
     } catch (err) {
       if (err.status === 401) {
         navigate('/auth');
@@ -57,6 +64,19 @@ export default function MyResumes() {
       setLoading(false);
     }
   }, [token, navigate]);
+
+  const handleCreateNewResume = () => {
+    if (gate && !gate.unlocked) {
+      addToast(
+        'error',
+        'Skill Assessment Required',
+        gate.message || 'Complete Career Onboarding and pass your required skill assessment before creating your first resume.',
+      );
+      navigate(gate.redirectTo || (gate.onboardingCompleted ? '/skills' : '/skills/onboarding'));
+      return;
+    }
+    navigate('/builder', { state: { fresh: true } });
+  };
 
   useEffect(() => {
     loadResumes();
@@ -205,49 +225,55 @@ export default function MyResumes() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => navigate('/career/documents')}
-              className="flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-4 py-3 font-bold text-sm transition-all"
+              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2.5 font-bold text-xs sm:text-sm transition-all"
             >
               Folders &amp; Docs
             </button>
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-4 py-3 font-bold text-sm transition-all"
+              className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-surface-hover text-foreground px-3.5 sm:px-4 py-2.5 font-bold text-xs sm:text-sm transition-all whitespace-nowrap"
             >
-              <FileUp className="h-4 w-4 text-primary-text" />
+              <FileUp className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
               Import PDF / DOCX
             </button>
             <button
               type="button"
-              onClick={() => navigate('/builder', { state: { fresh: true } })}
-              className="flex items-center gap-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground px-5 py-3 font-bold text-sm transition-all shadow-lg"
+              onClick={handleCreateNewResume}
+              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground px-5 py-2.5 font-bold text-sm transition-all shadow-lg"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               Create New Resume
             </button>
           </div>
         </div>
 
+        {gate && (!gate.unlocked || (gate.pendingSkills?.length || 0) > 0 || (gate.failedSkills?.length || 0) > 0) && (
+          <div className="mb-6">
+            <AssessmentGateNotice gate={gate} variant="banner" showPendingWhenUnlocked />
+          </div>
+        )}
+
         {resumes.length > 0 && (
           <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search resumes"
                 placeholder="Search by title, name, role, or template..."
-                className="w-full rounded-xl border border-border bg-card pl-10 pr-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl border border-border bg-card pl-10 pr-4 py-2.5 text-base sm:text-sm text-foreground outline-none focus:border-primary"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-border bg-card p-1 text-xs font-bold">
+              <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1 text-xs font-bold max-w-full">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'master', label: 'Master' },
@@ -258,7 +284,7 @@ export default function MyResumes() {
                     key={f.id}
                     type="button"
                     onClick={() => setFilterBy(f.id)}
-                    className={`rounded-lg px-3 py-1.5 transition ${
+                    className={`min-h-[36px] rounded-lg px-2.5 sm:px-3 py-1.5 transition ${
                       filterBy === f.id ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -267,13 +293,13 @@ export default function MyResumes() {
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs">
-                <ArrowUpDown className="h-3.5 w-3.5 text-primary-text" />
+              <div className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs">
+                <ArrowUpDown className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden="true" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   aria-label="Sort resumes"
-                  className="bg-transparent font-bold text-foreground outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-base sm:text-xs text-foreground outline-none cursor-pointer"
                 >
                   <option value="updated">Recently Updated</option>
                   <option value="title">Title (A–Z)</option>
@@ -320,7 +346,7 @@ export default function MyResumes() {
                   Clear Filters
                 </button>
               )}
-              <Button onClick={() => navigate('/builder', { state: { fresh: true } })}>Open Builder</Button>
+              <Button onClick={handleCreateNewResume}>Open Builder</Button>
             </div>
           </Card>
         ) : (
@@ -404,29 +430,29 @@ export default function MyResumes() {
                     <button
                       type="button"
                       onClick={() => handleEdit(resume)}
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold py-2.5 hover:brightness-110 transition"
+                      className="flex-1 min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold py-2.5 hover:brightness-110 transition"
                     >
-                      <Edit className="h-3.5 w-3.5" /> Edit
+                      <Edit className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDuplicate(resume)}
                       disabled={busyId === resume.id}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-surface-elevated border border-border text-xs font-bold text-foreground px-3 py-2.5 hover:bg-surface-hover transition disabled:opacity-50"
+                      className="min-h-[42px] min-w-[42px] flex items-center justify-center gap-1 rounded-xl bg-surface-elevated border border-border text-xs font-bold text-foreground px-3 py-2.5 hover:bg-surface-hover transition disabled:opacity-50"
                       title="Duplicate"
                       aria-label={`Duplicate ${resume.title || 'resume'}`}
                     >
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(resume)}
                       disabled={busyId === resume.id}
-                      className="flex items-center justify-center gap-1 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-500 px-3 py-2.5 hover:bg-rose-500/20 transition disabled:opacity-50"
+                      className="min-h-[42px] min-w-[42px] flex items-center justify-center gap-1 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-700 dark:text-rose-400 px-3 py-2.5 hover:bg-rose-500/20 transition disabled:opacity-50"
                       title="Delete"
                       aria-label={`Delete ${resume.title || 'resume'}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </motion.div>

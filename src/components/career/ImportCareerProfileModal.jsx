@@ -25,6 +25,8 @@ export default function ImportCareerProfileModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
+  const [skillEvidence, setSkillEvidence] = useState(null);
+  const [assessedSkillsOnly, setAssessedSkillsOnly] = useState(false);
   const [selected, setSelected] = useState(() => SECTION_OPTIONS.map((s) => s.id));
   const [mode, setMode] = useState('merge');
 
@@ -37,6 +39,7 @@ export default function ImportCareerProfileModal({
       .then((res) => {
         if (!active) return;
         setProfile(res?.profile || null);
+        setSkillEvidence(res?.skillEvidence || null);
       })
       .catch((err) => {
         if (!active) return;
@@ -63,7 +66,10 @@ export default function ImportCareerProfileModal({
     const arr = profile[id];
     if (id === 'skills') {
       const total = (arr || []).reduce((acc, g) => acc + (g.items?.length || 0), 0);
-      return `${total} skill${total === 1 ? '' : 's'}`;
+      const assessedCount = skillEvidence?.assessed?.length || 0;
+      return assessedCount > 0
+        ? `${total} saved • ${assessedCount} assessed`
+        : `${total} skill${total === 1 ? '' : 's'}`;
     }
     return Array.isArray(arr) ? `${arr.length} item${arr.length === 1 ? '' : 's'}` : '0';
   };
@@ -85,7 +91,25 @@ export default function ImportCareerProfileModal({
             size="sm"
             disabled={!profile || selected.length === 0 || loading}
             onClick={() => {
-              onApply?.(profile, { sections: selected, mode });
+              const filteredProfile =
+                assessedSkillsOnly && skillEvidence?.assessed?.length > 0
+                  ? {
+                      ...profile,
+                      skills: [
+                        {
+                          id: 'assessed-skills-import',
+                          category: 'Verified Assessed Skills',
+                          items: skillEvidence.assessed.map((s) => s.name),
+                          entries: skillEvidence.assessed.map((s) => ({
+                            name: s.name,
+                            level: s.proficiencyBand || '',
+                            yearsOfExperience: null,
+                          })),
+                        },
+                      ],
+                    }
+                  : profile;
+              onApply?.(filteredProfile, { sections: selected, mode });
               onClose?.();
             }}
           >
@@ -165,6 +189,25 @@ export default function ImportCareerProfileModal({
                 );
               })}
             </div>
+
+            {skillEvidence?.assessed?.length > 0 && selected.includes('skills') && (
+              <label className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs cursor-pointer">
+                <div>
+                  <div className="font-bold text-foreground">
+                    Import only verified Assessed Skills ({skillEvidence.assessed.length})
+                  </div>
+                  <div className="text-[11px] text-muted">
+                    Excludes unassessed self-reported profile skills when importing the Skills section.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={assessedSkillsOnly}
+                  onChange={(e) => setAssessedSkillsOnly(e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-primary shrink-0"
+                />
+              </label>
+            )}
 
             <div className="text-[11px] text-muted flex items-center justify-between gap-2">
               <span>This resume remains an independent snapshot after importing.</span>

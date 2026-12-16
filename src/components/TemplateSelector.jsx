@@ -30,8 +30,12 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl border border-border bg-surface-elevated p-1 text-xs font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className="inline-flex flex-wrap rounded-xl border border-border bg-surface-elevated p-1 text-xs font-bold max-w-full"
+          role="group"
+          aria-label="Filter templates"
+        >
           {[
             { id: 'all', label: `All (${TEMPLATE_LIST.length})` },
             { id: 'free', label: 'Free' },
@@ -41,7 +45,8 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
               key={tab.id}
               type="button"
               onClick={() => setCategoryFilter(tab.id)}
-              className={`rounded-lg px-3 py-1 transition ${
+              aria-pressed={categoryFilter === tab.id}
+              className={`min-h-[36px] rounded-lg px-3 py-1.5 transition ${
                 categoryFilter === tab.id
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted hover:text-foreground'
@@ -51,7 +56,7 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-muted">
+        <span className="text-xs text-muted">
           Switching templates preserves all your resume content.
         </span>
       </div>
@@ -61,37 +66,37 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
           role="alert"
           className="rounded-2xl border border-primary/40 bg-primary/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <div className="flex items-start gap-2.5">
-            <Crown className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-            <div>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Crown className="h-5 w-5 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0">
               <div className="text-xs font-bold text-foreground">
                 {lockedPrompt.label} is a Pro template
               </div>
-              <p className="text-[11px] text-muted mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Your current resume edits stay saved locally. Upgrade to Resume PRO to unlock all 9 templates.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setLockedPrompt(null)}
-              className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground"
+              className="min-h-[38px] rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground"
             >
               Dismiss
             </button>
             <button
               type="button"
               onClick={() => navigate('/plans', { state: { upgrade: true, fromTemplate: lockedPrompt.id } })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground hover:brightness-110"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground hover:brightness-110"
             >
-              <Sparkles className="h-3.5 w-3.5" /> Upgrade to Pro
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Upgrade to Pro
             </button>
           </div>
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3">
         {visibleTemplates.map((t) => {
           const sample = TEMPLATE_SAMPLES[t.id] || {};
           const isActive = template === t.id;
@@ -103,11 +108,11 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
               key={t.id}
               type="button"
               onClick={() => handleSelect(t)}
-              className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all ${
+              className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all min-h-[100px] ${
                 isActive
                   ? 'border-primary bg-primary/10 ring-1 ring-primary/40'
                   : isLocked
-                  ? 'border-border bg-surface-elevated/60 opacity-85 hover:border-primary/40'
+                  ? 'border-border bg-surface-elevated/60 opacity-90 hover:border-primary/40'
                   : 'border-border bg-card hover:border-primary/50 hover:bg-surface-hover'
               }`}
               aria-pressed={isActive}
@@ -119,15 +124,15 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
                     style={{ background: sample.accent || '#c5a059' }}
                   />
                   {isLocked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-500">
-                      <Lock className="h-2.5 w-2.5" /> PRO
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                      <Lock className="h-2.5 w-2.5" aria-hidden="true" /> PRO
                     </span>
                   ) : t.premium ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      <Crown className="h-2.5 w-2.5" /> PRO
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary-text">
+                      <Crown className="h-2.5 w-2.5" aria-hidden="true" /> PRO
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
+                    <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
                       FREE
                     </span>
                   )}
@@ -137,8 +142,8 @@ export default function TemplateSelector({ template, setTemplate, savedTemplateI
               </div>
 
               {isActive && (
-                <div className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-primary">
-                  <Check className="h-3.5 w-3.5" /> Active
+                <div className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-primary-text">
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" /> Active
                 </div>
               )}
             </button>
