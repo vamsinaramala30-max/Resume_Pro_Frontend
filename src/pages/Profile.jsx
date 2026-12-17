@@ -41,6 +41,32 @@ import {
   Trash2,
 } from 'lucide-react'
 
+// Page-specific styles. The translucent gradient layers over the theme background,
+// so it follows both light and dark themes.
+const pageClass =
+  'min-h-full bg-background bg-[linear-gradient(160deg,rgba(100,116,139,0.12)_0%,rgba(59,130,246,0.04)_45%,rgba(59,130,246,0.14)_100%)] px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20'
+const containerClass = 'mx-auto max-w-5xl'
+const cardClass = 'rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.06),0_8px_24px_-12px_rgba(15,23,42,0.18)]'
+const focusClass = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+const iconChipClass = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary-text'
+const sectionHeadingClass = 'flex items-center gap-3 text-lg font-semibold text-foreground'
+const fieldLabelClass = 'text-sm font-medium text-foreground/70'
+const fieldValueClass = 'mt-1.5 flex items-center gap-2.5 text-base font-semibold text-foreground'
+const fieldIconClass = 'h-4 w-4 shrink-0 text-primary-text'
+const inputClass =
+  'mt-1.5 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition'
+const rowClass = `flex items-center justify-between gap-3 w-full rounded-xl border border-border bg-card p-3 text-left transition-colors ${focusClass}`
+const linkRowClass = `${rowClass} hover:border-primary/40 hover:bg-primary/5`
+
+const quickLinks = [
+  { to: '/career', label: 'Career Dashboard', Icon: TrendingUp },
+  { to: '/career/profile', label: 'Career Profile', Icon: Briefcase },
+  { to: '/resumes', label: 'My Resumes', Icon: FileText },
+  { to: '/plans', label: 'Upgrade Plan', Icon: Crown },
+  { to: '/settings', label: 'Settings', Icon: Settings },
+  { to: '/help-center', label: 'Help Center', Icon: HelpCircle },
+]
+
 export default function Profile() {
   useSeo({
     title: 'Profile | Resume PRO',
@@ -266,16 +292,19 @@ export default function Profile() {
   // Loading skeleton
   if (loading) {
     return (
-      <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
-        <div className="mx-auto max-w-4xl">
+      <div className={pageClass}>
+        <div className={containerClass}>
           <div className="animate-pulse space-y-6">
-            <div className="h-24 bg-surface-elevated rounded-3xl border border-border" />
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className={`h-52 ${cardClass}`} />
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               {[1, 2, 3, 4].map(i => (
-                <div key={i} className="h-28 bg-surface-elevated rounded-2xl border border-border" />
+                <div key={i} className={`h-32 ${cardClass}`} />
               ))}
             </div>
-            <div className="h-64 bg-surface-elevated rounded-3xl border border-border" />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className={`h-96 ${cardClass}`} />
+              <div className={`h-96 ${cardClass}`} />
+            </div>
           </div>
         </div>
       </div>
@@ -283,8 +312,8 @@ export default function Profile() {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-20">
-      <div className="mx-auto max-w-4xl">
+    <div className={pageClass}>
+      <div className={containerClass}>
         {/* Error Alert */}
         {error && (
           <motion.div
@@ -295,6 +324,8 @@ export default function Profile() {
             <AlertCircle className="h-5 w-5 text-error shrink-0" />
             <p className="text-error text-sm">{error}</p>
             <button
+              type="button"
+              aria-label="Dismiss error"
               onClick={() => setError(null)}
               className="ml-auto text-error hover:text-error/70 transition"
             >
@@ -303,102 +334,109 @@ export default function Profile() {
           </motion.div>
         )}
 
-        {/* Header */}
-        <div className="mb-6 rounded-2xl border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-card">
-          <div>
-            <p className="text-sm font-bold text-foreground">Account Identity &amp; Career Profile</p>
-            <p className="text-xs text-muted">
-              Manage your account name, email, and avatar here. Manage experience, education, skills, and projects in your Unified Career Profile.
-            </p>
-          </div>
-          <Link
-            to="/career/profile"
-            className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition shrink-0"
-          >
-            Open Career Profile
-          </Link>
-        </div>
+        {/* Profile Header */}
+        <header className={`mb-6 overflow-hidden ${cardClass}`}>
+          <div className="flex flex-col gap-5 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-5 sm:text-left min-w-0">
+              {/* Avatar */}
+              <div className="relative shrink-0">
+                {user?.avatar && !avatarImgError ? (
+                  <img
+                    src={user.avatar}
+                    alt={formData.name || 'User avatar'}
+                    onError={() => setAvatarImgError(true)}
+                    className="w-24 h-24 rounded-full object-cover ring-2 ring-primary ring-offset-4 ring-offset-card"
+                  />
+                ) : (
+                  <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center text-3xl font-semibold text-primary-foreground ring-2 ring-primary/40 ring-offset-4 ring-offset-card">
+                    {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
+                  </div>
+                )}
+                {/* Online Status */}
+                <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-card" />
+                {/* Crown for premium */}
+                {isPremiumUser(user) && (
+                  <div className="absolute -top-1 -right-1 h-7 w-7 rounded-full bg-primary border-2 border-card flex items-center justify-center">
+                    <Crown className="h-3.5 w-3.5 text-primary-foreground" />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-foreground break-words">{formData.name || 'User'}</h1>
+                {formData.profession ? (
+                  <p className="mt-0.5 text-sm font-semibold text-primary-text break-words">{formData.profession}</p>
+                ) : null}
+                <p className="mt-1 text-sm text-foreground/70 break-all">{formData.email || 'No email'}</p>
+              </div>
+            </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4 min-w-0">
-            {/* Avatar */}
-            <div className="relative shrink-0">
-              {user?.avatar && !avatarImgError ? (
-                <img
-                  src={user.avatar}
-                  alt={formData.name || 'User avatar'}
-                  onError={() => setAvatarImgError(true)}
-                  className="w-20 h-20 rounded-full object-cover border-2 border-primary/40 shadow-md"
+            <div className="flex flex-wrap items-center justify-center gap-2 md:shrink-0">
+              <label className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 focus-within:ring-2 focus-within:ring-primary cursor-pointer transition-colors">
+                {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin text-primary-text" /> : <Upload className="h-4 w-4 text-primary-text" />}
+                {uploadingAvatar ? 'Uploading...' : user?.avatar ? 'Change Photo' : 'Upload Photo'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={uploadingAvatar}
+                  onChange={(e) => {
+                    handleAvatarUpload(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
                 />
-              ) : (
-                <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-medium text-primary-foreground">
-                  {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
-                </div>
-              )}
-              {/* Online Status */}
-              <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-background" />
-              {/* Crown for premium */}
-              {isPremiumUser(user) && (
-                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-sm">
-                  <Crown className="h-3 w-3 text-primary-foreground" />
-                </div>
-              )}
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-display text-2xl sm:text-3xl font-normal text-foreground break-words">{formData.name || 'User'}</h1>
-              <p className="text-muted text-sm break-all">{formData.email || 'No email'}</p>
+              </label>
+              {user?.avatar ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  disabled={uploadingAvatar}
+                  className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-50 ${focusClass}`}
+                  title="Remove avatar"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Remove
+                </button>
+              ) : null}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-hover cursor-pointer transition-colors">
-              {uploadingAvatar ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text" /> : <Upload className="h-3.5 w-3.5 text-primary-text" />}
-              {uploadingAvatar ? 'Uploading...' : user?.avatar ? 'Change Photo' : 'Upload Photo'}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                disabled={uploadingAvatar}
-                onChange={(e) => {
-                  handleAvatarUpload(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            {user?.avatar ? (
-              <button
-                type="button"
-                onClick={handleRemoveAvatar}
-                disabled={uploadingAvatar}
-                className="min-h-[40px] inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-50"
-                title="Remove avatar"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove
-              </button>
-            ) : null}
+          {/* Career Profile callout */}
+          <div className="flex flex-col gap-3 border-t border-border bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div>
+              <p className="text-sm font-bold text-foreground">Account Identity &amp; Career Profile</p>
+              <p className="mt-0.5 text-sm text-foreground/70">
+                Manage your account name, email, and avatar here. Manage experience, education, skills, and projects in your Unified Career Profile.
+              </p>
+            </div>
+            <Link
+              to="/career/profile"
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:brightness-110 transition shrink-0 ${focusClass}`}
+            >
+              Open Career Profile
+              <ExternalLink className="h-4 w-4" />
+            </Link>
           </div>
-        </div>
+        </header>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
-            <FileText className="h-4 w-4 text-primary-text mb-2" />
-            <div className="text-2xl font-mono font-medium tabular-nums text-foreground">{resumeCount}</div>
-            <div className="text-xs text-muted">{resumeCount === 1 ? 'Resume' : 'Resumes'}</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          <div className={`p-4 sm:p-5 ${cardClass}`}>
+            <span className={iconChipClass}><FileText className="h-4 w-4" /></span>
+            <div className="mt-3 text-2xl font-mono font-semibold tabular-nums text-foreground">{resumeCount}</div>
+            <div className="text-sm text-foreground/70">{resumeCount === 1 ? 'Resume' : 'Resumes'}</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
-            <Award className="h-4 w-4 text-primary-text mb-2" />
-            <div className="text-2xl font-mono font-medium tabular-nums" style={{ color: getScoreColor(avgAtsScore) }}>
+          <div className={`p-4 sm:p-5 ${cardClass}`}>
+            <span className={iconChipClass}><Award className="h-4 w-4" /></span>
+            <div className="mt-3 text-2xl font-mono font-semibold tabular-nums" style={{ color: getScoreColor(avgAtsScore) }}>
               {avgAtsScore}%
             </div>
-            <div className="text-xs text-muted">ATS Score</div>
+            <div className="text-sm text-foreground/70">ATS Score</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
-            <Crown className="h-4 w-4 text-primary-text mb-2" />
-            <div className="text-2xl font-medium text-foreground">
+          <div className={`p-4 sm:p-5 ${cardClass}`}>
+            <span className={iconChipClass}><Crown className="h-4 w-4" /></span>
+            <div className="mt-3 text-2xl font-semibold text-foreground">
               {isFounderUser(user) ? (
                 <span className="text-primary-text">FOUNDER</span>
               ) : isPremiumUser(user) ? (
@@ -407,35 +445,32 @@ export default function Profile() {
                 'FREE'
               )}
             </div>
-            <div className="text-xs text-muted">Plan</div>
+            <div className="text-sm text-foreground/70">Plan</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-card border border-border shadow-card">
-            <Calendar className="h-4 w-4 text-primary-text mb-2" />
-            <div className="text-xl font-medium text-foreground">
-              {user?.createdAt ? (
-                <span className="text-sm font-mono tabular-nums text-foreground">
-                  {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                </span>
-              ) : (
-                '—'
-              )}
+          <div className={`p-4 sm:p-5 ${cardClass}`}>
+            <span className={iconChipClass}><Calendar className="h-4 w-4" /></span>
+            <div className="mt-3 text-2xl font-mono font-semibold tabular-nums text-foreground">
+              {user?.createdAt
+                ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+                : '—'}
             </div>
-            <div className="text-xs text-muted">Member Since</div>
+            <div className="text-sm text-foreground/70">Member Since</div>
           </div>
         </div>
 
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Personal Information */}
-        <section className="mb-8 rounded-2xl border border-border bg-card shadow-card p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-medium flex items-center gap-2 text-foreground">
-              <User className="h-4 w-4 text-primary-text" />
+        <section className={`min-w-0 p-5 sm:p-7 ${cardClass}`}>
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-5 mb-6">
+            <h2 className={sectionHeadingClass}>
+              <span className={iconChipClass}><User className="h-4 w-4" /></span>
               Personal Information
             </h2>
             <button
               onClick={() => isEditing ? handleSaveProfile() : setIsEditing(true)}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:bg-primary-hover transition-colors disabled:opacity-50"
+              className={`flex min-h-[44px] items-center gap-2 px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50 ${focusClass}`}
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -448,79 +483,88 @@ export default function Profile() {
             </button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-medium text-muted">Full Name</span>
+              <span className={fieldLabelClass}>Full Name</span>
               {isEditing ? (
                 <input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className={inputClass}
                   type="text"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold text-foreground break-words">{formData.name || 'Not set'}</p>
-              )}
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-medium text-muted">Email</span>
-              <p className="mt-1 text-lg font-semibold text-foreground break-all">{formData.email}</p>
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-medium text-muted">Phone</span>
-              {isEditing ? (
-                <input
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-                  type="tel"
-                />
-              ) : (
-                <p className="mt-1 text-lg font-semibold text-foreground break-words">{formData.phone || 'Not set'}</p>
-              )}
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-medium text-muted">Location</span>
-              {isEditing ? (
-                <input
-                  value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-                  type="text"
-                  placeholder="City, Country"
-                />
-              ) : (
-                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground break-words">
-                  <MapPin className="h-4 w-4 text-muted shrink-0" />
-                  {formData.location || 'Not set'}
+                <p className={fieldValueClass}>
+                  <User className={fieldIconClass} />
+                  <span className="min-w-0 break-words">{formData.name || 'Not set'}</span>
                 </p>
               )}
             </label>
 
-            <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-muted">Profession</span>
+            <label className="block">
+              <span className={fieldLabelClass}>Email</span>
+              <p className={fieldValueClass}>
+                <Mail className={fieldIconClass} />
+                <span className="min-w-0 break-all">{formData.email}</span>
+              </p>
+            </label>
+
+            <label className="block">
+              <span className={fieldLabelClass}>Phone</span>
+              {isEditing ? (
+                <input
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className={inputClass}
+                  type="tel"
+                />
+              ) : (
+                <p className={fieldValueClass}>
+                  <Phone className={fieldIconClass} />
+                  <span className="min-w-0 break-words">{formData.phone || 'Not set'}</span>
+                </p>
+              )}
+            </label>
+
+            <label className="block">
+              <span className={fieldLabelClass}>Location</span>
+              {isEditing ? (
+                <input
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  className={inputClass}
+                  type="text"
+                  placeholder="City, Country"
+                />
+              ) : (
+                <p className={fieldValueClass}>
+                  <MapPin className={fieldIconClass} />
+                  <span className="min-w-0 break-words">{formData.location || 'Not set'}</span>
+                </p>
+              )}
+            </label>
+
+            <label className="block sm:col-span-2">
+              <span className={fieldLabelClass}>Profession</span>
               {isEditing ? (
                 <input
                   value={formData.profession}
                   onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
-                  className="mt-1 w-full min-h-[44px] rounded-xl bg-surface-elevated border border-border px-4 py-3 text-base sm:text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                  className={inputClass}
                   type="text"
                   placeholder="e.g. Full Stack Developer"
                 />
               ) : (
-                <p className="mt-1 text-lg font-semibold flex items-center gap-2 text-foreground break-words">
-                  <Briefcase className="h-4 w-4 text-muted shrink-0" />
-                  {formData.profession || 'Not set'}
+                <p className={fieldValueClass}>
+                  <Briefcase className={fieldIconClass} />
+                  <span className="min-w-0 break-words">{formData.profession || 'Not set'}</span>
                 </p>
               )}
             </label>
           </div>
 
           {isEditing && (
-            <div className="mt-4 flex gap-3">
+            <div className="mt-6 flex gap-3 border-t border-border pt-5">
               <button
                 onClick={() => {
                   setIsEditing(false)
@@ -533,7 +577,7 @@ export default function Profile() {
                     profession: user?.profession || '',
                   })
                 }}
-                className="px-4 py-2 rounded-xl border border-border bg-surface-elevated text-foreground font-semibold hover:bg-surface-hover transition"
+                className={`min-h-[44px] px-5 py-2 rounded-xl border border-border bg-surface-elevated text-sm text-foreground font-semibold hover:bg-surface-hover transition ${focusClass}`}
               >
                 Cancel
               </button>
@@ -541,115 +585,65 @@ export default function Profile() {
           )}
         </section>
 
+        <div className="min-w-0 space-y-6">
         {/* Account & Security */}
-        <section className="mb-8 rounded-2xl border border-border bg-card shadow-card p-6">
-          <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
-            <Shield className="h-4 w-4 text-primary-text" />
+        <section className={`p-5 ${cardClass}`}>
+          <h2 className={`mb-4 ${sectionHeadingClass}`}>
+            <span className={iconChipClass}><Shield className="h-4 w-4" /></span>
             Account Security
           </h2>
 
           <div className="space-y-2">
-            <Link
-              to="/settings"
-              className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <div className="flex items-center gap-3">
-                <Key className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="font-semibold text-foreground">Change Password</p>
-                  <p className="text-sm text-muted-foreground">Update your account password</p>
+            {[
+              { title: 'Change Password', text: 'Update your account password', Icon: Key },
+              { title: 'Privacy & Session Settings', text: 'Manage account preferences and sign-out controls', Icon: Shield },
+            ].map(({ title, text, Icon }) => (
+              <Link key={title} to="/settings" className={linkRowClass}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className="h-5 w-5 shrink-0 text-primary-text" />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{title}</p>
+                    <p className="text-xs text-foreground/70">{text}</p>
+                  </div>
                 </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </Link>
+                <ChevronRight className="h-4 w-4 shrink-0 text-foreground/60" />
+              </Link>
+            ))}
 
-            <Link
-              to="/settings"
-              className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
+            <button onClick={handleLogout} className={`${rowClass} hover:bg-error/5 hover:border-error/40`}>
               <div className="flex items-center gap-3">
-                <Shield className="h-5 w-5 text-muted-foreground" />
+                <LogOut className="h-5 w-5 shrink-0 text-error" />
                 <div>
-                  <p className="font-semibold text-foreground">Privacy &amp; Session Settings</p>
-                  <p className="text-sm text-muted-foreground">Manage account preferences and sign-out controls</p>
+                  <p className="text-sm font-semibold text-error">Sign Out</p>
+                  <p className="text-xs text-foreground/70">Sign out of your account</p>
                 </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </Link>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center justify-between w-full p-4 rounded-xl bg-surface-elevated border border-border hover:bg-error/5 hover:border-error/30 transition"
-            >
-              <div className="flex items-center gap-3">
-                <LogOut className="h-5 w-5 text-error" />
-                <div className="text-left">
-                  <p className="font-semibold text-error">Sign Out</p>
-                  <p className="text-sm text-muted-foreground">Sign out of your account</p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-foreground/60" />
             </button>
           </div>
         </section>
 
         {/* Quick Links */}
-        <section className="rounded-2xl border border-border bg-card shadow-card p-6">
-          <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
-            <Settings className="h-4 w-4 text-primary-text" />
+        <section className={`p-5 ${cardClass}`}>
+          <h2 className={`mb-4 ${sectionHeadingClass}`}>
+            <span className={iconChipClass}><Settings className="h-4 w-4" /></span>
             Quick Links
           </h2>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Link
-              to="/career"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <TrendingUp className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">Career Dashboard</span>
-            </Link>
-
-            <Link
-              to="/career/profile"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <Briefcase className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">Career Profile</span>
-            </Link>
-
-            <Link
-              to="/resumes"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <FileText className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">My Resumes</span>
-            </Link>
-
-            <Link
-              to="/plans"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <Crown className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">Upgrade Plan</span>
-            </Link>
-
-            <Link
-              to="/settings"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <Settings className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">Settings</span>
-            </Link>
-
-            <Link
-              to="/help-center"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
-            >
-              <HelpCircle className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-foreground">Help Center</span>
-            </Link>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            {quickLinks.map(({ to, label, Icon }) => (
+              <Link key={to} to={to} className={linkRowClass}>
+                <span className="flex items-center gap-3">
+                  <Icon className="h-5 w-5 shrink-0 text-primary-text" />
+                  <span className="text-sm font-semibold text-foreground">{label}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-foreground/60" />
+              </Link>
+            ))}
           </div>
         </section>
+        </div>
+        </div>
       </div>
     </div>
   )
