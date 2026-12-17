@@ -132,6 +132,11 @@ export default function Skills() {
 
       if (dashOut.status === 'fulfilled') {
         setDashboard(dashOut.value);
+        if (dashOut.value?.migrationRequired) {
+          setMigrationWarning(
+            'Skill Assessment Engine database tables are not migrated yet. Please run 010_skill_assessment_engine.sql and 011_seed_skill_catalog_and_questions.sql in Supabase to enable taking and saving assessments.'
+          );
+        }
         const [histOut, catOut] = await Promise.allSettled([
           apiGetAssessmentHistory(),
           apiGetAssessmentCatalog(),
