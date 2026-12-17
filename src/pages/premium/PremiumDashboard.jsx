@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Crown, Sparkles, ShieldCheck, Target, Wand2, Settings, BarChart3, LayoutGrid } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Crown, Sparkles, ShieldCheck, Target, Wand2, Settings, BarChart3, LayoutGrid, CreditCard } from 'lucide-react'
 import { TEMPLATE_LIST, TEMPLATE_SAMPLES } from '../../lib/templateSamples.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
@@ -58,7 +58,7 @@ function loadLocalDraftV2() {
 
 export default function PremiumDashboard() {
   const navigate = useNavigate()
-  const { token } = useAuth()
+  const { token, user } = useAuth()
   const [cloudResumes, setCloudResumes] = useState([])
   const [localDraft] = useState(() => loadLocalDraftV2())
 
@@ -124,8 +124,38 @@ export default function PremiumDashboard() {
     return Math.round(((expVal + projVal) / (expMax + projMax)) * 100)
   }, [atsReport])
 
+  const founder = user?.isFounderLifetime || user?.entitlementTier === 'FOUNDER'
+  const planName = founder
+    ? 'Founder Premium · Lifetime'
+    : user?.entitlementTier === 'PRO_YEARLY'
+      ? 'Premium Yearly'
+      : 'Premium Monthly'
+
   return (
     <div className="relative z-10 w-full">
+      <section className="mb-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <CreditCard className="h-4 w-4 text-primary-text" aria-hidden="true" />
+            Subscription
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            {planName}
+            {founder
+              ? ' · Owner-only; no administrator privileges'
+              : user?.subscriptionEndDate
+                ? ` · Access through ${new Date(user.subscriptionEndDate).toLocaleDateString('en-IN')} · Does not auto-renew`
+                : ''}
+          </p>
+        </div>
+        <Link
+          to="/settings"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover"
+        >
+          Manage billing
+        </Link>
+      </section>
+
       <div
         className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-card p-6 sm:p-8 lg:p-10"
       >

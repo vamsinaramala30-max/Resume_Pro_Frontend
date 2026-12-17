@@ -217,7 +217,10 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     const plansHtml = renderToStaticMarkup(
       React.createElement(MemoryRouter, null, React.createElement(plansMod.default)),
     )
-    assert.match(plansHtml, /Compare Starter vs Pro capabilities/)
+    assert.match(plansHtml, /Compare Free, Premium, and Founder access item by item/)
+    assert.match(plansHtml, /₹49/)
+    assert.match(plansHtml, /₹499/)
+    assert.match(plansHtml, /Founder Premium/)
     assert.match(plansHtml, /aria-expanded="false"/)
 
     const homeMod = await vite.ssrLoadModule('/src/pages/Home.jsx')

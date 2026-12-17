@@ -4,9 +4,11 @@ import { AccordionItem } from '../components/ui/MotionPrimitives.jsx'
 
 const FAQ_ITEMS = [
   { q: 'Is Resume PRO really ATS-friendly?', a: 'Yes. Templates are structured for clean parsing and scannability.' },
-  { q: 'Do I need to be premium to export?', a: 'Export is available in the Starter flow and expanded with DOCX/snapshots in Pro.' },
+  { q: 'Do I need Premium to export?', a: 'Free accounts can preview and export PDF or print. Premium adds DOCX exports, premium templates, version history, and higher AI limits.' },
+  { q: 'How much does Premium cost, and does it renew automatically?', a: 'Free is ₹0. Premium Monthly is ₹49 for 30 days and Premium Yearly is ₹499 for 365 days. Both are one-time purchases and do not auto-renew.' },
+  { q: 'What is Founder Premium?', a: 'Founder Premium is a private lifetime entitlement for the verified owner account. It is not available for purchase and does not grant administrator privileges.' },
   { q: 'Can I regenerate bullet points?', a: 'Yes. Use the AI assistant to rewrite or tailor content without inventing experience.' },
-]
+];
 
 export default function FAQ() {
   const [openIdx, setOpenIdx] = useState(0)

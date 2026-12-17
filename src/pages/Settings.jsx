@@ -6,7 +6,7 @@ import { setAuthSession, updateAuthUser, clearSessionArtifacts } from '../lib/au
 import { useTheme } from '../lib/themeStore.jsx'
 import { apiMe, apiLogout, apiChangePassword, apiUpdateProfile } from '../lib/api.js'
 import { apiGetMyResumes } from '../lib/apiResume.js'
-import { apiGetMyPayments } from '../lib/apiPayment.js'
+import { apiGetMyPayments, apiPaymentCancel } from '../lib/apiPayment.js'
 import { isPremiumUser, isFounderUser } from '../lib/premium.js'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -58,6 +58,7 @@ export default function Settings() {
   const [activeTab, setActiveTab] = useState('profile')
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [cancelingSubscription, setCancelingSubscription] = useState(false)
   const [payments, setPayments] = useState([])
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
@@ -309,8 +310,56 @@ export default function Settings() {
     navigate('/auth', { replace: true })
   }
 
+  const handleCancelSubscription = async () => {
+    if (!user?.subscriptionEndDate) return
+    const accessEnd = new Date(user.subscriptionEndDate).toLocaleDateString('en-IN');
+    const confirmed = window.confirm(
+      `Cancel Premium? Your paid access will remain available until ${accessEnd}. This one-time purchase does not auto-renew, and cancellation does not issue a refund.`
+    )
+    if (!confirmed) return
+
+    setCancelingSubscription(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const auth = readJSON(STORAGE_KEYS.auth, null)
+      if (!auth?.token) {
+        navigate('/auth')
+        return
+      }
+      const response = await apiPaymentCancel({ token: auth.token })
+      if (!response?.user) throw new Error('Subscription cancellation could not be confirmed.')
+      setUser(response.user)
+      updateAuthUser(response.user)
+      setSuccess(response.message || 'Premium cancellation was recorded.')
+    } catch (e) {
+      setError(e?.message || 'Unable to cancel Premium.')
+    } finally {
+      setCancelingSubscription(false)
+    }
+  }
+
   const premium = isPremiumUser(user)
   const founder = isFounderUser(user)
+  const entitlementTier = String(user?.entitlementTier || '').toUpperCase()
+  const currentPlanName = founder
+    ? 'Founder Premium (Lifetime)'
+    : premium
+      ? entitlementTier === 'PRO_YEARLY' ? 'Premium Yearly' : 'Premium Monthly'
+      : 'Free'
+  const currentFeatures = founder || premium
+    ? [
+        'Unlimited cloud-saved resumes',
+        'All Free and Premium templates',
+        `${user?.entitlements?.aiDailyLimit || 150} AI assistant requests per day`,
+        'Resume snapshots and restore',
+      ]
+    : [
+        `Up to ${user?.entitlements?.maxResumes || 3} cloud-saved resumes`,
+        'Free ATS-safe templates',
+        `${user?.entitlements?.aiDailyLimit || 10} AI assistant requests per day`,
+        'PDF and print export',
+      ]
 
   if (loading) {
     return (
@@ -628,28 +677,55 @@ export default function Settings() {
                     <div className="p-4 rounded-xl bg-surface border border-border flex items-center justify-between">
                       <div>
                         <p className="text-base font-medium text-foreground">
-                          {founder ? 'Founder Premium (Lifetime)' : premium ? 'Resume PRO Plan' : 'Starter (Free) Plan'}
+                          {currentPlanName}
                         </p>
                         <p className="text-sm text-muted">
                           {founder
-                            ? 'Lifetime product access (non-admin account)'
+                            ? 'Lifetime Premium access for the owner account. Founder status does not grant administrator privileges.'
                             : premium
                               ? user?.subscriptionEndDate
                                 ? user?.subscriptionStatus === 'canceled'
-                                  ? `Canceled — Active until ${new Date(user.subscriptionEndDate).toLocaleDateString()}`
-                                  : `Active until ${new Date(user.subscriptionEndDate).toLocaleDateString()}`
-                                : 'Active full access'
-                              : 'Upgrade to unlock unlimited resumes, Pro templates, and higher AI quotas.'}
+                                  ? `Canceled — access remains active through ${new Date(user.subscriptionEndDate).toLocaleDateString('en-IN')}.`
+                                  : `Access through ${new Date(user.subscriptionEndDate).toLocaleDateString('en-IN')}; this purchase does not auto-renew.`
+                                : 'Lifetime or manually provisioned Premium access.'
+                              : user?.subscriptionStatus === 'expired' && user?.subscriptionEndDate
+                                ? `Premium access ended ${new Date(user.subscriptionEndDate).toLocaleDateString('en-IN')}. Your Free features remain available.`
+                                : 'Free access is active. Upgrade only when you need Premium features.'}
                         </p>
                       </div>
                       {premium ? <Crown className="h-7 w-7 text-primary-text" /> : null}
                     </div>
+                    <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+                      <p className="text-sm font-medium text-foreground">Features included</p>
+                      <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 text-xs text-muted">
+                        {currentFeatures.map((feature) => <li key={feature}>• {feature}</li>)}
+                      </ul>
+                    </div>
+                    {premium && !founder && user?.subscriptionEndDate ? (
+                      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+                        <p className="text-sm text-foreground">
+                          Paid access ends {new Date(user.subscriptionEndDate).toLocaleDateString('en-IN')}. Premium purchases are one-time and are not automatically renewed.
+                        </p>
+                        {user?.subscriptionStatus === 'canceled' || user?.cancelAtPeriodEnd ? (
+                          <p className="mt-2 text-xs text-muted">Cancellation is recorded; your existing paid access will not be removed early.</p>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleCancelSubscription}
+                            disabled={cancelingSubscription}
+                            className="mt-3 min-h-[44px] rounded-lg border border-border px-4 py-2 text-sm text-foreground hover:bg-surface-hover disabled:opacity-60"
+                          >
+                            {cancelingSubscription ? 'Recording cancellation…' : 'Cancel Premium'}
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
                     <Link
                       to="/plans"
                       className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors text-sm"
                     >
                       <Crown className="h-4 w-4" />
-                      {premium ? 'View Plans' : 'Upgrade to PRO'}
+                      {premium ? 'View Plans' : 'View Premium plans'}
                     </Link>
                   </section>
 
@@ -658,14 +734,24 @@ export default function Settings() {
                       <h3 className="text-base font-medium text-foreground mb-3">Payment History</h3>
                       <div className="space-y-2">
                         {payments.map((p) => (
-                          <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-surface border border-border text-sm">
-                            <div>
-                              <span className="font-medium text-foreground">{p.plan}</span>
-                              <span className="text-xs font-mono text-muted ml-2">#{p.paymentId || p.orderId}</span>
+                          <div key={p.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-3 rounded-xl bg-surface border border-border text-sm">
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">
+                                {p.planId === 'PRO_YEARLY' ? 'Premium Yearly' : p.planId === 'PRO_MONTHLY' ? 'Premium Monthly' : p.plan || 'Premium'}
+                              </span>
+                              <span className="block truncate text-xs font-mono text-muted sm:ml-2 sm:inline">#{p.paymentId || p.orderId || 'Pending order'}</span>
+                              <span className="block text-xs text-muted">
+                                {p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : 'Date unavailable'}
+                                {p.subscriptionEndDate ? ` · access through ${new Date(p.subscriptionEndDate).toLocaleDateString('en-IN')}` : ''}
+                              </span>
                             </div>
-                            <div className="text-right font-mono tabular-nums">
-                              <span className="font-medium text-foreground">{p.currency} {(Number(p.amount) / 100).toFixed(0)}</span>
-                              <span className="text-xs text-emerald-600 dark:text-emerald-400 ml-2 uppercase">{p.status}</span>
+                            <div className="text-left sm:text-right font-mono tabular-nums">
+                              <span className="font-medium text-foreground">
+                                {new Intl.NumberFormat('en-IN', { style: 'currency', currency: p.currency || 'INR' }).format(Number(p.amount || 0) / 100)}
+                              </span>
+                              <span className={`block text-xs sm:inline sm:ml-2 uppercase ${p.status === 'failed' || p.status === 'refunded' ? 'text-rose-600 dark:text-rose-400' : 'text-muted'}`}>
+                                {p.status === 'created' ? 'pending' : p.status === 'partially_refunded' ? 'partially refunded' : p.status}
+                              </span>
                             </div>
                           </div>
                         ))}

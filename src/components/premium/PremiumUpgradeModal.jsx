@@ -24,19 +24,30 @@ export default function PremiumUpgradeModal({ open, onClose }) {
   const [plans, setPlans] = useState([]);
   const [selectedId, setSelectedId] = useState('PRO_MONTHLY');
   const [busy, setBusy] = useState(false);
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
 
   useEffect(() => {
     if (!open) return;
+    setCatalogError('');
     apiGetPlans()
       .then((res) => {
         if (Array.isArray(res?.plans)) {
-          setPlans(res.plans.filter((p) => p.id !== 'FREE'));
+          setPlans(res.plans.filter((p) => p.purchasable));
+          setPaymentsEnabled(Boolean(res.paymentsEnabled));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setPaymentsEnabled(false);
+        setCatalogError('Pricing is temporarily unavailable. No payment can be started right now.');
+      });
   }, [open]);
 
   const startCheckout = async () => {
+    if (!paymentsEnabled) {
+      addToast('info', 'Checkout unavailable', 'Premium checkout is currently disabled.');
+      return;
+    }
     if (!token || !user) {
       addToast('error', 'Login required', 'Please sign in to upgrade your plan.');
       return;
@@ -50,9 +61,10 @@ export default function PremiumUpgradeModal({ open, onClose }) {
       const order = await apiPaymentCreateOrder({ token, plan: selectedId });
       const loaded = await loadRazorpayScript();
       if (!loaded || !window.Razorpay) throw new Error('Razorpay checkout failed to load.');
+      if (!order.razorpayKey) throw new Error('The server did not provide a checkout key.');
 
       const rzp = new window.Razorpay({
-        key: order.razorpayKey || import.meta.env.VITE_RAZORPAY_KEY_ID,
+        key: order.razorpayKey,
         amount: order.amount,
         currency: order.currency,
         name: 'Resume PRO',
@@ -113,7 +125,7 @@ export default function PremiumUpgradeModal({ open, onClose }) {
               <div className="flex items-center gap-3">
                 <Crown className="w-5 h-5 text-primary-text" strokeWidth={1.5} />
                 <div>
-                  <h2 className="text-lg font-medium text-foreground">Upgrade to Resume PRO</h2>
+                  <h2 className="text-lg font-medium text-foreground">Upgrade to Premium</h2>
                   <p className="text-xs text-muted">Access all templates, unlimited resumes, and 150 AI requests per day</p>
                 </div>
               </div>
@@ -126,6 +138,11 @@ export default function PremiumUpgradeModal({ open, onClose }) {
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
+
+            {catalogError ? <p className="text-sm text-amber-700 dark:text-amber-300">{catalogError}</p> : null}
+            {!paymentsEnabled && !catalogError ? (
+              <p className="text-sm text-muted">Checkout is disabled. Your selection will not start a charge.</p>
+            ) : null}
 
             <div className="grid sm:grid-cols-2 gap-4">
               {plans.map((p) => {
@@ -142,7 +159,9 @@ export default function PremiumUpgradeModal({ open, onClose }) {
                     <div className="font-medium text-foreground">{p.name}</div>
                     <div className="text-2xl font-medium tabular-nums text-foreground mt-1">
                       {p.symbol}{p.amountMajor?.toLocaleString('en-IN')}
-                      <span className="text-xs text-muted font-normal">/{p.billingCycle === 'yearly' ? 'year' : 'month'}</span>
+                      <span className="text-xs text-muted font-normal">
+                        {p.billingCycle === 'yearly' ? '/365 days' : '/30 days'}
+                      </span>
                     </div>
                     <ul className="mt-3 space-y-1.5 text-xs text-muted">
                       {(p.features || []).slice(0, 3).map((f) => (
@@ -159,10 +178,10 @@ export default function PremiumUpgradeModal({ open, onClose }) {
             <button
               type="button"
               onClick={startCheckout}
-              disabled={busy}
+              disabled={busy || !paymentsEnabled || plans.length === 0}
               className="w-full rounded-lg bg-primary text-primary-foreground font-medium py-2.5 text-sm hover:bg-primary-hover transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing</> : 'Continue to Razorpay Checkout'}
+              {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing</> : paymentsEnabled ? 'Continue to Razorpay Checkout' : 'Checkout unavailable'}
             </button>
           </motion.div>
         </motion.div>

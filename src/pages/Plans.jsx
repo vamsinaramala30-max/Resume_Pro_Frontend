@@ -5,72 +5,91 @@ import { Check, Crown, ArrowRight, Loader2, ShieldCheck, ChevronDown } from 'luc
 import { AnimatePresence, motion } from 'framer-motion';
 import { StaggerGrid, StaggerItem } from '../components/ui/MotionPrimitives.jsx';
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js';
-import { apiGetPlans, apiPaymentCreateOrder, apiPaymentVerify } from '../lib/apiPayment.js';
+import { apiGetPlans, apiGetSubscriptionMe, apiPaymentCreateOrder, apiPaymentVerify } from '../lib/apiPayment.js';
 import { useAuth, updateAuthUser } from '../lib/authStore.js';
 import { useToasts } from '../lib/toastStore.js';
 import { isPremiumUser, isFounderUser } from '../lib/premium.js';
 
 const PLAN_COMPARISON_ROWS = [
-  ['Cloud-saved resumes', 'Up to 3', 'Unlimited & duplicates'],
-  ['Template library', '3 ATS-safe Free templates', 'All 9 Free + Premium templates'],
-  ['AI assistant quota', '10 requests / day', '150 requests / day'],
-  ['Version history', 'Current draft only', 'Version snapshots & restore'],
-  ['Exports & live preview', 'PDF & print export', 'PDF, DOCX & split-screen preview'],
-  ['Annual billing benefit', '—', '33% savings on Pro Yearly'],
+  ['Cloud-saved resumes', 'Up to 3', 'Unlimited', 'Unlimited', 'Unlimited'],
+  ['Template library', 'Free ATS-safe templates', 'Free and Premium templates', 'Free and Premium templates', 'Free and Premium templates'],
+  ['AI assistant quota', '10 requests / day', '150 requests / day', '150 requests / day', '150 requests / day'],
+  ['Version history', 'Current draft', 'Snapshots and restore', 'Snapshots and restore', 'Snapshots and restore'],
+  ['Exports & live preview', 'PDF, print, split-screen preview', 'PDF, DOCX, print, split-screen preview', 'PDF, DOCX, print, split-screen preview', 'PDF, DOCX, print, split-screen preview'],
+  ['Access period', 'No expiry', '30 days; does not auto-renew', '365 days; does not auto-renew', 'Lifetime'],
+  ['Founder access', 'Not included', 'Not included', 'Not included', 'Owner account only'],
 ];
 
 const FALLBACK_CATALOG = {
   currency: 'INR',
   symbol: '₹',
+  paymentsEnabled: false,
   razorpayEnabled: false,
   plans: [
     {
       id: 'FREE',
       dbPlan: 'FREE',
-      name: 'Starter',
+      name: 'Free',
       billingCycle: 'forever',
       amountMajor: 0,
       symbol: '₹',
-      description: 'Build clean ATS-ready resumes and export PDFs.',
+      purchasable: false,
+      description: 'Free resume building with ATS-safe templates and exports.',
       features: [
         'Up to 3 cloud-saved resumes',
-        '3 ATS-safe Free templates',
+        'Free ATS-safe templates',
         'Live split-screen A4 preview',
-        'PDF & print export',
-        '10 AI assistant requests/day',
+        'PDF and print export',
+        '10 AI assistant requests per day',
       ],
     },
     {
       id: 'PRO_MONTHLY',
       dbPlan: 'PRO',
-      name: 'Pro Monthly',
+      name: 'Premium Monthly',
       billingCycle: 'monthly',
-      amountMajor: 999,
+      durationDays: 30,
+      amountMajor: 49,
       symbol: '₹',
+      purchasable: true,
       popular: true,
-      description: 'Full template library, higher AI limits, and version snapshots.',
+      description: 'Premium access for 30 days. This one-time purchase does not auto-renew.',
       features: [
-        'Unlimited cloud resumes & duplicates',
-        'All 9 Free + Premium templates',
-        '150 AI requests/day',
-        'Resume version snapshots & restore',
-        'AI summary, bullet rewrite & ATS analysis',
+        'Unlimited cloud-saved resumes',
+        'All Free and Premium templates',
+        '150 AI assistant requests per day',
+        'Resume version snapshots and restore',
+        'Premium writing and career tools',
       ],
     },
     {
       id: 'PRO_YEARLY',
       dbPlan: 'PRO',
-      name: 'Pro Yearly',
+      name: 'Premium Yearly',
       billingCycle: 'yearly',
-      amountMajor: 7999,
+      durationDays: 365,
+      amountMajor: 499,
       symbol: '₹',
-      description: 'Best value for year-round job search and career growth.',
+      purchasable: true,
+      description: 'Premium access for 365 days. This one-time purchase does not auto-renew.',
       features: [
-        'Everything in Pro Monthly for 12 months',
-        '33% savings vs monthly billing',
-        'Unlimited cloud resumes & version history',
-        'Priority support',
+        'Everything in Premium Monthly for 365 days',
+        'Unlimited cloud-saved resumes',
+        'All Free and Premium templates',
+        '150 AI assistant requests per day',
+        'Resume version snapshots and restore',
       ],
+    },
+    {
+      id: 'FOUNDER',
+      dbPlan: 'PRO',
+      name: 'Founder Premium',
+      billingCycle: 'lifetime',
+      amountMajor: 0,
+      symbol: '₹',
+      purchasable: false,
+      description: 'Owner-only lifetime Premium entitlement. Not available for purchase.',
+      features: ['All Premium features for life', 'Owner account only', 'No administrator privileges'],
     },
   ],
 };
@@ -108,20 +127,24 @@ export default function Plans() {
 
   const comparisonMatrix = (
     <div className="overflow-x-auto pb-4 pt-2">
-      <table className="w-full min-w-[460px] text-left text-xs sm:text-sm border-collapse">
+      <table className="w-full min-w-[760px] text-left text-xs sm:text-sm border-collapse">
         <thead>
           <tr className="border-b border-border text-muted font-mono text-[11px] uppercase">
             <th className="py-2.5 pr-4 font-medium">Capability</th>
-            <th className="py-2.5 px-4 font-medium">Starter (Free)</th>
-            <th className="py-2.5 pl-4 font-medium text-primary-text">Pro Monthly / Yearly</th>
+            <th className="py-2.5 px-4 font-medium">Free (₹0)</th>
+            <th className="py-2.5 px-4 font-medium text-primary-text">Premium Monthly (₹49)</th>
+            <th className="py-2.5 px-4 font-medium text-primary-text">Premium Yearly (₹499)</th>
+            <th className="py-2.5 pl-4 font-medium">Founder Premium</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/70">
-          {PLAN_COMPARISON_ROWS.map(([capability, freeVal, proVal]) => (
+          {PLAN_COMPARISON_ROWS.map(([capability, freeVal, monthlyVal, yearlyVal, founderVal]) => (
             <tr key={capability}>
               <td className="py-2.5 pr-4 font-medium text-foreground">{capability}</td>
               <td className="py-2.5 px-4 text-muted">{freeVal}</td>
-              <td className="py-2.5 pl-4 text-foreground">{proVal}</td>
+              <td className="py-2.5 px-4 text-foreground">{monthlyVal}</td>
+              <td className="py-2.5 px-4 text-foreground">{yearlyVal}</td>
+              <td className="py-2.5 pl-4 text-muted">{founderVal}</td>
             </tr>
           ))}
         </tbody>
@@ -146,6 +169,16 @@ export default function Plans() {
   const handleCheckout = async (plan) => {
     if (plan.id === 'FREE') {
       navigate(user ? '/builder' : '/auth');
+      return;
+    }
+
+    if (!plan.purchasable) {
+      addToast('info', 'Owner-only entitlement', 'Founder Premium is provisioned only for the verified owner account.');
+      return;
+    }
+
+    if (!catalog.paymentsEnabled) {
+      addToast('info', 'Checkout unavailable', 'Premium checkout is currently disabled. No payment has been started.');
       return;
     }
 
@@ -174,7 +207,7 @@ export default function Plans() {
       }
 
       const rzp = new window.Razorpay({
-        key: order.razorpayKey || import.meta.env.VITE_RAZORPAY_KEY_ID,
+        key: order.razorpayKey,
         amount: order.amount,
         currency: order.currency,
         name: 'Resume PRO',
@@ -199,10 +232,17 @@ export default function Plans() {
               addToast('success', 'Pro Activated', 'Your Resume PRO subscription is now active!');
               navigate('/builder');
             } else {
-              addToast('error', 'Verification Pending', 'Payment received; refreshing subscription status shortly.');
+              const status = await apiGetSubscriptionMe({ token });
+              if (status?.isPremium) {
+                updateAuthUser(status);
+                addToast('success', 'Pro Activated', 'Your payment is confirmed and Premium access is active.');
+                navigate('/builder');
+              } else {
+                addToast('info', 'Payment Not Confirmed', 'Premium access is not active yet. Do not pay again; check your subscription status or contact support.');
+              }
             }
           } catch (err) {
-            addToast('error', 'Verification Failed', err?.message || 'Payment verification failed.');
+            addToast('error', 'Verification Failed', `${err?.message || 'Payment verification failed.'} Do not retry payment until you have checked your subscription status or contacted support.`);
           } finally {
             setBusyPlanId('');
           }
@@ -229,15 +269,16 @@ export default function Plans() {
             Simple, transparent <em className="italic text-primary-text">plans</em>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-muted">
-            Start free with ATS-safe templates, or upgrade to Pro for unlimited cloud resumes, all 9 templates, and extended AI limits.
+            Free is ₹0. Premium Monthly is ₹49 for 30 days; Premium Yearly is ₹499 for 365 days. Both Premium purchases are one-time and do not auto-renew.
           </p>
         </div>
 
-        <StaggerGrid stagger={0.055} className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
+        <StaggerGrid stagger={0.055} className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4 xl:items-stretch">
           {catalog.plans.map((plan) => {
             const isFree = plan.id === 'FREE';
             const isPopular = Boolean(plan.popular);
             const busy = busyPlanId === plan.id;
+            const canPurchase = Boolean(plan.purchasable);
             const isAlreadyCovered =
               !isFree &&
               (founder ||
@@ -265,10 +306,16 @@ export default function Plans() {
                   </div>
                   <div className="mt-4 flex items-baseline gap-1.5">
                     <span className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
-                      {plan.amountMajor === 0 ? `${plan.symbol || catalog.symbol}0` : `${plan.symbol || catalog.symbol}${plan.amountMajor.toLocaleString('en-IN')}`}
+                      {`${plan.symbol || catalog.symbol}${Number(plan.amountMajor || 0).toLocaleString('en-IN')}`}
                     </span>
                     <span className="text-xs text-muted">
-                      {plan.billingCycle === 'forever' ? '/ forever' : plan.billingCycle === 'yearly' ? '/ year' : '/ month'}
+                      {plan.billingCycle === 'forever'
+                        ? '/ forever'
+                        : plan.billingCycle === 'lifetime'
+                          ? '/ lifetime · owner only'
+                          : plan.billingCycle === 'yearly'
+                            ? '/ year'
+                            : '/ month'}
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-muted">{plan.description}</p>
@@ -286,7 +333,7 @@ export default function Plans() {
                 <button
                   type="button"
                   onClick={() => handleCheckout(plan)}
-                  disabled={Boolean(busyPlanId) || isAlreadyCovered}
+                  disabled={Boolean(busyPlanId) || isAlreadyCovered || (!isFree && (!canPurchase || !catalog.paymentsEnabled))}
                   className={`mt-8 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
                     isPopular
                       ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
@@ -297,14 +344,18 @@ export default function Plans() {
                     <><Loader2 className="h-4 w-4 animate-spin" /> Processing...</>
                   ) : founder && !isFree ? (
                     'Included in Founder Lifetime'
+                  ) : !isFree && !canPurchase ? (
+                    'Owner-only entitlement'
                   ) : isAlreadyCovered ? (
                     'Active Plan'
                   ) : isYearlyUpgrade ? (
                     <>Upgrade to Yearly <ArrowRight className="h-4 w-4" /></>
                   ) : isFree ? (
                     <>{user ? 'Open Workspace' : 'Start Free'} <ArrowRight className="h-4 w-4" /></>
+                  ) : !catalog.paymentsEnabled ? (
+                    'Checkout currently unavailable'
                   ) : (
-                    <>Upgrade with Razorpay <ArrowRight className="h-4 w-4" /></>
+                    <>Continue to secure checkout <ArrowRight className="h-4 w-4" /></>
                   )}
                 </button>
               </StaggerItem>
@@ -325,7 +376,7 @@ export default function Plans() {
                 Feature Matrix
               </span>
               <p className="text-sm font-medium text-foreground">
-                Compare Starter vs Pro capabilities item by item
+                Compare Free, Premium, and Founder access item by item
               </p>
             </div>
             <ChevronDown
@@ -358,7 +409,11 @@ export default function Plans() {
         <div className="rounded-xl border border-border bg-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted text-center sm:text-left">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="h-4 w-4 text-primary-text shrink-0" aria-hidden="true" />
-            <span>Payments are processed securely via Razorpay (UPI, Cards, Netbanking).</span>
+            <span>
+              {catalog.paymentsEnabled
+                ? 'Checkout is processed securely via Razorpay. Premium purchases are one-time and do not auto-renew.'
+                : 'Premium checkout is currently disabled. No charge will be made; Free features remain available.'}
+            </span>
           </div>
           <Link to="/contact" className="text-primary-text font-medium hover:underline">
             Need help with billing? Contact support

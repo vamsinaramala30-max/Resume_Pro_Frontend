@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const proxyTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:5000';
+  const proxyTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:5001';
 
   return {
     base: '/',

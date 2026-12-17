@@ -303,8 +303,8 @@ const PRESET_FAQS = [
     a: 'Yes. You can export high-fidelity PDFs or structured Word (.docx) documents directly from the workspace builder.',
   },
   {
-    q: 'What is included in the Starter plan?',
-    a: 'Starter is free and includes 3 cloud-saved resumes, 3 core ATS-safe templates, live split-screen A4 preview, and 10 AI assistant requests per day.',
+    q: 'What is included in the Free plan?',
+    a: 'Free is ₹0 and includes up to 3 cloud-saved resumes, Free ATS-safe templates, live split-screen A4 preview, and 10 AI assistant requests per day.',
   },
 ]
 
@@ -1256,53 +1256,65 @@ export default function Home({ user }) {
             <div className="relative flex items-end justify-between gap-6">
               <SectionHeader
                 eyebrow="Plans"
-                title="Start free. Upgrade when you need unlimited versions."
-                desc="Draft and export your resume on Starter at zero cost, or upgrade for full template access and higher AI limits."
+                title="Start free. Add Premium when you need more."
+                desc="Free is ₹0. Premium Monthly is ₹49 for 30 days or Premium Yearly is ₹499 for 365 days. Neither purchase auto-renews."
                 alignment="left"
               />
               <ParallaxPlateNumeral number="05" className="hidden lg:block shrink-0" />
             </div>
 
-            <StaggerGrid stagger={0.06} className="grid gap-5 lg:grid-cols-3 items-stretch">
+            <StaggerGrid stagger={0.06} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 items-stretch">
               {[
                 {
-                  name: 'Starter',
+                  name: 'Free',
                   price: '₹0',
                   period: '/ forever',
                   desc: 'Get started with ATS-safe resume building.',
                   highlight: false,
                   features: [
                     'Up to 3 cloud-saved resumes',
-                    '3 Free ATS-safe templates',
+                    'Free ATS-safe templates',
                     'Live split-screen A4 preview',
-                    '10 AI assistant requests/day',
+                    '10 AI assistant requests per day',
                   ],
                 },
                 {
-                  name: 'Pro Monthly',
-                  price: '₹999',
+                  name: 'Premium Monthly',
+                  price: '₹49',
                   period: '/ month',
-                  desc: 'Built for active job seekers targeting multiple roles.',
+                  desc: '30 days of Premium access; one-time purchase, no auto-renewal.',
                   highlight: true,
                   features: [
-                    'Unlimited cloud resumes & duplicates',
-                    'All 9 Free + Premium templates',
-                    '150 AI requests/day (rewrite, ATS, summary)',
-                    'Resume version snapshots & restore',
-                    'Priority support',
+                    'Unlimited cloud-saved resumes',
+                    'All Free and Premium templates',
+                    '150 AI assistant requests per day',
+                    'Resume snapshots and restore',
                   ],
                 },
                 {
-                  name: 'Pro Yearly',
-                  price: '₹7,999',
+                  name: 'Premium Yearly',
+                  price: '₹499',
                   period: '/ year',
-                  desc: 'Best value for year-round career management.',
+                  desc: '365 days of Premium access; one-time purchase, no auto-renewal.',
                   highlight: false,
                   features: [
-                    'Everything in Pro Monthly for 12 months',
-                    'Save 33% over monthly billing',
-                    'Unlimited cloud resumes & version history',
-                    'Priority AI assistant access',
+                    'Everything in Premium Monthly for 365 days',
+                    'Unlimited cloud-saved resumes',
+                    'All Free and Premium templates',
+                    '150 AI assistant requests per day',
+                  ],
+                },
+                {
+                  name: 'Founder Premium',
+                  price: '₹0',
+                  period: '/ lifetime · owner only',
+                  desc: 'Lifetime Premium entitlement for the verified owner account only.',
+                  highlight: false,
+                  ownerOnly: true,
+                  features: [
+                    'All Premium features for life',
+                    'Not available for purchase',
+                    'Does not grant administrator privileges',
                   ],
                 },
               ].map((tier) => (
@@ -1345,14 +1357,14 @@ export default function Home({ user }) {
 
                   <div className="pt-6">
                     <Link
-                      to={tier.highlight ? '/plans' : '/builder'}
+                      to={tier.highlight || tier.ownerOnly ? '/plans' : '/builder'}
                       className={`w-full inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
                         tier.highlight
                           ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
                           : 'border border-border bg-card text-foreground hover:bg-surface-hover'
                       }`}
                     >
-                      {tier.highlight ? 'Upgrade to Pro' : 'Start Free in Builder'}
+                      {tier.ownerOnly ? 'Owner-only entitlement' : tier.highlight ? 'View Premium plans' : 'Start Free in Builder'}
                     </Link>
                   </div>
                 </StaggerItem>

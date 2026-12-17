@@ -12,6 +12,10 @@ export async function apiGetMyPayments({ token } = {}) {
   return apiRequest('/payment/payments/me', { method: 'GET', token, auth: true });
 }
 
+export async function apiPaymentCancel({ token } = {}) {
+  return apiRequest('/payment/cancel', { method: 'POST', token, auth: true, body: {} });
+}
+
 export async function apiPaymentCreateOrder({ token, plan }) {
   return apiRequest('/payment/create-order', {
     method: 'POST',

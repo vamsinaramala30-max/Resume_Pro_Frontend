@@ -203,10 +203,14 @@ export default function TermsOfService() {
               Resume PRO offers the following plans:
             </p>
             <ul className="mt-3 list-disc pl-6 text-slate-300 space-y-2">
-              <li><strong className="text-white">Free:</strong> Basic resume creation, limited templates</li>
-              <li><strong className="text-white">Premium Monthly:</strong> ₹499/month, all templates, AI features, priority support</li>
-              <li><strong className="text-white">Premium Yearly:</strong> ₹3,999/year, save ~33%, all premium features</li>
+              <li><strong className="text-white">Free:</strong> ₹0, with core resume creation and free templates</li>
+              <li><strong className="text-white">Premium Monthly:</strong> ₹49 for 30 days, with Premium features</li>
+              <li><strong className="text-white">Premium Yearly:</strong> ₹499 for 365 days, with Premium features</li>
+              <li><strong className="text-white">Founder Premium:</strong> Lifetime Premium for the verified owner account only; not available for purchase and does not grant administrator privileges</li>
             </ul>
+            <p className="mt-4 text-slate-300 leading-6">
+              Premium purchases are one-time payments and do not auto-renew. Prices are in INR.
+            </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -232,20 +236,20 @@ export default function TermsOfService() {
               <li>Refund will be processed within 5-7 business days</li>
             </ul>
             <p className="mt-4 text-slate-300 leading-6">
-              After 7 days, refunds are not available, but you can cancel anytime to avoid renewal.
+              Refund eligibility follows this policy and applicable law. Premium purchases do not auto-renew, so no renewal payment is scheduled.
             </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
             <h3 className="text-lg font-semibold text-royal-gold">4.4 Cancellation</h3>
             <p className="mt-3 text-slate-300 leading-6">
-              You can cancel your subscription anytime:
+              You can mark an eligible paid Premium entitlement as canceled from Settings:
             </p>
             <ul className="mt-3 list-disc pl-6 text-slate-300 space-y-2">
               <li>Go to Settings → Subscription → Cancel</li>
-              <li>Or email support@resumepro.in</li>
-              <li>Cancellation takes effect at the end of your billing period</li>
-              <li>You will retain access until then</li>
+              <li>Premium remains available through the paid access end date</li>
+              <li>Cancellation does not trigger a refund; refund requests follow the refund policy</li>
+              <li>Purchases are one-time and do not auto-renew</li>
             </ul>
           </div>
         </div>
