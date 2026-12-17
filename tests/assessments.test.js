@@ -64,7 +64,16 @@ test('App routes and resume-creation gate integrations are wired across pages', 
   ]) {
     const src = fs.readFileSync(path.join(FRONTEND_ROOT, rel), 'utf8');
     assert.ok(src.includes('apiGetAssessmentGate'), `${rel} must query apiGetAssessmentGate`);
+    assert.ok(src.includes('.gate'), `${rel} must unwrap { ok, gate } response cleanly`);
   }
+
+  assert.ok(appSource.includes('/skills/attempt/'));
+  assert.ok(appSource.includes('/skills/assess/'));
+  assert.ok(appSource.includes('!isExamRoute'));
+
+  const onboardingSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/pages/assessments/CareerOnboarding.jsx'), 'utf8');
+  assert.ok(onboardingSrc.includes('apiSkipCareerOnboarding'));
+  assert.ok(onboardingSrc.includes('Skip for now'));
 
   const builderSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/pages/WorkspaceBuilder.jsx'), 'utf8');
   assert.ok(builderSrc.includes('SKILL_ASSESSMENT_REQUIRED'));
@@ -286,6 +295,49 @@ test('apiAssessment attaches auth headers, calls expected endpoints, and exposes
     );
   } finally {
     globalThis.fetch = prevFetch;
+    await vite.close();
+    restoreDom();
+  }
+});
+
+test('Stage 2 Frontend: QuestionRenderer shows visual letters A/B/C/D for shuffled options without altering canonical option IDs', async () => {
+  const restoreDom = withDomStubs();
+  const vite = await createServer({
+    root: FRONTEND_ROOT,
+    server: { middlewareMode: true },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  try {
+    const { default: QuestionRenderer } = await vite.ssrLoadModule('/src/components/assessments/QuestionRenderer.jsx');
+    const html = renderToStaticMarkup(
+      React.createElement(QuestionRenderer, {
+        question: {
+          questionId: 'q-shuffled-1',
+          order: 0,
+          difficulty: 'beginner',
+          questionType: 'mcq',
+          responseFormat: 'single_choice',
+          topicName: 'Core Semantics',
+          prompt: 'Which shuffled choice is correct?',
+          options: [
+            { id: 'c', text: 'Third Canonical Option First Visually' },
+            { id: 'a', text: 'First Canonical Option Second Visually' },
+          ],
+          scoringWeight: 1,
+        },
+        answerPayload: { selectedOptionId: 'a' },
+        onChangeAnswer: () => {},
+      })
+    );
+
+    assert.ok(html.includes('value="c"'));
+    assert.ok(html.includes('value="a"'));
+    // Unselected first item displays visual badge "A", selected item preserves canonical value="a"
+    assert.ok(html.includes('>A<'));
+    assert.ok(html.includes('Third Canonical Option First Visually'));
+  } finally {
     await vite.close();
     restoreDom();
   }

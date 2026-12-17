@@ -44,13 +44,19 @@ import { useAuth } from '../../lib/authStore.js';
 import { useToasts } from '../../lib/toastStore.js';
 import { useSeo } from '../../lib/seo.js';
 
+function getOptionPositionLabel(options = [], optionId) {
+  const idx = (options || []).findIndex((o) => String(o.id) === String(optionId));
+  return idx >= 0 ? String.fromCharCode(65 + idx) : String(optionId || '').toUpperCase();
+}
+
 function formatUserAnswerDisplay(item) {
   const ans = item.userAnswer || {};
+  const opts = item.options || [];
   if (item.questionType === 'multi_select') {
     const picked = Array.isArray(ans.selectedOptionIds) ? ans.selectedOptionIds : [];
     if (!picked.length) return 'No option selected';
-    const optMap = new Map((item.options || []).map((o) => [o.id, o.text]));
-    return picked.map((id) => `${id.toUpperCase()}: ${optMap.get(id) || id}`).join(' | ');
+    const optMap = new Map(opts.map((o) => [o.id, o.text]));
+    return picked.map((id) => `${getOptionPositionLabel(opts, id)}: ${optMap.get(id) || id}`).join(' | ');
   }
   if (item.questionType === 'coding' || (item.questionType === 'debugging' && ans.code !== undefined)) {
     return ans.code || 'No code submitted';
@@ -59,20 +65,21 @@ function formatUserAnswerDisplay(item) {
     return ans.text || 'No explanation submitted';
   }
   if (ans.selectedOptionId) {
-    const opt = (item.options || []).find((o) => o.id === ans.selectedOptionId);
-    return opt ? `${opt.id.toUpperCase()}: ${opt.text}` : ans.selectedOptionId;
+    const opt = opts.find((o) => o.id === ans.selectedOptionId);
+    return opt ? `${getOptionPositionLabel(opts, ans.selectedOptionId)}: ${opt.text}` : ans.selectedOptionId;
   }
   return 'Unanswered';
 }
 
 function formatExpectedAnswerDisplay(item) {
   const key = item.answerKey || {};
-  const optMap = new Map((item.options || []).map((o) => [o.id, o.text]));
+  const opts = item.options || [];
+  const optMap = new Map(opts.map((o) => [o.id, o.text]));
   if (key.correctOptionId) {
-    return `${String(key.correctOptionId).toUpperCase()}: ${optMap.get(key.correctOptionId) || key.correctOptionId}`;
+    return `${getOptionPositionLabel(opts, key.correctOptionId)}: ${optMap.get(key.correctOptionId) || key.correctOptionId}`;
   }
   if (Array.isArray(key.correctOptionIds)) {
-    return key.correctOptionIds.map((id) => `${String(id).toUpperCase()}: ${optMap.get(id) || id}`).join(' | ');
+    return key.correctOptionIds.map((id) => `${getOptionPositionLabel(opts, id)}: ${optMap.get(id) || id}`).join(' | ');
   }
   if (key.referenceSolution) return key.referenceSolution;
   if (key.referenceAnswer) return key.referenceAnswer;
@@ -94,8 +101,9 @@ export default function AssessmentReport() {
   const [error, setError] = useState('');
   const [data, setData] = useState(null);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'incorrect' | 'correct'
-  const [retakeDifficulty, setRetakeDifficulty] = useState('comprehensive');
+  const [retakeDifficulty, setRetakeDifficulty] = useState('beginner');
   const [retaking, setRetaking] = useState(false);
+  const [practiceSelectionByQid, setPracticeSelectionByQid] = useState({});
 
   const loadReport = useCallback(async () => {
     if (!token) {
@@ -107,8 +115,8 @@ export default function AssessmentReport() {
     try {
       const res = await apiGetAssessmentResult(attemptId);
       setData(res);
-      if (res?.attempt?.difficultyMode) {
-        setRetakeDifficulty(res.attempt.difficultyMode);
+      if (res?.recommendedNextLevel || res?.attempt?.difficultyMode) {
+        setRetakeDifficulty(res.recommendedNextLevel || res.attempt.difficultyMode);
       }
     } catch (err) {
       if (err?.status === 401) navigate('/auth');
@@ -262,6 +270,67 @@ export default function AssessmentReport() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Independent Per-Difficulty Progress */}
+      {data.difficultyProgress && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base">Independent Per-Difficulty Progress</CardTitle>
+                <CardDescription>
+                  Each level is tracked separately so Beginner mastery never automatically marks Intermediate or Advanced as passed.
+                </CardDescription>
+              </div>
+              {data.recommendedNextLevel && (
+                <Badge variant="gold" size="sm" className="capitalize">
+                  Recommended Next: {data.recommendedNextLevel}
+                </Badge>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {DIFFICULTY_OPTIONS.map((opt) => {
+              const dp = data.difficultyProgress?.[opt.value] || {};
+              return (
+                <div
+                  key={opt.value}
+                  className="rounded-xl border border-border bg-surface p-3.5 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-foreground">{opt.label}</span>
+                    {dp.attemptsCount > 0 ? (
+                      <Badge variant={dp.passed ? 'emerald' : 'amber'} size="sm">
+                        {dp.passed ? 'Passed' : 'Not Passed'}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" size="sm">Pending</Badge>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px] text-muted tabular-nums pt-1">
+                    <div>
+                      <div>Attempts</div>
+                      <strong className="text-foreground">{dp.attemptsCount || 0}</strong>
+                    </div>
+                    <div>
+                      <div>Best</div>
+                      <strong className="text-foreground">
+                        {dp.bestScorePercent !== null && dp.bestScorePercent !== undefined ? `${dp.bestScorePercent}%` : '—'}
+                      </strong>
+                    </div>
+                    <div>
+                      <div>Latest</div>
+                      <strong className="text-foreground">
+                        {dp.latestScorePercent !== null && dp.latestScorePercent !== undefined ? `${dp.latestScorePercent}%` : '—'}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Topic & Difficulty Analytics */}
       <div className="grid lg:grid-cols-2 gap-6">
@@ -489,6 +558,13 @@ export default function AssessmentReport() {
                 </div>
               </div>
 
+              {(item.chosenWrongReason || item.whyIncorrect) && !item.isCorrect && (
+                <div className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-foreground space-y-1">
+                  <div className="font-bold text-error uppercase text-[10px]">Why Your Answer Was Incorrect</div>
+                  <p className="leading-relaxed">{item.chosenWrongReason || item.whyIncorrect}</p>
+                </div>
+              )}
+
               {Array.isArray(item.evaluationDetails?.criteriaResults) &&
                 item.evaluationDetails.criteriaResults.length > 0 && (
                   <div className="rounded-xl border border-border bg-card p-3 space-y-1.5 text-xs">
@@ -513,7 +589,106 @@ export default function AssessmentReport() {
               {item.explanation && (
                 <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-elevated p-3 text-xs text-muted leading-relaxed">
                   <Info className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{item.explanation}</span>
+                  <div>
+                    <div className="font-bold text-foreground mb-0.5">Why the Correct Answer Works</div>
+                    <span>{item.explanation}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Question-Level Learning Packet (Beginner Summary, Common Mistakes, Practical Example, Practice Check & Free Docs) */}
+              {(item.conceptSummary || item.commonMistakes?.length > 0 || item.practicalExample) && (
+                <div className="rounded-xl border border-border bg-card/80 p-3.5 space-y-2.5 text-xs">
+                  {item.conceptSummary && (
+                    <div>
+                      <div className="font-bold text-foreground">Underlying Concept (Plain Language)</div>
+                      <p className="text-muted leading-relaxed mt-0.5">{item.conceptSummary}</p>
+                    </div>
+                  )}
+
+                  {Array.isArray(item.commonMistakes) && item.commonMistakes.length > 0 && (
+                    <div>
+                      <div className="font-bold text-foreground">Common Mistakes to Avoid</div>
+                      <ul className="list-disc pl-4 mt-0.5 space-y-0.5 text-muted">
+                        {item.commonMistakes.map((mistake, mIdx) => (
+                          <li key={mIdx}>{mistake}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {item.practicalExample && (
+                    <div>
+                      <div className="font-bold text-foreground">Practical Example</div>
+                      <pre className="mt-1 rounded-lg border border-border bg-surface p-2.5 font-mono text-[11px] text-foreground overflow-x-auto whitespace-pre-wrap break-words">
+                        {item.practicalExample}
+                      </pre>
+                    </div>
+                  )}
+
+                  {item.practiceQuestion?.prompt && (
+                    <div className="pt-2 border-t border-border/70 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-primary-text">Optional Practice Check (Does not affect score)</span>
+                        <Badge variant="outline" size="sm">Ungraded</Badge>
+                      </div>
+                      <p className="text-foreground font-medium">{item.practiceQuestion.prompt}</p>
+                      <div className="space-y-1.5">
+                        {(item.practiceQuestion.options || []).map((popt) => {
+                          const chosenPractice = practiceSelectionByQid[item.questionId];
+                          const isSelected = chosenPractice === popt.id;
+                          const isRight = popt.id === item.practiceQuestion.correctOptionId;
+                          return (
+                            <button
+                              key={popt.id}
+                              type="button"
+                              onClick={() =>
+                                setPracticeSelectionByQid((prev) => ({
+                                  ...prev,
+                                  [item.questionId]: popt.id,
+                                }))
+                              }
+                              className={`w-full text-left rounded-lg border px-2.5 py-2 transition ${
+                                isSelected
+                                  ? isRight
+                                    ? 'border-success bg-success/10 text-foreground'
+                                    : 'border-error bg-error/10 text-foreground'
+                                  : 'border-border bg-surface hover:bg-surface-hover text-muted'
+                              }`}
+                            >
+                              {popt.text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {practiceSelectionByQid[item.questionId] && (
+                        <p className="text-[11px] text-muted">
+                          {practiceSelectionByQid[item.questionId] === item.practiceQuestion.correctOptionId
+                            ? `Correct! ${item.practiceQuestion.explanation || ''}`
+                            : `Not quite — ${item.practiceQuestion.explanation || ''}`}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {Array.isArray(item.learningResources) && item.learningResources.length > 0 && (
+                    <div className="pt-2 border-t border-border/70">
+                      <div className="font-bold text-foreground mb-1">Free Reference Guides</div>
+                      <div className="flex flex-wrap gap-2">
+                        {item.learningResources.map((resLink) => (
+                          <a
+                            key={resLink.url}
+                            href={resLink.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-primary-text hover:bg-surface-hover"
+                          >
+                            {resLink.title} ↗
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

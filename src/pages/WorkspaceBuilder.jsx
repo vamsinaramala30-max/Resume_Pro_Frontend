@@ -171,7 +171,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const [syncState, setSyncState] = useState('local'); // 'local' | 'dirty' | 'saving' | 'saved' | 'error'
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [gateState, setGateState] = useState(null);
-  const [checkingGate, setCheckingGate] = useState(Boolean(token) && !routeResumeId);
+  const [readinessDismissed, setReadinessDismissed] = useState(false);
   const [careerProfile, setCareerProfile] = useState(null);
   const [careerSkillEvidence, setCareerSkillEvidence] = useState(null);
 
@@ -191,7 +191,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [loadingCloud, checkingGate, cloudError]);
+  }, [loadingCloud, cloudError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,19 +218,15 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   useEffect(() => {
     let cancelled = false;
     if (!token || routeResumeId) {
-      setCheckingGate(false);
+      setGateState(null);
       return;
     }
-    setCheckingGate(true);
     apiGetAssessmentGate()
       .then((res) => {
-        if (!cancelled) setGateState(res);
+        if (!cancelled) setGateState(res?.gate ?? null);
       })
       .catch(() => {
         if (!cancelled) setGateState(null);
-      })
-      .finally(() => {
-        if (!cancelled) setCheckingGate(false);
       });
     return () => {
       cancelled = true;
@@ -520,7 +516,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     } catch (err) {
       setSyncState('error');
       if (err?.code === 'SKILL_ASSESSMENT_REQUIRED') {
-        if (err?.details) setGateState(err.details);
+        if (err?.details?.gate || err?.details) setGateState(err?.details?.gate || err.details);
         addToast(
           'error',
           'Skill Assessment Required',
@@ -998,16 +994,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     );
   }
 
-  if (checkingGate && !routeResumeId) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center gap-3 text-muted">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <span>Verifying skill assessment eligibility...</span>
-      </div>
-    );
-  }
-
-  if (!routeResumeId && gateState && !gateState.unlocked) {
+  if (!routeResumeId && gateState && gateState.unlocked === false) {
     return (
       <AssessmentGateNotice
         gate={gateState}
@@ -1062,6 +1049,21 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
   return (
     <div className="w-full pb-12">
+      {!routeResumeId &&
+        !readinessDismissed &&
+        gateState &&
+        ((gateState.pendingSkills?.length || 0) > 0 ||
+          (gateState.failedSkills?.length || 0) > 0 ||
+          (!gateState.onboardingCompleted && !gateState.onboardingSkipped)) && (
+          <div className="mb-4 print-hide">
+            <AssessmentGateNotice
+              gate={gateState}
+              variant="banner"
+              showPendingWhenUnlocked
+              onDismiss={() => setReadinessDismissed(true)}
+            />
+          </div>
+        )}
       <div ref={toolbarRef}>
         <WorkspaceToolbar
           title={title}

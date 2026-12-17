@@ -140,6 +140,9 @@ function AppShell() {
     navigate('/auth', { replace: true })
   }
 
+  const isExamRoute =
+    location.pathname.startsWith('/skills/attempt/') ||
+    location.pathname.startsWith('/skills/assess/')
   const isAuthRoute = location.pathname === '/auth'
 
   if (authLoading) {
@@ -195,8 +198,14 @@ function AppShell() {
                             }
                             try {
                               const gateRes = await apiGetAssessmentGate()
-                              if (gateRes?.gate && !gateRes.gate.unlocked) {
-                                navigate(gateRes.gate.onboardingCompleted ? '/skills' : '/skills/onboarding', { replace: true })
+                              const gate = gateRes?.gate
+                              if (
+                                gate &&
+                                !gate.onboardingCompleted &&
+                                !gate.onboardingSkipped &&
+                                gate.discoveryStatus === 'not_started'
+                              ) {
+                                navigate('/skills/onboarding', { replace: true })
                                 return
                               }
                             } catch {
@@ -299,7 +308,7 @@ function AppShell() {
 
       <ToastLayer toasts={toasts} onRemove={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
 
-      {!isAuthRoute ? (
+      {!isAuthRoute && !isExamRoute ? (
         <Suspense fallback={null}>
           <ChatBotAIAssistant />
         </Suspense>

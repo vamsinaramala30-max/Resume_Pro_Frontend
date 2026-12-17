@@ -85,8 +85,9 @@ export default function QuestionRenderer({
       {format === 'single_choice' && (
         <fieldset className="space-y-2.5">
           <legend className="sr-only">Choose one option</legend>
-          {(question.options || []).map((opt) => {
+          {(question.options || []).map((opt, idx) => {
             const active = selectedId === opt.id;
+            const visualLetter = String.fromCharCode(65 + idx);
             return (
               <label
                 key={opt.id}
@@ -112,7 +113,7 @@ export default function QuestionRenderer({
                   }`}
                   aria-hidden="true"
                 >
-                  {active ? <CircleDot className="h-3.5 w-3.5" /> : opt.id.toUpperCase()}
+                  {active ? <CircleDot className="h-3.5 w-3.5" /> : visualLetter}
                 </span>
                 <span className="text-sm text-foreground leading-relaxed flex-1">
                   {opt.text}
@@ -129,8 +130,9 @@ export default function QuestionRenderer({
           <legend className="text-xs font-semibold text-muted mb-1">
             Select all options that apply (partial credit with penalty for incorrect choices):
           </legend>
-          {(question.options || []).map((opt) => {
+          {(question.options || []).map((opt, idx) => {
             const active = selectedIds.includes(opt.id);
+            const visualLetter = String.fromCharCode(65 + idx);
             return (
               <label
                 key={opt.id}
@@ -154,7 +156,7 @@ export default function QuestionRenderer({
                   }`}
                   aria-hidden="true"
                 >
-                  {active ? <CheckSquare className="h-3.5 w-3.5" /> : opt.id.toUpperCase()}
+                  {active ? <CheckSquare className="h-3.5 w-3.5" /> : visualLetter}
                 </span>
                 <span className="text-sm text-foreground leading-relaxed flex-1">
                   {opt.text}
@@ -231,8 +233,23 @@ export default function QuestionRenderer({
             onChange={(e) => onChangeAnswer({ code: e.target.value })}
             onKeyDown={handleCodeTab}
             aria-label="Code solution editor"
-            className="w-full rounded-xl border border-input bg-surface-elevated p-4 font-mono text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+            className="w-full rounded-xl border border-input bg-surface-elevated p-4 font-mono text-base sm:text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring resize-y"
           />
+          <div className="flex flex-wrap items-center gap-1.5 sm:hidden" aria-label="Quick code symbol helpers">
+            {['()', '{}', '[]', '=>', ':', ';', 'return '].map((tok) => (
+              <button
+                key={tok}
+                type="button"
+                onClick={() => {
+                  const base = answerPayload?.code !== undefined ? answerPayload.code : question.codeSnippet || '';
+                  onChangeAnswer({ code: `${base}${tok}` });
+                }}
+                className="min-h-[36px] min-w-[36px] rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-xs font-semibold text-foreground hover:bg-surface-hover"
+              >
+                {tok.trim()}
+              </button>
+            ))}
+          </div>
           {Array.isArray(question.rubricHints) && question.rubricHints.length > 0 && (
             <div className="rounded-xl border border-border bg-surface/70 p-3 text-xs text-muted space-y-1">
               <p className="font-bold text-foreground">Evaluated checks:</p>

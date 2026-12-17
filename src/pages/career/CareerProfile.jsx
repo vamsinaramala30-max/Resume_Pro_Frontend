@@ -251,7 +251,6 @@ export default function CareerProfile() {
     try {
       await apiAddAssessmentSkills({
         skillIds: [selectedCatalogSkillId],
-        targetDifficulty: 'comprehensive',
         syncToCareerProfile: true,
       });
       setSelectedCatalogSkillId('');
@@ -321,13 +320,14 @@ export default function CareerProfile() {
   const handleCreateResumeFromProfile = async () => {
     if (!profile) return;
     try {
-      const gate = await apiGetAssessmentGate();
-      if (gate && !gate.unlocked) {
+      const gateRes = await apiGetAssessmentGate();
+      const gate = gateRes?.gate ?? gateRes;
+      if (gate && gate.unlocked === false) {
         navigate(gate.redirectTo || (gate.onboardingCompleted ? '/skills' : '/skills/onboarding'));
         return;
       }
     } catch {
-      // Allow fallback to /builder where blocking gate and API validation enforce rules
+      // Allow immediate resume creation cleanly
     }
     const payload = createResumeFromCareerProfile(profile, user, 'ats');
     navigate('/builder', {

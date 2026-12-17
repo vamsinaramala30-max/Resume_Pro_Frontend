@@ -11,23 +11,28 @@ import {
 import { Button, Badge, Card, CardContent } from '../ui/index.jsx';
 
 /**
- * Displays clear, actionable guidance when a new user has not yet completed
- * Career Onboarding & their required Skill Assessment before creating their first resume.
+ * Displays actionable optional career-readiness guidance (and supports legacy blocking view if explicitly locked).
  */
 export default function AssessmentGateNotice({
   gate,
   variant = 'banner', // 'banner' | 'blocking'
   onBack,
+  onDismiss,
   showPendingWhenUnlocked = false,
 }) {
+  const needsOptionalDiscovery = Boolean(
+    gate?.unlocked && !gate?.onboardingCompleted && !gate?.onboardingSkipped
+  );
   const hasPendingAfterUnlock = Boolean(
     gate?.unlocked &&
       showPendingWhenUnlocked &&
-      ((gate?.pendingSkills?.length || 0) > 0 || (gate?.failedSkills?.length || 0) > 0)
+      ((gate?.pendingSkills?.length || 0) > 0 ||
+        (gate?.failedSkills?.length || 0) > 0 ||
+        needsOptionalDiscovery)
   );
   if (!gate || (gate.unlocked && !hasPendingAfterUnlock)) return null;
 
-  const needsOnboarding = !gate.unlocked && (!gate.onboardingCompleted || gate.requiredTotal === 0);
+  const needsOnboarding = (!gate.unlocked || needsOptionalDiscovery) && (!gate.onboardingCompleted || gate.requiredTotal === 0);
   const nextPending = gate.pendingSkills?.[0] || null;
   const nextFailed = gate.failedSkills?.[0] || null;
   const nextTargetSkill = nextPending || nextFailed;
@@ -48,7 +53,7 @@ export default function AssessmentGateNotice({
               </div>
               <div className="space-y-1.5">
                 <Badge variant="gold" size="sm">
-                  First-Resume Requirement
+                  Career Readiness
                 </Badge>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-foreground">
                   {needsOnboarding
@@ -57,7 +62,7 @@ export default function AssessmentGateNotice({
                 </h1>
                 <p className="text-sm text-muted leading-relaxed">
                   {gate.message ||
-                    'Every new member completes a verified baseline skill assessment before creating their first resume so your career profile and resume start grounded in real skill signals.'}
+                    'Complete an optional baseline skill assessment to populate verified skill evidence and tailored learning roadmaps.'}
                 </p>
               </div>
             </div>
@@ -65,7 +70,7 @@ export default function AssessmentGateNotice({
             {gate.requiredTotal > 0 && (
               <div className="rounded-2xl border border-border bg-surface-elevated p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-muted">Required Assessment Progress</span>
+                  <span className="text-muted">Assessment Progress</span>
                   <span className="text-primary-text">
                     {gate.requiredCompleted} / {gate.requiredTotal} completed ({progressPercent}%)
                   </span>
@@ -106,7 +111,7 @@ export default function AssessmentGateNotice({
                 <Button asChild size="default" className="w-full sm:w-auto">
                   <Link to="/skills/onboarding">
                     <Compass className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Start Career Onboarding
+                    Start Career Discovery
                     <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -148,17 +153,17 @@ export default function AssessmentGateNotice({
           {gate.requiredCompleted > 0 && gate.requiredPending === 0 && gate.requiredFailed === 0 ? (
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+            <Compass className="h-5 w-5" aria-hidden="true" />
           )}
         </div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-foreground">
-              {hasPendingAfterUnlock
-                ? 'Pending Skill Assessment Requirements'
-                : needsOnboarding
-                  ? 'Step 1: Complete Career Onboarding & Skill Assessment'
-                  : 'Complete Required Skill Assessment to Unlock First Resume'}
+              {needsOptionalDiscovery
+                ? 'Optional: Discover Skills & Build Your Learning Roadmap'
+                : hasPendingAfterUnlock
+                  ? 'Pending Skill Assessment Requirements'
+                  : 'Optional Career Readiness Recommendation'}
             </span>
             {gate.requiredTotal > 0 && (
               <Badge variant="gold" size="sm">
@@ -167,11 +172,11 @@ export default function AssessmentGateNotice({
             )}
           </div>
           <p className="text-xs sm:text-sm text-muted leading-relaxed">
-            {hasPendingAfterUnlock
-              ? `Newly added or incomplete skill(s) (${[...(gate.pendingSkills || []), ...(gate.failedSkills || [])]
+            {(gate.pendingSkills?.length || 0) > 0 || (gate.failedSkills?.length || 0) > 0
+              ? `Pending skills (${[...(gate.pendingSkills || []), ...(gate.failedSkills || [])]
                   .slice(0, 4)
                   .map((s) => s.skillName)
-                  .join(', ')}) remain marked pending until you pass their assessments. Existing resumes stay unlocked.`
+                  .join(', ')}) remain optional until you take their assessments. Existing resumes stay unlocked.`
               : gate.message}
           </p>
         </div>
@@ -181,7 +186,7 @@ export default function AssessmentGateNotice({
         {needsOnboarding ? (
           <Button asChild size="sm">
             <Link to="/skills/onboarding">
-              Complete Onboarding
+              Explore Career Discovery
               <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Button>
@@ -196,8 +201,13 @@ export default function AssessmentGateNotice({
           </Button>
         ) : null}
         <Button asChild variant="outline" size="sm">
-          <Link to="/skills">Assessment Hub</Link>
+          <Link to="/skills">Career Intelligence Hub</Link>
         </Button>
+        {onDismiss && (
+          <Button type="button" variant="ghost" size="sm" onClick={onDismiss} aria-label="Dismiss readiness reminder">
+            Dismiss
+          </Button>
+        )}
       </div>
     </div>
   );

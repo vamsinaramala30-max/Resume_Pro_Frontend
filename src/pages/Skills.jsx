@@ -210,7 +210,7 @@ export default function Skills() {
     try {
       await apiAddAssessmentSkills({
         skillIds: addSelectedIds,
-        targetDifficulty: 'comprehensive',
+        targetDifficulty: dashboard?.onboarding?.preferredDifficulty || dashboard?.onboarding?.recommendedDifficulty || undefined,
         syncToCareerProfile: true,
       });
       addToast(

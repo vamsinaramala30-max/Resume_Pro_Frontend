@@ -36,6 +36,7 @@ import {
   apiSaveAssessmentAnswers,
   apiSubmitAssessmentAttempt,
   DIFFICULTY_OPTIONS,
+  recommendDifficultyForExperience,
   formatDurationSeconds,
 } from '../../lib/apiAssessment.js';
 import { useAuth } from '../../lib/authStore.js';
@@ -72,8 +73,10 @@ export default function AssessmentRunner() {
 
   // Setup / Instructions stage before starting (when entering via /skills/assess/:skillId)
   const [skillMeta, setSkillMeta] = useState(null);
+  const [difficultyProgress, setDifficultyProgress] = useState(null);
+  const [recommendedNextLevel, setRecommendedNextLevel] = useState('beginner');
   const [activeResumeAttempt, setActiveResumeAttempt] = useState(null);
-  const [selectedDifficulty, setSelectedDifficulty] = useState('comprehensive');
+  const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
   const [starting, setStarting] = useState(false);
 
   // Active Attempt stage
@@ -130,7 +133,15 @@ export default function AssessmentRunner() {
         const activeAtt = dash.activeAttemptsBySkill?.[skillId] || null;
         if (req?.skill) {
           setSkillMeta(req.skill);
-          setSelectedDifficulty(req.targetDifficulty || 'comprehensive');
+          setDifficultyProgress(req.difficultyProgress || null);
+          setRecommendedNextLevel(req.recommendedNextLevel || 'beginner');
+          setSelectedDifficulty(
+            activeAtt?.difficultyMode ||
+              req.targetDifficulty ||
+              dash?.onboarding?.preferredDifficulty ||
+              dash?.onboarding?.recommendedDifficulty ||
+              recommendDifficultyForExperience(dash?.onboarding?.experienceLevel || '')
+          );
         } else {
           // Load catalog fallback if user navigated directly to a skillId
           const { apiGetAssessmentCatalog } = await import('../../lib/apiAssessment.js');
@@ -141,6 +152,18 @@ export default function AssessmentRunner() {
             return;
           }
           setSkillMeta(found);
+          setDifficultyProgress(null);
+          setRecommendedNextLevel(
+            dash?.onboarding?.preferredDifficulty ||
+              dash?.onboarding?.recommendedDifficulty ||
+              recommendDifficultyForExperience(dash?.onboarding?.experienceLevel || '')
+          );
+          setSelectedDifficulty(
+            activeAtt?.difficultyMode ||
+              dash?.onboarding?.preferredDifficulty ||
+              dash?.onboarding?.recommendedDifficulty ||
+              recommendDifficultyForExperience(dash?.onboarding?.experienceLevel || '')
+          );
         }
         setActiveResumeAttempt(activeAtt);
       }
@@ -156,17 +179,31 @@ export default function AssessmentRunner() {
     loadInitial();
   }, [loadInitial]);
 
-  const handleStartOrResume = async () => {
+  const handleStartOrResume = async (forceNew = false) => {
     if (!skillId) return;
     setStarting(true);
     try {
-      const res = await apiStartSkillAssessment(skillId, { difficultyMode: selectedDifficulty });
+      const res = await apiStartSkillAssessment(skillId, {
+        difficultyMode: selectedDifficulty,
+        forceNew: Boolean(forceNew),
+      });
       hydrateAttemptSession(res);
+      if (res?.attempt?.id && !routeAttemptId) {
+        navigate(`/skills/attempt/${res.attempt.id}`, { replace: true });
+      }
       if (res.resumed) {
         addToast('info', 'Attempt Resumed', 'Restored your saved answers and remaining timer.');
       }
     } catch (err) {
-      addToast('error', 'Cannot Start Assessment', err?.message || 'Unable to start assessment.');
+      if (err?.code === 'ACTIVE_ATTEMPT_DIFFERENT_DIFFICULTY') {
+        addToast(
+          'warning',
+          'Active Attempt Exists',
+          err?.message || 'Resume your active attempt or click "Start Selected Difficulty" to switch safely.'
+        );
+      } else {
+        addToast('error', 'Cannot Start Assessment', err?.message || 'Unable to start assessment.');
+      }
     } finally {
       setStarting(false);
     }
@@ -240,6 +277,7 @@ export default function AssessmentRunner() {
         answers: allAnswers,
       });
 
+      dirtyQueueRef.current.clear();
       addToast(
         'success',
         isAutoTimeout ? 'Time Expired — Submitted' : 'Assessment Submitted',
@@ -251,6 +289,44 @@ export default function AssessmentRunner() {
       setSubmitting(false);
     }
   }, [submitting, addToast, navigate]);
+
+  // Warn before accidental navigation/tab close while unsaved answers exist or attempt is active
+  useEffect(() => {
+    if (!session?.attempt?.id || session?.attempt?.status !== 'in_progress' || submitting) {
+      return undefined;
+    }
+    const handleBeforeUnload = (e) => {
+      if (dirtyQueueRef.current.size > 0) {
+        flushDirtyAnswers();
+      }
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [session?.attempt?.id, session?.attempt?.status, submitting, flushDirtyAnswers]);
+
+  // Accessible keyboard navigation (Alt+Left / Alt+Right) when not editing text
+  useEffect(() => {
+    const qList = sessionRef.current?.questions || [];
+    if (!session?.attempt?.id || qList.length === 0) return undefined;
+    const handleKey = (e) => {
+      if (!e.altKey) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const prevIdx = Math.max(0, currentIndexRef.current - 1);
+        setCurrentIndex(prevIdx);
+        flushDirtyAnswers(prevIdx);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const nextIdx = Math.min(qList.length - 1, currentIndexRef.current + 1);
+        setCurrentIndex(nextIdx);
+        flushDirtyAnswers(nextIdx);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [session?.attempt?.id, flushDirtyAnswers]);
 
   // Live countdown timer + per-second time tracking
   useEffect(() => {
@@ -434,7 +510,7 @@ export default function AssessmentRunner() {
                 <div className="text-lg font-mono font-medium tabular-nums text-foreground mt-0.5">
                   {selectedDifficulty === 'comprehensive'
                     ? `${skillMeta.defaultQuestionCount || 8} Mixed`
-                    : '4–6 Focused'}
+                    : `${Math.min(10, skillMeta.defaultQuestionCount || 8)} ${selectedDifficulty}`}
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-surface p-3.5">
@@ -475,35 +551,62 @@ export default function AssessmentRunner() {
               </div>
             )}
 
-            {/* Difficulty Selection */}
-            {!activeResumeAttempt && (
-              <div className="space-y-2.5">
+            {/* Difficulty Selection + Independent Per-Difficulty Progress */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
                   Choose Difficulty Mode
                 </h2>
-                <div className="grid sm:grid-cols-2 gap-2.5">
-                  {DIFFICULTY_OPTIONS.map((opt) => {
-                    const active = selectedDifficulty === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setSelectedDifficulty(opt.value)}
-                        aria-pressed={active}
-                        className={`rounded-xl border p-3.5 text-left transition ${
-                          active
-                            ? 'border-primary bg-primary/10 shadow-sm'
-                            : 'border-border bg-surface hover:bg-surface-hover'
-                        }`}
-                      >
-                        <div className="text-xs font-bold text-foreground">{opt.label}</div>
-                        <div className="text-[11px] text-muted mt-0.5">{opt.description}</div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {recommendedNextLevel && (
+                  <span className="text-[11px] font-semibold text-primary-text capitalize">
+                    Recommended next level: {recommendedNextLevel}
+                  </span>
+                )}
               </div>
-            )}
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {DIFFICULTY_OPTIONS.map((opt) => {
+                  const active = selectedDifficulty === opt.value;
+                  const dp = difficultyProgress?.[opt.value] || null;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSelectedDifficulty(opt.value)}
+                      aria-pressed={active}
+                      className={`rounded-xl border p-3.5 text-left transition space-y-1.5 ${
+                        active
+                          ? 'border-primary bg-primary/10 shadow-sm'
+                          : 'border-border bg-surface hover:bg-surface-hover'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">{opt.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          {recommendedNextLevel === opt.value && (
+                            <Badge variant="gold" size="sm">Recommended</Badge>
+                          )}
+                          {dp && dp.attemptsCount > 0 ? (
+                            <Badge variant={dp.passed ? 'emerald' : 'amber'} size="sm">
+                              {dp.passed ? `Passed · Best ${dp.bestScorePercent}%` : `Best ${dp.bestScorePercent}%`}
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" size="sm">Not attempted</Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-[11px] text-muted">{opt.description}</div>
+                      {dp && dp.attemptsCount > 0 && (
+                        <div className="text-[11px] text-muted pt-1 border-t border-border/60 flex flex-wrap gap-3 tabular-nums">
+                          <span>Attempts: <strong className="text-foreground">{dp.attemptsCount}</strong></span>
+                          <span>Latest: <strong className="text-foreground">{dp.latestScorePercent}%</strong></span>
+                          <span>Best: <strong className="text-foreground">{dp.bestScorePercent}%</strong></span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Rules */}
             <div className="rounded-2xl border border-border bg-surface/60 p-4 space-y-2 text-xs text-muted">
@@ -512,9 +615,9 @@ export default function AssessmentRunner() {
                 Assessment Rules &amp; Integrity
               </div>
               <ul className="list-disc pl-5 space-y-1">
-                <li>Your answers auto-save continuously to the server so you can resume interrupted attempts safely.</li>
-                <li>You can move freely between questions and flag questions for review before final submission.</li>
-                <li>All grading—including multiple-choice, multi-select, coding, debugging, and conceptual responses—runs securely on the backend.</li>
+                <li>Duration &amp; auto-save: Your countdown runs server-side with continuous auto-save so interrupted sessions resume cleanly without losing answers.</li>
+                <li>Scoring rules: Passing requires {skillMeta.passingScorePercent || 50}%+. Multi-select awards partial credit minus wrong-choice penalties; practical questions are graded deterministically against rubric criteria (no unmodified starter templates).</li>
+                <li>Exam integrity: AI chat assistance is disabled during active attempts. Use Alt+Left / Alt+Right or the navigator to switch questions anytime before submitting.</li>
               </ul>
             </div>
 
@@ -522,14 +625,31 @@ export default function AssessmentRunner() {
               <Button asChild variant="outline">
                 <Link to="/skills">Cancel</Link>
               </Button>
+              {activeResumeAttempt && selectedDifficulty !== activeResumeAttempt.difficultyMode && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate(`/skills/attempt/${activeResumeAttempt.id}`)}
+                >
+                  Resume {activeResumeAttempt.difficultyMode}
+                </Button>
+              )}
               <Button
                 type="button"
                 isLoading={starting}
-                onClick={handleStartOrResume}
+                onClick={() =>
+                  handleStartOrResume(
+                    Boolean(activeResumeAttempt && selectedDifficulty !== activeResumeAttempt.difficultyMode)
+                  )
+                }
                 size="lg"
               >
                 <Play className="mr-2 h-4 w-4" aria-hidden="true" />
-                {activeResumeAttempt ? 'Resume Assessment' : 'Start Assessment'}
+                {activeResumeAttempt && selectedDifficulty === activeResumeAttempt.difficultyMode
+                  ? 'Resume Assessment'
+                  : activeResumeAttempt && selectedDifficulty !== activeResumeAttempt.difficultyMode
+                    ? `Abandon ${activeResumeAttempt.difficultyMode} & Start ${selectedDifficulty}`
+                    : `Start ${selectedDifficulty} Assessment`}
               </Button>
             </div>
           </CardContent>
@@ -575,7 +695,11 @@ export default function AssessmentRunner() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Save State */}
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-[11px] font-semibold text-muted">
+            <span
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-[11px] font-semibold text-muted"
+            >
               {saveStatus === 'saving' ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Saving...
@@ -647,6 +771,16 @@ export default function AssessmentRunner() {
             style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.percent / 100))})` }}
           />
         </div>
+
+        {session.attempt?.poolNotice && (
+          <div
+            role="status"
+            className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground flex items-start gap-2"
+          >
+            <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{session.attempt.poolNotice}</span>
+          </div>
+        )}
       </div>
 
       {/* Main Split Workspace: Question Area + Desktop Navigator */}

@@ -21,26 +21,55 @@ export const EXPERIENCE_LEVEL_OPTIONS = [
 
 export const DIFFICULTY_OPTIONS = [
   {
-    value: 'comprehensive',
-    label: 'Comprehensive (Recommended)',
-    description: 'Balanced mix across Beginner, Intermediate, and Advanced questions.',
-  },
-  {
     value: 'beginner',
     label: 'Beginner',
-    description: 'Core fundamentals, syntax, and essential concepts.',
+    description: 'Core fundamentals, syntax, mental models, and essential concepts.',
   },
   {
     value: 'intermediate',
     label: 'Intermediate',
-    description: 'Applied patterns, debugging, performance, and trade-offs.',
+    description: 'Applied patterns, debugging, real-world scenarios, and trade-offs.',
   },
   {
     value: 'advanced',
     label: 'Advanced',
-    description: 'Deep internals, concurrency, security, and production design.',
+    description: 'Deep internals, edge cases, concurrency, security, and architecture.',
+  },
+  {
+    value: 'comprehensive',
+    label: 'Comprehensive (Mixed)',
+    description: 'Balanced diagnostic mix across Beginner, Intermediate, and Advanced questions.',
   },
 ];
+
+export const CAREER_INTEREST_SUGGESTIONS = [
+  'Software Engineering',
+  'Frontend & UI Engineering',
+  'Backend & Distributed Systems',
+  'Data Science & Analytics',
+  'AI & Machine Learning',
+  'Cloud & DevOps',
+  'Cybersecurity',
+  'UI/UX & Product Design',
+  'Product & Project Management',
+  'Business Strategy & Finance',
+  'General Aptitude & Workplace Readiness',
+];
+
+export function recommendDifficultyForExperience(experienceLevel = '') {
+  switch (experienceLevel) {
+    case 'student':
+    case 'entry':
+      return 'beginner';
+    case 'mid':
+      return 'intermediate';
+    case 'senior':
+    case 'lead':
+      return 'advanced';
+    default:
+      return 'beginner';
+  }
+}
 
 export const PROFICIENCY_META = {
   Advanced: {
@@ -122,11 +151,31 @@ export async function apiSaveCareerOnboarding(payload) {
   });
 }
 
-export async function apiAddAssessmentSkills({ skillIds, targetDifficulty = 'comprehensive', syncToCareerProfile = true }) {
+export async function apiSkipCareerOnboarding() {
+  return apiRequest('/assessments/onboarding/skip', {
+    method: 'POST',
+    auth: true,
+    body: {},
+  });
+}
+
+export async function apiAddAssessmentSkills({ skillIds, targetDifficulty, syncToCareerProfile = true }) {
   return apiRequest('/assessments/skills', {
     method: 'POST',
     auth: true,
-    body: { skillIds, targetDifficulty, syncToCareerProfile },
+    body: {
+      skillIds,
+      ...(targetDifficulty ? { targetDifficulty } : {}),
+      syncToCareerProfile,
+    },
+  });
+}
+
+export async function apiUpdateSkillDifficulty(skillId, targetDifficulty) {
+  return apiRequest(`/assessments/skills/${encodeURIComponent(skillId)}/difficulty`, {
+    method: 'PATCH',
+    auth: true,
+    body: { targetDifficulty },
   });
 }
 
@@ -141,19 +190,27 @@ export async function apiGetAssessmentDashboard() {
   return apiRequest('/assessments/dashboard', { method: 'GET', auth: true });
 }
 
-export async function apiStartSkillAssessment(skillId, { difficultyMode = 'comprehensive', forceNew = false } = {}) {
+export async function apiStartSkillAssessment(skillId, { difficultyMode, forceNew = false } = {}) {
   return apiRequest(`/assessments/skills/${encodeURIComponent(skillId)}/start`, {
     method: 'POST',
     auth: true,
-    body: { difficultyMode, forceNew },
+    body: { ...(difficultyMode ? { difficultyMode } : {}), forceNew },
   });
 }
 
-export async function apiRetakeSkillAssessment(skillId, { difficultyMode = 'comprehensive' } = {}) {
+export async function apiRetakeSkillAssessment(skillId, { difficultyMode } = {}) {
   return apiRequest(`/assessments/skills/${encodeURIComponent(skillId)}/retake`, {
     method: 'POST',
     auth: true,
-    body: { difficultyMode },
+    body: difficultyMode ? { difficultyMode } : {},
+  });
+}
+
+export async function apiAbandonAssessmentAttempt(attemptId) {
+  return apiRequest(`/assessments/attempts/${encodeURIComponent(attemptId)}/abandon`, {
+    method: 'POST',
+    auth: true,
+    body: {},
   });
 }
 
@@ -190,4 +247,29 @@ export async function apiGetAssessmentResult(attemptId) {
 export async function apiGetAssessmentHistory(skillId = '') {
   const qs = skillId ? `?skillId=${encodeURIComponent(skillId)}` : '';
   return apiRequest(`/assessments/history${qs}`, { method: 'GET', auth: true });
+}
+
+export async function apiGetLearningRoadmap() {
+  return apiRequest('/assessments/roadmap', { method: 'GET', auth: true });
+}
+
+export async function apiUpdateLearningActivity(activityKey, payload) {
+  return apiRequest(`/assessments/roadmap/activities/${encodeURIComponent(activityKey)}`, {
+    method: 'PUT',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function apiUpdateRoadmapGoals(payload) {
+  return apiRequest('/assessments/roadmap/goals', {
+    method: 'PUT',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function apiCompareAssessmentAttempts(skillId = '') {
+  const qs = skillId ? `?skillId=${encodeURIComponent(skillId)}` : '';
+  return apiRequest(`/assessments/compare${qs}`, { method: 'GET', auth: true });
 }

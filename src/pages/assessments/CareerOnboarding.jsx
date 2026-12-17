@@ -32,9 +32,12 @@ import TagInput from '../../components/resume/TagInput.jsx';
 import {
   apiGetCareerOnboarding,
   apiSaveCareerOnboarding,
+  apiSkipCareerOnboarding,
   EDUCATION_LEVEL_OPTIONS,
   EXPERIENCE_LEVEL_OPTIONS,
   DIFFICULTY_OPTIONS,
+  CAREER_INTEREST_SUGGESTIONS,
+  recommendDifficultyForExperience,
   formatDurationSeconds,
 } from '../../lib/apiAssessment.js';
 import { useAuth } from '../../lib/authStore.js';
@@ -53,6 +56,7 @@ export default function CareerOnboarding() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [error, setError] = useState('');
   const [formErrors, setFormErrors] = useState({});
 
@@ -63,10 +67,12 @@ export default function CareerOnboarding() {
   const [careerObjective, setCareerObjective] = useState('');
   const [primaryTargetRole, setPrimaryTargetRole] = useState('');
   const [targetRoles, setTargetRoles] = useState([]);
-  const [educationLevel, setEducationLevel] = useState('bachelor');
-  const [experienceLevel, setExperienceLevel] = useState('entry');
+  const [careerInterests, setCareerInterests] = useState([]);
+  const [educationLevel, setEducationLevel] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState('');
   const [yearsExperience, setYearsExperience] = useState('');
-  const [preferredDifficulty, setPreferredDifficulty] = useState('comprehensive');
+  const [preferredDifficulty, setPreferredDifficulty] = useState('beginner');
+  const [difficultyManuallyPicked, setDifficultyManuallyPicked] = useState(false);
   const [selectedSkillIds, setSelectedSkillIds] = useState([]);
   const [syncToCareerProfile, setSyncToCareerProfile] = useState(true);
 
@@ -90,8 +96,15 @@ export default function CareerOnboarding() {
       setCareerObjective(ob.careerObjective || '');
       setPrimaryTargetRole(ob.primaryTargetRole || '');
       setTargetRoles(Array.isArray(ob.targetRoles) ? ob.targetRoles : []);
-      if (ob.educationLevel) setEducationLevel(ob.educationLevel);
-      if (ob.experienceLevel) setExperienceLevel(ob.experienceLevel);
+      setCareerInterests(Array.isArray(ob.careerInterests) ? ob.careerInterests : []);
+      setEducationLevel(ob.educationLevel || '');
+      setExperienceLevel(ob.experienceLevel || '');
+      if (ob.preferredDifficulty) {
+        setPreferredDifficulty(ob.preferredDifficulty);
+        setDifficultyManuallyPicked(true);
+      } else {
+        setPreferredDifficulty(recommendDifficultyForExperience(ob.experienceLevel || ''));
+      }
       if (ob.yearsExperience !== null && ob.yearsExperience !== undefined) {
         setYearsExperience(String(ob.yearsExperience));
       }
@@ -145,36 +158,52 @@ export default function CareerOnboarding() {
       if (prev.includes(skillId)) {
         return prev.filter((id) => id !== skillId);
       }
-      if (prev.length >= 12) {
-        addToast('info', 'Limit Reached', 'Select up to 12 skills in onboarding; you can add more anytime later.');
+      if (prev.length >= 20) {
+        addToast('info', 'Limit Reached', 'Select up to 20 skills in discovery; you can add more anytime later.');
         return prev;
       }
       return [...prev, skillId];
     });
   };
 
+  const toggleInterest = (interest) => {
+    setCareerInterests((prev) => {
+      if (prev.some((i) => i.toLowerCase() === interest.toLowerCase())) {
+        return prev.filter((i) => i.toLowerCase() !== interest.toLowerCase());
+      }
+      if (prev.length >= 20) return prev;
+      return [...prev, interest];
+    });
+  };
+
+  const handleExperienceChange = (val) => {
+    const nextVal = experienceLevel === val ? '' : val;
+    setExperienceLevel(nextVal);
+    if (!difficultyManuallyPicked) {
+      setPreferredDifficulty(recommendDifficultyForExperience(nextVal));
+    }
+  };
+
+  const handleSkipToBuilder = async () => {
+    setSkipping(true);
+    try {
+      await apiSkipCareerOnboarding();
+    } catch {
+      // Never block user from skipping straight to Resume Builder
+    } finally {
+      setSkipping(false);
+    }
+    addToast('info', 'Skipped Discovery', 'Opening Resume Builder. You can return to Skills & Career Discovery anytime.');
+    navigate('/builder', { state: { fresh: true } });
+  };
+
   const validate = () => {
     const errs = {};
-    if (careerObjective.trim().length < 15) {
-      errs.careerObjective = 'Write a concise career objective (at least 15 characters).';
-    }
-    if (primaryTargetRole.trim().length < 2) {
-      errs.primaryTargetRole = 'Enter your target job role (e.g., Full-Stack Developer).';
-    }
-    if (!educationLevel) {
-      errs.educationLevel = 'Select your highest or current education level.';
-    }
-    if (!experienceLevel) {
-      errs.experienceLevel = 'Select your experience level.';
-    }
     if (yearsExperience !== '') {
       const yrs = Number(yearsExperience);
       if (!Number.isInteger(yrs) || yrs < 0 || yrs > 60) {
         errs.yearsExperience = 'Years of experience must be a whole number between 0 and 60.';
       }
-    }
-    if (selectedSkillIds.length === 0) {
-      errs.selectedSkillIds = 'Select at least 1 technical or non-technical skill to assess.';
     }
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
@@ -183,7 +212,7 @@ export default function CareerOnboarding() {
   const handleSubmit = async (e, startFirstImmediately = false) => {
     e?.preventDefault();
     if (!validate()) {
-      addToast('error', 'Check Required Fields', 'Please fix the highlighted onboarding fields.');
+      addToast('error', 'Check Input', 'Please fix the highlighted numeric field.');
       return;
     }
 
@@ -193,6 +222,7 @@ export default function CareerOnboarding() {
         careerObjective: careerObjective.trim(),
         primaryTargetRole: primaryTargetRole.trim(),
         targetRoles: Array.from(new Set([primaryTargetRole.trim(), ...targetRoles].filter(Boolean))),
+        careerInterests,
         educationLevel,
         experienceLevel,
         yearsExperience: yearsExperience !== '' ? Number(yearsExperience) : null,
@@ -201,7 +231,7 @@ export default function CareerOnboarding() {
         syncToCareerProfile,
       });
 
-      addToast('success', 'Onboarding Saved', 'Your skill assessment plan is ready.');
+      addToast('success', 'Discovery Saved', 'Your preferences and assessment plan are saved.');
 
       if (startFirstImmediately) {
         const nextPending =
@@ -223,16 +253,28 @@ export default function CareerOnboarding() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Step 1 · Career Onboarding"
-        title="Career Goals & Skill Selection"
-        description="Tell us about your target role, background, and core skills. Each selected skill receives an independent verified assessment."
+        eyebrow="Optional · Career Discovery"
+        title="Career Goals & Skill Discovery"
+        description="Optional personalization to tailor skill assessments and learning roadmaps. You can skip right to building a resume anytime."
         primaryAction={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/skills">
-              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Back to Skills Hub
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <Button
+              type="button"
+              isLoading={skipping}
+              onClick={handleSkipToBuilder}
+              size="sm"
+              className="flex-1 sm:flex-none"
+            >
+              Skip for now &amp; Open Resume Builder
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
+              <Link to="/skills">
+                <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                Skills Hub
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -255,8 +297,7 @@ export default function CareerOnboarding() {
             </CardHeader>
             <CardContent className="space-y-5">
               <FormField
-                label="Career Objective"
-                required
+                label="Career Objective (Optional)"
                 error={formErrors.careerObjective}
                 hint="What kind of problems, roles, or impact are you targeting?"
               >
@@ -271,8 +312,7 @@ export default function CareerOnboarding() {
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <FormField
-                  label="Primary Target Job Role"
-                  required
+                  label="Primary Target Job Role (Optional)"
                   error={formErrors.primaryTargetRole}
                 >
                   <Input
@@ -283,14 +323,14 @@ export default function CareerOnboarding() {
                 </FormField>
 
                 <FormField
-                  label="Education Level"
-                  required
+                  label="Education Level (Optional)"
                   error={formErrors.educationLevel}
                 >
                   <Select
                     value={educationLevel}
                     onChange={(e) => setEducationLevel(e.target.value)}
                   >
+                    <option value="">Prefer not to say / Skip</option>
                     {EDUCATION_LEVEL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -316,7 +356,7 @@ export default function CareerOnboarding() {
 
               <div className="space-y-2">
                 <span className="block text-sm font-medium text-foreground">
-                  Experience Level <span className="text-error">*</span>
+                  Experience Level (Optional)
                 </span>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                   {EXPERIENCE_LEVEL_OPTIONS.map((lvl) => {
@@ -325,7 +365,7 @@ export default function CareerOnboarding() {
                       <button
                         key={lvl.value}
                         type="button"
-                        onClick={() => setExperienceLevel(lvl.value)}
+                        onClick={() => handleExperienceChange(lvl.value)}
                         aria-pressed={active}
                         className={`rounded-xl border p-3 text-left transition min-h-[68px] ${
                           active
@@ -341,6 +381,39 @@ export default function CareerOnboarding() {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <span className="block text-sm font-medium text-foreground">
+                  Career Interests (Optional)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {CAREER_INTEREST_SUGGESTIONS.map((interest) => {
+                    const selected = careerInterests.some(
+                      (i) => i.toLowerCase() === interest.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={interest}
+                        type="button"
+                        onClick={() => toggleInterest(interest)}
+                        aria-pressed={selected}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition min-h-[36px] ${
+                          selected
+                            ? 'border-primary bg-primary/15 text-primary-text'
+                            : 'border-border bg-surface text-muted hover:text-foreground hover:bg-surface-hover'
+                        }`}
+                      >
+                        {interest}
+                      </button>
+                    );
+                  })}
+                </div>
+                <TagInput
+                  values={careerInterests}
+                  onChange={setCareerInterests}
+                  placeholder="Add custom career interest and press Enter..."
+                />
+              </div>
+
               <div className="grid sm:grid-cols-2 gap-4">
                 <FormField
                   label="Additional Target Roles (Optional)"
@@ -354,12 +427,15 @@ export default function CareerOnboarding() {
                 </FormField>
 
                 <FormField
-                  label="Default Assessment Difficulty"
-                  hint="You can still choose Beginner, Intermediate, Advanced, or Comprehensive per skill."
+                  label="Preferred Assessment Difficulty"
+                  hint={`Recommended for your profile: ${recommendDifficultyForExperience(experienceLevel)}. You can change this per skill anytime.`}
                 >
                   <Select
                     value={preferredDifficulty}
-                    onChange={(e) => setPreferredDifficulty(e.target.value)}
+                    onChange={(e) => {
+                      setPreferredDifficulty(e.target.value);
+                      setDifficultyManuallyPicked(true);
+                    }}
                   >
                     {DIFFICULTY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -551,9 +627,18 @@ export default function CareerOnboarding() {
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="text-xs sm:text-sm text-muted">
               <strong className="text-foreground">{selectedSkillIds.length}</strong> skill
-              {selectedSkillIds.length === 1 ? '' : 's'} selected. Completing your required assessment unlocks Resume Creation.
+              {selectedSkillIds.length === 1 ? '' : 's'} selected. Assessments are optional and help personalize your learning roadmap.
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                isLoading={skipping}
+                onClick={handleSkipToBuilder}
+                className="w-full sm:w-auto"
+              >
+                Skip for now &amp; Open Resume Builder
+              </Button>
               <Button
                 type="submit"
                 variant="outline"
@@ -562,15 +647,17 @@ export default function CareerOnboarding() {
               >
                 Save &amp; View Skill Hub
               </Button>
-              <Button
-                type="button"
-                isLoading={saving}
-                onClick={(e) => handleSubmit(e, true)}
-                className="w-full sm:w-auto"
-              >
-                Save &amp; Start First Assessment
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </Button>
+              {selectedSkillIds.length > 0 && (
+                <Button
+                  type="button"
+                  isLoading={saving}
+                  onClick={(e) => handleSubmit(e, true)}
+                  className="w-full sm:w-auto"
+                >
+                  Save &amp; Start First Assessment
+                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                </Button>
+              )}
             </div>
           </div>
         </form>
