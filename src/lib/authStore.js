@@ -1,8 +1,30 @@
 import { useEffect, useState } from 'react';
 import { readJSON, writeJSON, removeKey, STORAGE_KEYS } from './storage.js';
 
+const SESSION_HINT_KEY = 'rp_has_session';
+
+export function setSessionHint(enabled) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (enabled) localStorage.setItem(SESSION_HINT_KEY, '1');
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function hasSessionHint() {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return Boolean(readJSON(STORAGE_KEYS.auth, null)?.token || localStorage.getItem(SESSION_HINT_KEY) === '1');
+  } catch {
+    return false;
+  }
+}
+
 export function setAuthSession(authPayload) {
   writeJSON(STORAGE_KEYS.auth, authPayload);
+  setSessionHint(Boolean(authPayload?.token));
   window.dispatchEvent(new Event('royal-auth-updated'));
 }
 
@@ -13,11 +35,13 @@ export function updateAuthUser(user) {
     user,
     updatedAt: Date.now(),
   });
+  if (latest?.token) setSessionHint(true);
   window.dispatchEvent(new Event('royal-auth-updated'));
 }
 
 export function clearAuthSession() {
   removeKey(STORAGE_KEYS.auth);
+  setSessionHint(false);
   window.dispatchEvent(new Event('royal-auth-updated'));
 }
 

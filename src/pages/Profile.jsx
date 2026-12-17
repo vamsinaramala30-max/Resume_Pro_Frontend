@@ -320,31 +320,31 @@ export default function Profile() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center gap-4 min-w-0">
             {/* Avatar */}
-            <div className="relative shrink-0">
+            <div className="relative w-20 h-20 shrink-0">
               {user?.avatar && !avatarImgError ? (
                 <img
                   src={user.avatar}
                   alt={formData.name || 'User avatar'}
                   onError={() => setAvatarImgError(true)}
-                  className="w-20 h-20 rounded-full object-cover border-2 border-primary/40 shadow-md"
+                  className="w-20 h-20 rounded-full object-cover bg-surface-elevated border-2 border-primary/50 ring-2 ring-background shadow-md"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-medium text-primary-foreground">
+                <div className="w-20 h-20 rounded-full bg-primary border-2 border-primary/50 ring-2 ring-background flex items-center justify-center text-2xl font-semibold text-primary-foreground shadow-md select-none">
                   {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
                 </div>
               )}
               {/* Online Status */}
-              <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-green-500 border-2 border-background" />
+              <span className="absolute bottom-0.5 right-0.5 h-4 w-4 rounded-full bg-emerald-500 border-2 border-background" aria-hidden="true" />
               {/* Crown for premium */}
               {isPremiumUser(user) && (
-                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-primary flex items-center justify-center shadow-sm">
-                  <Crown className="h-3 w-3 text-primary-foreground" />
+                <div className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-secondary border-2 border-card flex items-center justify-center shadow-sm">
+                  <Crown className="h-3 w-3 text-primary-text" aria-hidden="true" />
                 </div>
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="font-display text-2xl sm:text-3xl font-normal text-foreground break-words">{formData.name || 'User'}</h1>
               <p className="text-muted text-sm break-all">{formData.email || 'No email'}</p>
             </div>
@@ -549,44 +549,44 @@ export default function Profile() {
           <div className="space-y-2">
             <Link
               to="/settings"
-              className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center justify-between p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <div className="flex items-center gap-3">
-                <Key className="h-5 w-5 text-muted-foreground" />
-                <div>
+              <div className="flex items-center gap-3 min-w-0">
+                <Key className="h-5 w-5 text-primary-text shrink-0" />
+                <div className="min-w-0">
                   <p className="font-semibold text-foreground">Change Password</p>
-                  <p className="text-sm text-muted-foreground">Update your account password</p>
+                  <p className="text-sm text-muted">Update your account password</p>
                 </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              <ChevronRight className="h-5 w-5 text-muted shrink-0" />
             </Link>
 
             <Link
               to="/settings"
-              className="flex items-center justify-between p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center justify-between p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <div className="flex items-center gap-3">
-                <Shield className="h-5 w-5 text-muted-foreground" />
-                <div>
+              <div className="flex items-center gap-3 min-w-0">
+                <Shield className="h-5 w-5 text-primary-text shrink-0" />
+                <div className="min-w-0">
                   <p className="font-semibold text-foreground">Privacy &amp; Session Settings</p>
-                  <p className="text-sm text-muted-foreground">Manage account preferences and sign-out controls</p>
+                  <p className="text-sm text-muted">Manage account preferences and sign-out controls</p>
                 </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              <ChevronRight className="h-5 w-5 text-muted shrink-0" />
             </Link>
 
             <button
               onClick={handleLogout}
-              className="flex items-center justify-between w-full p-4 rounded-xl bg-surface-elevated border border-border hover:bg-error/5 hover:border-error/30 transition"
+              className="flex items-center justify-between w-full p-4 rounded-xl bg-surface border border-border hover:bg-error/10 hover:border-error/30 transition cursor-pointer"
             >
-              <div className="flex items-center gap-3">
-                <LogOut className="h-5 w-5 text-error" />
-                <div className="text-left">
+              <div className="flex items-center gap-3 min-w-0">
+                <LogOut className="h-5 w-5 text-error shrink-0" />
+                <div className="text-left min-w-0">
                   <p className="font-semibold text-error">Sign Out</p>
-                  <p className="text-sm text-muted-foreground">Sign out of your account</p>
+                  <p className="text-sm text-muted">Sign out of your account</p>
                 </div>
               </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              <ChevronRight className="h-5 w-5 text-muted shrink-0" />
             </button>
           </div>
         </section>
@@ -601,49 +601,49 @@ export default function Profile() {
           <div className="grid gap-2 sm:grid-cols-2">
             <Link
               to="/career"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <TrendingUp className="h-5 w-5 text-primary" />
+              <TrendingUp className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">Career Dashboard</span>
             </Link>
 
             <Link
               to="/career/profile"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <Briefcase className="h-5 w-5 text-primary" />
+              <Briefcase className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">Career Profile</span>
             </Link>
 
             <Link
               to="/resumes"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <FileText className="h-5 w-5 text-primary" />
+              <FileText className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">My Resumes</span>
             </Link>
 
             <Link
               to="/plans"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <Crown className="h-5 w-5 text-primary" />
+              <Crown className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">Upgrade Plan</span>
             </Link>
 
             <Link
               to="/settings"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <Settings className="h-5 w-5 text-primary" />
+              <Settings className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">Settings</span>
             </Link>
 
             <Link
               to="/help-center"
-              className="flex items-center gap-3 p-4 rounded-xl bg-surface-elevated border border-border hover:bg-surface-hover hover:border-primary/30 transition"
+              className="flex items-center gap-3 p-4 rounded-xl bg-surface border border-border hover:bg-surface-hover hover:border-primary/30 transition"
             >
-              <HelpCircle className="h-5 w-5 text-primary" />
+              <HelpCircle className="h-5 w-5 text-primary-text shrink-0" />
               <span className="font-semibold text-foreground">Help Center</span>
             </Link>
           </div>

@@ -330,6 +330,17 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     assert.match(chatHtml, /Open AI assistant/)
     assert.match(chatHtml, /Copilot/)
     assert.match(chatHtml, /--copilot/)
+
+    // Verify targeted visibility, invalid Tailwind opacity, button variant & Copilot auto-close regressions stay fixed
+    const headerSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/GlobalHeader.jsx'), 'utf8')
+    const primitivesSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/ui/MotionPrimitives.jsx'), 'utf8')
+    const runnerSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/pages/assessments/AssessmentRunner.jsx'), 'utf8')
+    const chatSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/ai/ChatBotAIAssistant.jsx'), 'utf8')
+    assert.ok(!headerSrc.includes('bg-card/98'), 'GlobalHeader must not use invalid Tailwind opacity bg-card/98')
+    assert.ok(!primitivesSrc.includes('bg-card/98'), 'MotionPrimitives must not use invalid Tailwind opacity bg-card/98')
+    assert.ok(!runnerSrc.includes("currentAnswer.isFlagged ? 'primary'"), 'AssessmentRunner must use valid Button variant')
+    assert.match(chatSrc, /SECTION_CHANGE_EVENT/)
+    assert.match(chatSrc, /useLocation/)
   } finally {
     await vite.close()
   }

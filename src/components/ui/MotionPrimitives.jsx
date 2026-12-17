@@ -20,6 +20,7 @@ import {
 } from 'framer-motion'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../../lib/motionConfig.js'
+import { notifySectionChange } from '../../lib/navigation.js'
 import { cn } from './Button.jsx'
 
 /**
@@ -178,13 +179,14 @@ export function ScrollSpreadDeck({
   })
 
   // Spread factors run 0 -> 1 as section scrolls into center viewport (desktop/tablet md+ only)
-  const leftSpreadX = useTransform(scrollYProgress, [0, 1], [78, 0])
-  const rightSpreadX = useTransform(scrollYProgress, [0, 1], [-78, 0])
-  const sideSpreadY = useTransform(scrollYProgress, [0, 1], [20, 0])
-  const leftRotate = useTransform(scrollYProgress, [0, 1], [-6.5, -1.2])
-  const rightRotate = useTransform(scrollYProgress, [0, 1], [6.5, 1.2])
-  const sideScale = useTransform(scrollYProgress, [0, 1], [0.92, 1])
-  const sideOpacity = useTransform(scrollYProgress, [0, 0.35, 1], [0.55, 0.9, 1])
+  // Keep horizontal spread within gutter so neighboring cards never overlap or ghost each other
+  const leftSpreadX = useTransform(scrollYProgress, [0, 1], [10, 0])
+  const rightSpreadX = useTransform(scrollYProgress, [0, 1], [-10, 0])
+  const sideSpreadY = useTransform(scrollYProgress, [0, 1], [10, 0])
+  const leftRotate = useTransform(scrollYProgress, [0, 1], [-1.2, 0])
+  const rightRotate = useTransform(scrollYProgress, [0, 1], [1.2, 0])
+  const sideScale = useTransform(scrollYProgress, [0, 1], [0.97, 1])
+  const sideOpacity = useTransform(scrollYProgress, [0, 1], [1, 1])
 
   const safeCards = Array.isArray(cards) ? cards.slice(0, 3) : []
   const count = safeCards.length
@@ -207,24 +209,24 @@ export function ScrollSpreadDeck({
         className={cn(
           isDesktopSpread
             ? 'relative grid gap-4 md:grid-cols-3 md:gap-5 items-stretch'
-            : 'relative grid grid-cols-1 pb-5',
+            : 'relative grid grid-cols-1 pb-7',
         )}
       >
         {safeCards.map((card, idx) => {
           const isSelected = idx === safeActive
           const relOffset = count > 0 ? (idx - safeActive + count) % count : 0
 
-          // Desktop: 3-column scroll-linked fan triptych
+          // Desktop: 3-column scroll-linked fan triptych (strictly non-overlapping)
           const desktopStyle =
             !canMotion
-              ? undefined
+              ? { zIndex: isSelected ? 10 : 2 }
               : idx === 0
-                ? { x: leftSpreadX, y: sideSpreadY, rotate: leftRotate, scale: sideScale, opacity: sideOpacity }
+                ? { x: leftSpreadX, y: sideSpreadY, rotate: leftRotate, scale: sideScale, opacity: sideOpacity, zIndex: isSelected ? 10 : 2 }
                 : idx === 2
-                  ? { x: rightSpreadX, y: sideSpreadY, rotate: rightRotate, scale: sideScale, opacity: sideOpacity }
-                  : { zIndex: 2 }
+                  ? { x: rightSpreadX, y: sideSpreadY, rotate: rightRotate, scale: sideScale, opacity: sideOpacity, zIndex: isSelected ? 10 : 2 }
+                  : { zIndex: isSelected ? 10 : 3 }
 
-          // Mobile: True interactive layered card deck occupying same CSS grid area (zero CLS)
+          // Mobile: Opaque interactive layered card deck occupying same CSS grid area (zero text bleed/ghosting)
           const mobileStackProps =
             relOffset === 0
               ? {
@@ -235,16 +237,16 @@ export function ScrollSpreadDeck({
                 }
               : relOffset === 1
                 ? {
-                    y: 12,
+                    y: 10,
                     scale: 0.96,
-                    rotate: 1.4,
-                    opacity: 0.88,
+                    rotate: 0,
+                    opacity: 1,
                   }
                 : {
-                    y: 22,
+                    y: 18,
                     scale: 0.92,
-                    rotate: -1.6,
-                    opacity: 0.72,
+                    rotate: 0,
+                    opacity: 1,
                   }
 
           const CardWrapper = canMotion ? motion.div : 'div'
@@ -286,6 +288,8 @@ export function ScrollSpreadDeck({
               }
             : undefined
 
+          const isInteractiveMobileTop = isDesktopSpread || isSelected
+
           return (
             <CardWrapper
               key={card.key || idx}
@@ -294,11 +298,13 @@ export function ScrollSpreadDeck({
                 ...(wrapperMotionProps.style || {}),
                 ...(mobileStackStaticStyle || {}),
               }}
-              onClick={() => onSelectCard?.(idx)}
+              onClick={isInteractiveMobileTop ? () => onSelectCard?.(idx) : undefined}
               role="button"
-              tabIndex={0}
+              tabIndex={isInteractiveMobileTop ? 0 : -1}
+              aria-hidden={!isInteractiveMobileTop}
               aria-pressed={isSelected}
               onKeyDown={(e) => {
+                if (!isInteractiveMobileTop) return
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
                   onSelectCard?.(idx)
@@ -311,14 +317,17 @@ export function ScrollSpreadDeck({
                 }
               }}
               className={cn(
-                'cursor-pointer rounded-2xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                'overflow-hidden rounded-2xl border bg-card p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                isInteractiveMobileTop ? 'cursor-pointer' : 'pointer-events-none',
                 !isDesktopSpread && 'col-start-1 row-start-1',
                 isSelected
-                  ? 'border-primary/70 bg-card shadow-card-hover'
-                  : 'border-border bg-card/95 shadow-card hover:border-primary/40',
+                  ? 'border-primary ring-1 ring-primary/25 shadow-card-hover'
+                  : 'border-border shadow-card hover:border-primary/40',
               )}
             >
-              {card.content}
+              <div className={cn(!isDesktopSpread && !isSelected && 'opacity-0 pointer-events-none select-none')}>
+                {card.content}
+              </div>
             </CardWrapper>
           )
         })}
@@ -396,11 +405,13 @@ export function InteractiveCarousel({
   const maxIndex = Math.max(0, items.length - visibleCount)
   const clampedIndex = Math.min(activeIndex, maxIndex)
 
+  useEffect(() => {
+    setActiveIndex((prev) => Math.min(prev, maxIndex))
+  }, [maxIndex])
+
   const slideWidth =
     containerWidth > 0
-      ? containerWidth < 260
-        ? containerWidth
-        : Math.max(200, (containerWidth - gap * Math.max(0, visibleCount - 1)) / visibleCount)
+      ? Math.max(0, (containerWidth - gap * Math.max(0, visibleCount - 1)) / visibleCount)
       : 0
   const stepPx = slideWidth > 0 ? slideWidth + gap : 0
   const translateX = -(clampedIndex * stepPx)
@@ -470,16 +481,23 @@ export function InteractiveCarousel({
             animate={{ x: slideWidth > 0 ? translateX : 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 34, mass: 0.9 }}
           >
-            {items.map((child, idx) => (
-              <div
-                key={idx}
-                style={slideWidth > 0 ? { width: `${slideWidth}px`, flexShrink: 0 } : { width: '100%', flexShrink: 0 }}
-                aria-hidden={idx < clampedIndex || idx >= clampedIndex + visibleCount}
-                className="select-none"
-              >
-                {child}
-              </div>
-            ))}
+            {items.map((child, idx) => {
+              const isHiddenSlide = idx < clampedIndex || idx >= clampedIndex + visibleCount
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    ...(slideWidth > 0 ? { width: `${slideWidth}px`, flexShrink: 0 } : { width: '100%', flexShrink: 0 }),
+                    minWidth: 0,
+                    zIndex: isHiddenSlide ? 0 : 2,
+                  }}
+                  aria-hidden={isHiddenSlide}
+                  className={cn('select-none overflow-hidden', isHiddenSlide && 'pointer-events-none')}
+                >
+                  {child}
+                </div>
+              )
+            })}
           </motion.div>
         ) : (
           <div
@@ -489,15 +507,23 @@ export function InteractiveCarousel({
               transform: slideWidth > 0 ? `translateX(${translateX}px)` : undefined,
             }}
           >
-            {items.map((child, idx) => (
-              <div
-                key={idx}
-                style={slideWidth > 0 ? { width: `${slideWidth}px`, flexShrink: 0 } : { width: '100%', flexShrink: 0 }}
-                aria-hidden={idx < clampedIndex || idx >= clampedIndex + visibleCount}
-              >
-                {child}
-              </div>
-            ))}
+            {items.map((child, idx) => {
+              const isHiddenSlide = idx < clampedIndex || idx >= clampedIndex + visibleCount
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    ...(slideWidth > 0 ? { width: `${slideWidth}px`, flexShrink: 0 } : { width: '100%', flexShrink: 0 }),
+                    minWidth: 0,
+                    zIndex: isHiddenSlide ? 0 : 2,
+                  }}
+                  aria-hidden={isHiddenSlide}
+                  className={cn('overflow-hidden', isHiddenSlide && 'pointer-events-none')}
+                >
+                  {child}
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
@@ -587,7 +613,10 @@ export function SegmentedTabs({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => onChange?.(tab.id)}
+              onClick={() => {
+                notifySectionChange({ source: 'segmented-tabs', id: tab.id })
+                onChange?.(tab.id)
+              }}
               className={cn(
                 'relative inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 active ? 'text-primary-foreground' : 'text-muted hover:text-foreground',
@@ -890,6 +919,7 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
         behavior: shouldReduceMotion ? 'auto' : 'smooth',
         block: 'start',
       })
+      notifySectionChange({ source: 'section-rail', id })
       setActiveId(id)
       setDrawerOpen(false)
     },
@@ -979,7 +1009,7 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
                   transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
                   role="menu"
                   aria-label="Chapter index"
-                  className="mb-2 w-52 max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card/98 backdrop-blur-md p-1.5 shadow-card-hover"
+                  className="mb-2 w-52 max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card ring-1 ring-black/5 dark:ring-white/10 p-1.5 shadow-elevation-4"
                 >
                   {drawerItems}
                 </motion.div>

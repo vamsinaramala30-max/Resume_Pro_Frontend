@@ -240,12 +240,12 @@ const STUDIO_BEATS = [
 ]
 
 const TEMPLATE_SHOWCASE = [
-  { name: 'Executive Classic', desc: 'Balanced serif headings paired with crisp chronological job blocks.', activePct: 'w-2/5', tag: 'Free' },
-  { name: 'Modern Single-Column', desc: 'Clean typographic spacing built for fast recruiter and ATS scanning.', activePct: 'w-3/5', tag: 'Free' },
-  { name: 'Minimal ATS Baseline', desc: 'High-contrast single flow focused strictly on content density.', activePct: 'w-2/4', tag: 'Free' },
-  { name: 'Technical Systems', desc: 'Structured stack grouping alongside detailed architecture outcomes.', activePct: 'w-4/5', tag: 'Pro' },
-  { name: 'Product & Design', desc: 'Generous whitespace for cross-functional scope and impact summaries.', activePct: 'w-1/3', tag: 'Pro' },
-  { name: 'Academic & Research', desc: 'Extended support for publications, certifications, and teaching work.', activePct: 'w-3/4', tag: 'Pro' },
+  { name: 'ATS Clean', desc: 'Single-column typographic structure engineered for effortless parser indexing.', activePct: 'w-2/5', tag: 'Free' },
+  { name: 'Corporate Executive', desc: 'Authoritative executive proportions tuned for leadership and VP track resumes.', activePct: 'w-3/5', tag: 'Free' },
+  { name: 'Minimal Editorial', desc: 'Generous negative space paired with restrained section hairline rules.', activePct: 'w-2/4', tag: 'Free' },
+  { name: 'Royal Brass Serif', desc: 'Editorial serif display headings contrasted with structured career blocks.', activePct: 'w-4/5', tag: 'Pro' },
+  { name: 'Luxury Dossier', desc: 'Refined typographic cadence built for product, strategy, and consulting roles.', activePct: 'w-1/3', tag: 'Pro' },
+  { name: 'Creative Portfolio', desc: 'Expressive section hierarchy with structured impact and project highlights.', activePct: 'w-3/4', tag: 'Pro' },
 ]
 
 const WORKFLOW_NOTES = [

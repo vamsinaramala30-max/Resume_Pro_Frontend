@@ -157,3 +157,50 @@ test('frontend RBAC & premium helpers enforce owner, admin, and subscription exp
   assert.equal(isPremiumUser({ role: 'user', plan: 'PRO', subscriptionStatus: 'active', subscriptionEndDate: past }), false);
   assert.equal(isPremiumUser({ role: 'user', plan: 'FREE', subscriptionStatus: 'inactive' }), false);
 });
+
+test('apiClient single-flights concurrent proactive refreshes on expired JWT and authStore tracks session hint', async () => {
+  installBrowserGlobals();
+  const { apiRequest } = await import('../src/lib/apiClient.js');
+  const { hasSessionHint, setAuthSession, clearAuthSession } = await import('../src/lib/authStore.js');
+
+  assert.equal(hasSessionHint(), false);
+
+  const expPayload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 60 })).toString('base64url');
+  const expiredJwt = `hdr.${expPayload}.sig`;
+  setAuthSession({ token: expiredJwt, user: { id: 'u1', email: 'test@example.com' } });
+  assert.equal(hasSessionHint(), true);
+
+  let refreshCalls = 0;
+  const protectedAuthHeaders = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith('/auth/refresh')) {
+      refreshCalls += 1;
+      await new Promise((r) => setTimeout(r, 15));
+      return new Response(
+        JSON.stringify({ ok: true, token: 'fresh-singleflight-token', user: { id: 'u1', email: 'test@example.com' } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    protectedAuthHeaders.push(init?.headers?.Authorization);
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const [a, b] = await Promise.all([
+      apiRequest('/career/interviews', { auth: true }),
+      apiRequest('/career/applications', { auth: true }),
+    ]);
+    assert.equal(a.ok, true);
+    assert.equal(b.ok, true);
+    assert.equal(refreshCalls, 1);
+    assert.deepEqual(protectedAuthHeaders, [
+      'Bearer fresh-singleflight-token',
+      'Bearer fresh-singleflight-token',
+    ]);
+    clearAuthSession();
+    assert.equal(hasSessionHint(), false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

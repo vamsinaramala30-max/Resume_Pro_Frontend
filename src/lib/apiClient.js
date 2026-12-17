@@ -29,9 +29,20 @@ export async function getApiBase() {
 
 let refreshPromise = null;
 let lastProactiveRefreshAt = 0;
+let lastFailedRefreshToken = null;
 const inFlightGets = new Map();
 
-async function attemptRefreshSession() {
+function syncSessionHint(enabled) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (enabled) localStorage.setItem('rp_has_session', '1');
+    else localStorage.removeItem('rp_has_session');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function attemptRefreshSession(sourceToken = null) {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
@@ -41,8 +52,10 @@ async function attemptRefreshSession() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.token) {
+          if (sourceToken) lastFailedRefreshToken = sourceToken;
           if (res.status === 401 || res.status === 403) {
             removeKey(STORAGE_KEYS.auth);
+            syncSessionHint(false);
             window.dispatchEvent(new Event('royal-auth-updated'));
           }
           return {
@@ -53,6 +66,7 @@ async function attemptRefreshSession() {
             message: extractApiErrorMessage(data, res.statusText || 'Session expired'),
           };
         }
+        lastFailedRefreshToken = null;
         const existing = readJSON(STORAGE_KEYS.auth, {}) || {};
         const nextAuth = {
           ...existing,
@@ -61,6 +75,7 @@ async function attemptRefreshSession() {
           updatedAt: Date.now(),
         };
         writeJSON(STORAGE_KEYS.auth, nextAuth);
+        syncSessionHint(true);
         window.dispatchEvent(new Event('royal-auth-updated'));
         return { token: data.token, rejected: false };
       } catch {
@@ -147,9 +162,12 @@ export async function apiRequest(path, options = {}) {
   let token = explicitToken || (auth ? storedAuth?.token : null);
 
   const isAuthEndpoint = path.includes('/auth/refresh') || path.includes('/auth/login');
-  if (token && retryOn401 && !isAuthEndpoint && isJwtExpired(token) && Date.now() - lastProactiveRefreshAt > 20_000) {
-    lastProactiveRefreshAt = Date.now();
-    const refreshed = await attemptRefreshSession();
+  const canProactivelyRefresh =
+    Boolean(refreshPromise) ||
+    (token !== lastFailedRefreshToken && Date.now() - lastProactiveRefreshAt > 5_000);
+  if (token && retryOn401 && !isAuthEndpoint && isJwtExpired(token) && canProactivelyRefresh) {
+    if (!refreshPromise) lastProactiveRefreshAt = Date.now();
+    const refreshed = await attemptRefreshSession(token);
     if (refreshed?.token) {
       token = refreshed.token;
     } else if (refreshed?.rejected) {
@@ -237,7 +255,7 @@ export async function apiRequest(path, options = {}) {
       errCode !== 'INVALID_PASSWORD';
 
     if (shouldAttemptRefresh) {
-      const refreshResult = await attemptRefreshSession();
+      const refreshResult = await attemptRefreshSession(token);
       if (refreshResult?.token) {
         return apiRequest(path, {
           ...options,
@@ -255,6 +273,7 @@ export async function apiRequest(path, options = {}) {
 
     if (res.status === 403 && errCode === 'ACCOUNT_SUSPENDED') {
       removeKey(STORAGE_KEYS.auth);
+      syncSessionHint(false);
       window.dispatchEvent(new Event('royal-auth-updated'));
     }
 

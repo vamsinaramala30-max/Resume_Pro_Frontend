@@ -809,7 +809,7 @@ export default function AssessmentRunner() {
                 </Button>
                 <Button
                   type="button"
-                  variant={currentAnswer.isFlagged ? 'primary' : 'outline'}
+                  variant={currentAnswer.isFlagged ? 'default' : 'outline'}
                   size="sm"
                   onClick={toggleFlagCurrent}
                   aria-pressed={Boolean(currentAnswer.isFlagged)}

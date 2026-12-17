@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useSeo } from '../lib/seo.js'
 import { readJSON, STORAGE_KEYS } from '../lib/storage.js'
 import { setAuthSession, updateAuthUser, clearSessionArtifacts } from '../lib/authStore.js'
+import { notifySectionChange } from '../lib/navigation.js'
 import { useTheme } from '../lib/themeStore.jsx'
 import { apiMe, apiLogout, apiChangePassword, apiUpdateProfile } from '../lib/api.js'
 import { apiGetMyResumes } from '../lib/apiResume.js'
@@ -332,28 +333,39 @@ export default function Settings() {
           <h1 className="font-display text-3xl font-normal text-foreground">Settings</h1>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-6">
-          <nav className="w-full md:w-52 shrink-0 flex flex-nowrap overflow-x-auto no-scrollbar max-w-full md:flex-col md:overflow-visible gap-1.5 pb-1 md:pb-0">
+        <div className="flex flex-col md:flex-row gap-6 items-start">
+          <nav
+            aria-label="Settings sections"
+            className="w-full md:w-52 shrink-0 flex flex-nowrap overflow-x-auto no-scrollbar max-w-full md:flex-col md:overflow-visible gap-1 rounded-xl border border-border bg-card p-1.5 shadow-card"
+          >
             {TABS.map((tab) => {
               const Icon = tab.icon
+              const isActive = activeTab === tab.id
               return (
                 <button
                   key={tab.id}
-                  onClick={() => { setActiveTab(tab.id); setError(null); setSuccess(null) }}
-                  className={`flex min-h-[38px] sm:min-h-[42px] items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-3 rounded-lg text-left font-medium text-xs sm:text-sm whitespace-nowrap transition-colors ${
-                    activeTab === tab.id
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted hover:bg-surface-hover hover:text-foreground'
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => {
+                    notifySectionChange({ source: 'settings-tab', id: tab.id })
+                    setActiveTab(tab.id)
+                    setError(null)
+                    setSuccess(null)
+                  }}
+                  className={`flex shrink-0 min-h-[38px] sm:min-h-[42px] items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg text-left font-medium text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-foreground/75 hover:bg-surface-hover hover:text-foreground'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{tab.label}</span>
                 </button>
               )
             })}
           </nav>
 
-          <div className="flex-1 min-w-0">
+          <div className="w-full flex-1 min-w-0">
             {error && (
               <div className="mb-5 flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
                 <AlertCircle className="h-5 w-5 text-rose-500 shrink-0" />

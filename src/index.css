@@ -39,8 +39,8 @@
   --border-muted: #ebe5dc;
   --input: #d6cec0;
   --ring: #8a5e14;
-  --muted: #6f665a;
-  --muted-foreground: #5e554a;
+  --muted: #5d554a;
+  --muted-foreground: #4e473d;
 
   /* Copilot AI Accent — Deep Verdigris Spruce */
   --copilot: #0f766e;
@@ -100,8 +100,8 @@
   --border-muted: #24211e;
   --input: #3a3630;
   --ring: #d4ad5a;
-  --muted: #9b9387;
-  --muted-foreground: #aaa398;
+  --muted: #a69e92;
+  --muted-foreground: #b8b0a3;
 
   /* Copilot AI Accent — Illuminated Sea-Jade (Dark) */
   --copilot: #0d9488;
@@ -167,6 +167,11 @@ html {
 
 :root.light {
   color-scheme: light;
+}
+
+select option {
+  background-color: var(--card);
+  color: var(--foreground);
 }
 
 .royal-gold {

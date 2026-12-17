@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, memo, useCallback } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   X,
@@ -18,6 +19,7 @@ import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
 import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
 import { formatAIErrorState } from '../../lib/ai/chatHelpers.js'
+import { SECTION_CHANGE_EVENT } from '../../lib/navigation.js'
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../../lib/motionConfig.js'
 import AIQuotaBadge from './AIQuotaBadge.jsx'
 
@@ -39,6 +41,8 @@ const DEFAULT_WELCOME = {
 
 const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const { user, token } = useAuth()
+  const location = useLocation()
+  const routeKey = `${location.pathname}${location.search}${location.hash}`
   const shouldReduceMotion = useReducedMotion()
   const canMotion = isMotionDomAvailable() && !shouldReduceMotion
   const abortControllerRef = useRef(null)
@@ -46,17 +50,11 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const requestIdRef = useRef(0)
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const panelRef = useRef(null)
+  const prevRouteRef = useRef(routeKey)
+  const openedAtRef = useRef(0)
 
-  const [open, setOpen] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return false
-      const parsed = JSON.parse(raw)
-      return Boolean(parsed?.open)
-    } catch {
-      return false
-    }
-  })
+  const [open, setOpen] = useState(false)
 
   const [messages, setMessages] = useState(() => {
     try {
@@ -154,14 +152,78 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     }
   }, [open, token, fetchQuota])
 
-  // Persist conversation
+  // Automatically minimize Copilot on route/query/hash changes
+  useEffect(() => {
+    if (prevRouteRef.current !== routeKey) {
+      prevRouteRef.current = routeKey
+      setOpen(false)
+    }
+  }, [routeKey])
+
+  // Automatically minimize Copilot when switching UI tabs/sections or navigating browser history
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handleMinimize = () => setOpen(false)
+    window.addEventListener(SECTION_CHANGE_EVENT, handleMinimize)
+    window.addEventListener('hashchange', handleMinimize)
+    window.addEventListener('popstate', handleMinimize)
+    return () => {
+      window.removeEventListener(SECTION_CHANGE_EVENT, handleMinimize)
+      window.removeEventListener('hashchange', handleMinimize)
+      window.removeEventListener('popstate', handleMinimize)
+    }
+  }, [])
+
+  // Automatically minimize Copilot on main page scroll or outside click without interrupting chat scrolling
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return undefined
+    openedAtRef.current = Date.now()
+    let baselineY = window.scrollY || 0
+
+    const handleScroll = (e) => {
+      if (Date.now() - openedAtRef.current < 160) {
+        baselineY = window.scrollY || 0
+        return
+      }
+      const target = e?.target
+      if (target && target !== document && target !== document.documentElement && target !== window) {
+        if (panelRef.current?.contains(target) || listRef.current?.contains(target)) {
+          return
+        }
+        setOpen(false)
+        return
+      }
+      const currentY = window.scrollY || 0
+      if (Math.abs(currentY - baselineY) > 28) {
+        setOpen(false)
+      }
+    }
+
+    const handlePointerDownOutside = (e) => {
+      const target = e?.target
+      if (!target) return
+      if (panelRef.current?.contains(target) || toggleBtnRef.current?.contains(target)) {
+        return
+      }
+      setOpen(false)
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true })
+    document.addEventListener('mousedown', handlePointerDownOutside)
+    return () => {
+      window.removeEventListener('scroll', handleScroll, { capture: true })
+      document.removeEventListener('mousedown', handlePointerDownOutside)
+    }
+  }, [open])
+
+  // Persist conversation (never persist open state across reloads so Copilot never obstructs page content)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, messages: messages.slice(-40) }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages: messages.slice(-40) }))
     } catch {
       // ignore
     }
-  }, [open, messages])
+  }, [messages])
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -501,6 +563,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
         <AnimatePresence>
           {open && (
             <motion.div
+              ref={panelRef}
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -515,7 +578,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
         </AnimatePresence>
       ) : (
         open && (
-          <div role="dialog" aria-label="Resume Pro AI Assistant" className={dialogClassName}>
+          <div ref={panelRef} role="dialog" aria-label="Resume Pro AI Assistant" className={dialogClassName}>
             {dialogContent}
           </div>
         )

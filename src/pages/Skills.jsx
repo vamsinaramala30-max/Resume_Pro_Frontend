@@ -109,15 +109,13 @@ export default function Skills() {
     setMigrationWarning('');
 
     try {
-      const [dashOut, histOut, catOut, profOut, resOut] = await Promise.allSettled([
+      const [dashOut, profOut, resOut] = await Promise.allSettled([
         apiGetAssessmentDashboard(),
-        apiGetAssessmentHistory(),
-        apiGetAssessmentCatalog(),
         apiGetCareerProfile(),
         apiGetMyResumes({ token }),
       ]);
 
-      const authErr = [dashOut, histOut, catOut, profOut, resOut].some(
+      const authErr = [dashOut, profOut, resOut].some(
         (r) => r.status === 'rejected' && r.reason?.status === 401
       );
       if (authErr) {
@@ -125,31 +123,32 @@ export default function Skills() {
         return;
       }
 
-      if (dashOut.status === 'fulfilled') {
-        setDashboard(dashOut.value);
-      } else if (dashOut.reason?.code === 'ASSESSMENT_MIGRATION_REQUIRED') {
-        setMigrationWarning(dashOut.reason.message);
-      } else if (profOut.status === 'rejected' && resOut.status === 'rejected') {
-        setError(dashOut.reason?.message || 'Unable to load skill assessments right now.');
-        return;
-      }
-
-      if (histOut.status === 'fulfilled') {
-        setHistory(histOut.value?.history || []);
-      }
-
-      if (catOut.status === 'fulfilled') {
-        setCatalog({
-          categories: catOut.value?.categories || [],
-          skills: catOut.value?.skills || [],
-        });
-      }
-
       if (profOut.status === 'fulfilled') {
         setProfile(profOut.value?.profile || null);
       }
       if (resOut.status === 'fulfilled') {
         setResumes(Array.isArray(resOut.value) ? resOut.value : []);
+      }
+
+      if (dashOut.status === 'fulfilled') {
+        setDashboard(dashOut.value);
+        const [histOut, catOut] = await Promise.allSettled([
+          apiGetAssessmentHistory(),
+          apiGetAssessmentCatalog(),
+        ]);
+        if (histOut.status === 'fulfilled') {
+          setHistory(histOut.value?.history || []);
+        }
+        if (catOut.status === 'fulfilled') {
+          setCatalog({
+            categories: catOut.value?.categories || [],
+            skills: catOut.value?.skills || [],
+          });
+        }
+      } else if (dashOut.reason?.code === 'ASSESSMENT_MIGRATION_REQUIRED') {
+        setMigrationWarning(dashOut.reason.message);
+      } else {
+        setError(dashOut.reason?.message || 'Unable to load skill assessments right now.');
       }
     } finally {
       setLoading(false);

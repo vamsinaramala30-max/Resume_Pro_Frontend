@@ -389,7 +389,7 @@ export default function WorkspaceToolbar({
             {moreOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card shadow-card-hover p-1.5 z-50 space-y-0.5"
+                className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card ring-1 ring-black/5 dark:ring-white/10 shadow-elevation-4 p-1.5 z-50 space-y-0.5"
               >
                 <button
                   type="button"

@@ -75,10 +75,10 @@ export function SectionTabs({ items = [], ariaLabel = 'Section navigation', clas
             to={item.to}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors min-h-[36px]',
+              'inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors min-h-[36px]',
               active
                 ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted hover:text-foreground hover:bg-surface-hover',
+                : 'text-foreground/75 hover:text-foreground hover:bg-surface-hover',
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}

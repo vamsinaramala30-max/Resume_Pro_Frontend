@@ -19,7 +19,7 @@ import {
 } from '../components/ui/MotionPrimitives.jsx';
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js';
 
-function ScaledTemplateThumb({ templateId, onClick }) {
+function ScaledTemplateThumb({ templateId, onClick, className = 'mb-4', overlay = null }) {
   const hostRef = useRef(null);
   const [scale, setScale] = useState(0.36);
 
@@ -40,7 +40,7 @@ function ScaledTemplateThumb({ templateId, onClick }) {
   return (
     <div
       ref={hostRef}
-      className="relative rounded-xl border border-border bg-surface overflow-hidden mb-4 cursor-pointer h-[260px] sm:h-[300px]"
+      className={`relative rounded-xl border border-border bg-white overflow-hidden cursor-pointer h-[260px] sm:h-[300px] ${className}`}
       onClick={onClick}
     >
       <div
@@ -57,6 +57,7 @@ function ScaledTemplateThumb({ templateId, onClick }) {
           elementId={`template-thumb-${templateId}`}
         />
       </div>
+      {overlay}
     </div>
   );
 }
@@ -233,57 +234,64 @@ export default function Templates() {
             </button>
           );
 
-          const renderSpecimenCard = (t, index) => {
+          const renderSpecimenCard = (t, index, { allowTilt = true } = {}) => {
             const sample = TEMPLATE_SAMPLES[t.id] || {};
             const isLocked = t.premium && !isPremium;
-            return (
-              <SpatialTiltSurface maxTilt={1.7} className="h-full">
-                <div className="group relative h-full flex flex-col rounded-2xl border border-border bg-card shadow-card p-5 hover:border-primary/45 transition-colors overflow-hidden">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] tabular-nums text-muted">
-                        No. {String(index + 1).padStart(2, '0')}
-                      </span>
-                      {renderTierPill(t)}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setPreviewTemplate(t)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary/40 cursor-pointer"
-                    >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview
-                    </button>
+            const cardInner = (
+              <div className="group relative h-full flex flex-col rounded-2xl border border-border bg-card shadow-card p-5 hover:border-primary/45 transition-colors overflow-hidden">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] tabular-nums text-muted">
+                      No. {String(index + 1).padStart(2, '0')}
+                    </span>
+                    {renderTierPill(t)}
                   </div>
 
-                  <div className="relative">
-                    <ScaledTemplateThumb
-                      templateId={t.id}
-                      onClick={() => setPreviewTemplate(t)}
-                    />
-                    {isLocked && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTemplate(t)}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary/40 cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview
+                  </button>
+                </div>
+
+                <ScaledTemplateThumb
+                  templateId={t.id}
+                  onClick={() => setPreviewTemplate(t)}
+                  overlay={
+                    isLocked ? (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/50 to-transparent flex items-center justify-between text-white">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                           <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
                         </span>
-                        <span className="text-[11px] text-white/80">Tap to preview</span>
+                        <span className="text-[11px] text-white/85">Tap to preview</span>
                       </div>
-                    )}
-                  </div>
+                    ) : null
+                  }
+                />
 
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h2 className="text-base font-medium text-foreground group-hover:text-primary-text transition-colors">
-                        {t.label}
-                      </h2>
-                      <p className="text-xs text-muted mt-1 leading-relaxed">
-                        {t.tagline || sample.tagline}
-                      </p>
-                    </div>
-                    {renderUseButton(t, isLocked)}
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <h2 className="text-base font-medium text-foreground group-hover:text-primary-text transition-colors">
+                      {t.label}
+                    </h2>
+                    <p className="text-xs text-muted mt-1 leading-relaxed">
+                      {t.tagline || sample.tagline}
+                    </p>
                   </div>
+                  {renderUseButton(t, isLocked)}
                 </div>
+              </div>
+            );
+            return allowTilt ? (
+              <SpatialTiltSurface key={t.id} maxTilt={1.7} className="h-full">
+                {cardInner}
               </SpatialTiltSurface>
+            ) : (
+              <div key={t.id} className="h-full">
+                {cardInner}
+              </div>
             );
           };
 
@@ -299,7 +307,7 @@ export default function Templates() {
                 tabletCols={2}
                 mobileCols={1}
               >
-                {templatesToShow.map((t, idx) => renderSpecimenCard(t, idx))}
+                {templatesToShow.map((t, idx) => renderSpecimenCard(t, idx, { allowTilt: false }))}
               </InteractiveCarousel>
             ) : (
               <div className="space-y-8">
@@ -310,16 +318,19 @@ export default function Templates() {
                       <div className="lg:col-span-7 relative rounded-xl border border-border/80 atelier-dot-grid p-3 sm:p-4">
                         <ScaledTemplateThumb
                           templateId={leadTemplate.id}
+                          className="mb-0"
                           onClick={() => setPreviewTemplate(leadTemplate)}
+                          overlay={
+                            leadLocked ? (
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/50 to-transparent flex items-center justify-between text-white">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                                  <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
+                                </span>
+                                <span className="text-[11px] text-white/85">Tap to inspect full sheet</span>
+                              </div>
+                            ) : null
+                          }
                         />
-                        {leadLocked && (
-                          <div className="pointer-events-none absolute inset-x-3 bottom-7 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                              <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
-                            </span>
-                            <span className="text-[11px] text-white/80">Tap to inspect full sheet</span>
-                          </div>
-                        )}
                       </div>
 
                       <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
@@ -366,7 +377,7 @@ export default function Templates() {
                 {restTemplates.length > 0 && (
                   <StaggerGrid
                     stagger={0.045}
-                    once={false}
+                    once={true}
                     className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
                   >
                     {restTemplates.map((t, idx) => (
@@ -384,7 +395,7 @@ export default function Templates() {
           }
 
           return (
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${filter}-${viewMode}`}
                 initial={{ opacity: 0, y: 8 }}

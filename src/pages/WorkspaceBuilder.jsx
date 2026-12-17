@@ -37,6 +37,7 @@ import {
   apiSaveResume,
   apiUpdateResume,
 } from '../lib/apiResume.js';
+import { notifySectionChange } from '../lib/navigation.js';
 import { apiGetAssessmentGate } from '../lib/apiAssessment.js';
 import { apiGetCareerProfile } from '../lib/apiCareer.js';
 import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
@@ -1112,7 +1113,10 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             <select
               id="mobile-section-jump"
               value={activeSection}
-              onChange={(e) => setActiveSection(e.target.value)}
+              onChange={(e) => {
+                notifySectionChange({ source: 'builder-section', id: e.target.value });
+                setActiveSection(e.target.value);
+              }}
               className="flex min-h-[44px] w-full rounded-xl border border-border bg-card px-3.5 py-2 text-base font-bold text-foreground shadow-card"
             >
               {SECTIONS.map((sec) => (
@@ -1144,11 +1148,14 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                     id={`tab-${sec.id}`}
                     aria-selected={active}
                     aria-controls={`panel-${sec.id}`}
-                    onClick={() => setActiveSection(sec.id)}
-                    className={`relative inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-medium whitespace-nowrap border transition-colors ${
+                    onClick={() => {
+                      notifySectionChange({ source: 'builder-section', id: sec.id });
+                      setActiveSection(sec.id);
+                    }}
+                    className={`relative inline-flex min-h-[38px] sm:min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-medium whitespace-nowrap border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       active
                         ? 'text-primary-foreground border-primary'
-                        : 'bg-card text-muted border-border hover:text-foreground hover:bg-surface-hover'
+                        : 'bg-card text-foreground/80 border-border hover:text-foreground hover:bg-surface-hover'
                     }`}
                   >
                     {active &&

@@ -52,14 +52,22 @@ export default function CareerDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [res, gateRes, assessRes] = await Promise.all([
-        apiGetCareerDashboard(),
-        apiGetAssessmentGate().catch(() => null),
-        apiGetAssessmentDashboard().catch(() => null),
-      ]);
+      const res = await apiGetCareerDashboard();
       setData(res);
-      if (gateRes) setAssessmentGate(gateRes?.gate ?? gateRes);
-      if (assessRes) setAssessmentSummary(assessRes.summary || null);
+      if (!res?.assessmentMigrationRequired) {
+        const [gateRes, assessRes] = await Promise.all([
+          apiGetAssessmentGate(),
+          apiGetAssessmentDashboard().catch((err) => {
+            if (err?.code === 'ASSESSMENT_MIGRATION_REQUIRED') return { migrationRequired: true };
+            throw err;
+          }),
+        ]);
+        if (gateRes) setAssessmentGate(gateRes?.gate ?? gateRes);
+        if (assessRes?.summary) setAssessmentSummary(assessRes.summary);
+      } else {
+        setAssessmentGate(null);
+        setAssessmentSummary(null);
+      }
     } catch (err) {
       if (err?.status === 401) {
         navigate('/auth');
@@ -87,7 +95,10 @@ export default function CareerDashboard() {
   return (
     <div className="w-full min-h-[75vh] py-4 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <CareerWorkspaceNav migrationRequired={Boolean(data?.migrationRequired)} />
+        <CareerWorkspaceNav
+          migrationRequired={Boolean(data?.migrationRequired)}
+          assessmentMigrationRequired={Boolean(data?.assessmentMigrationRequired)}
+        />
 
         {loading ? (
           <PageSkeleton cards={4} rows={2} />

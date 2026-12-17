@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { readJSON, STORAGE_KEYS } from '../lib/storage.js';
-import { updateAuthUser, clearAuthSession, useAuth } from '../lib/authStore.js';
+import { updateAuthUser, clearAuthSession, hasSessionHint, useAuth } from '../lib/authStore.js';
 import { refreshAccessToken } from '../lib/apiClient.js';
 import { apiMe } from '../lib/api.js';
 
@@ -19,7 +19,7 @@ export default function AuthGuard({ children }) {
       let auth = readJSON(STORAGE_KEYS.auth, null);
       let activeToken = auth?.token || liveToken;
 
-      if (!activeToken) {
+      if (!activeToken && hasSessionHint()) {
         activeToken = await refreshAccessToken();
         if (!mounted) return;
         auth = readJSON(STORAGE_KEYS.auth, null);

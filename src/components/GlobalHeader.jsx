@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, LayoutGroup, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion'
 import { isMotionDomAvailable } from '../lib/motionConfig.js'
 import { isPremiumUser } from '../lib/premium.js'
+import { useAuth } from '../lib/authStore.js'
+import { readJSON, STORAGE_KEYS } from '../lib/storage.js'
 import { apiListApplications, apiListInterviews } from '../lib/apiCareer.js'
 import { getDueReminders } from '../lib/career/careerHelpers.js'
 import { MAIN_NAV_ITEMS, GUEST_NAV_ITEMS, isNavItemActive } from '../lib/navigation.js'
@@ -59,7 +61,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
       exit="exit"
       role="region"
       aria-label="Notifications"
-      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-border bg-card shadow-card-hover overflow-hidden z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-border bg-card ring-1 ring-black/5 dark:ring-white/10 shadow-elevation-4 overflow-hidden z-50"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-card">
         <h3 className="font-medium text-sm text-foreground">Notifications</h3>
@@ -102,7 +104,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
                 if (notif.link) onSelectNotification?.(notif.link)
               }}
               className={`w-full text-left p-4 hover:bg-surface-hover cursor-pointer transition-colors relative ${
-                !notif.read ? 'bg-primary/5' : ''
+                !notif.read ? 'bg-primary/10 border-l-2 border-l-primary' : ''
               }`}
             >
               <div className="flex items-start gap-3">
@@ -125,7 +127,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
   )
 }
 
-function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
+function UserMenuDropdown({ user, isPremium, currentPath, onLogout, onClose }) {
   const menuItems = [
     { to: '/career', label: 'Home Dashboard', icon: LayoutDashboard },
     { to: '/career/profile', label: 'Career Profile', icon: UserCheck },
@@ -149,13 +151,13 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
       exit="exit"
       role="menu"
       aria-label="Account menu"
-      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-hover z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-xl border border-border bg-card ring-1 ring-black/5 dark:ring-white/10 p-1.5 shadow-elevation-4 z-50"
     >
-      <div className="border-b border-border px-3 py-2.5 mb-1">
+      <div className="rounded-lg border border-border/70 bg-surface px-3 py-2.5 mb-1.5">
         <div className="text-sm font-medium text-foreground truncate">{user?.name || 'User Profile'}</div>
         <div className="text-xs text-muted truncate mt-0.5">{user?.email}</div>
         {isPremium && (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-primary/15 border border-primary/30 px-2 py-0.5 text-[11px] font-medium text-primary-text">
             <Star className="h-3 w-3 text-primary-text" aria-hidden="true" />
             Premium Member
           </div>
@@ -163,18 +165,31 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
       </div>
 
       <div className="space-y-0.5">
-        {menuItems.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            role="menuitem"
-            onClick={onClose}
-            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground/85 hover:bg-surface-hover hover:text-foreground transition-colors group min-h-[38px]"
-          >
-            <item.icon className="h-4 w-4 text-muted group-hover:text-foreground transition-colors shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.label}</span>
-          </Link>
-        ))}
+        {menuItems.map((item) => {
+          const isActive = currentPath === item.to
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              role="menuitem"
+              aria-current={isActive ? 'page' : undefined}
+              onClick={onClose}
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors group min-h-[40px] ${
+                isActive
+                  ? 'bg-surface-hover text-foreground font-medium border-l-2 border-primary'
+                  : 'text-foreground/85 hover:bg-surface-hover hover:text-foreground'
+              }`}
+            >
+              <item.icon
+                className={`h-4 w-4 transition-colors shrink-0 ${
+                  isActive ? 'text-primary-text' : 'text-muted group-hover:text-foreground'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          )
+        })}
       </div>
 
       <div className="border-t border-border mt-1 pt-1">
@@ -209,7 +224,7 @@ function UserAvatar({ user, onClick, active }) {
       onClick={onClick}
       aria-expanded={active}
       aria-haspopup="menu"
-      className={`group relative flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground transition-colors cursor-pointer ring-offset-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden ${
+      className={`group relative flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary text-xs font-semibold text-primary-foreground shadow-sm transition-colors cursor-pointer ring-offset-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden ${
         active ? 'ring-2 ring-primary' : 'hover:bg-primary-hover'
       }`}
       aria-label="Toggle user panel"
@@ -219,10 +234,10 @@ function UserAvatar({ user, onClick, active }) {
           src={user.avatar}
           alt={user?.name || 'User avatar'}
           onError={() => setImgError(true)}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover bg-surface-elevated"
         />
       ) : (
-        <span className="relative z-10">{initial}</span>
+        <span className="relative z-10 select-none">{initial}</span>
       )}
     </button>
   )
@@ -251,14 +266,19 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
   const isPremium = isPremiumUser(user)
 
+  const { token: liveToken } = useAuth()
+  const authToken = liveToken || readJSON(STORAGE_KEYS.auth, null)?.token || null
+
   useEffect(() => {
     let active = true
-    if (!userId) {
+    if (!userId || !authToken) {
       setNotifications([])
-      try {
-        localStorage.removeItem('royalNotifications')
-      } catch {
-        // ignore storage errors
+      if (!userId) {
+        try {
+          localStorage.removeItem('royalNotifications')
+        } catch {
+          // ignore storage errors
+        }
       }
       return () => { active = false }
     }
@@ -309,7 +329,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
       active = false
       window.clearInterval(intervalId)
     }
-  }, [userId])
+  }, [userId, authToken])
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -378,10 +398,10 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
+      className={`fixed top-0 inset-x-0 z-50 border-b bg-card transition-[background-color,border-color,box-shadow] duration-200 ${
         scrolled
-          ? 'border-border bg-card/98 shadow-card backdrop-blur-md'
-          : 'border-border/80 bg-card/95 backdrop-blur-sm'
+          ? 'border-border shadow-card'
+          : 'border-border/80'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1360px] w-full items-center justify-between px-3 min-[360px]:px-4 sm:px-6 lg:px-8 gap-1.5 min-[360px]:gap-2">
@@ -538,6 +558,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                   <UserMenuDropdown
                     user={user}
                     isPremium={isPremium}
+                    currentPath={location.pathname}
                     onLogout={onLogout}
                     onClose={() => setUserMenuOpen(false)}
                   />
@@ -578,12 +599,39 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="border-t border-border bg-card lg:hidden overflow-hidden"
+            className="border-t border-border bg-card shadow-elevation-4 lg:hidden overflow-hidden"
           >
             <nav
               aria-label="Mobile navigation"
-              className="flex flex-col p-3 sm:p-4 gap-1 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain"
+              className="flex flex-col p-3 sm:p-4 gap-1 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain"
             >
+              {user && (
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-surface p-3 hover:bg-surface-hover transition-colors"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary text-sm font-semibold text-primary-foreground overflow-hidden">
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={user?.name || 'User'} className="h-full w-full object-cover bg-surface-elevated" />
+                    ) : (
+                      <span>{user?.name ? user.name.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U'}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-medium text-foreground truncate">{user?.name || 'User Profile'}</span>
+                      {isPremium && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-primary/15 border border-primary/30 px-1.5 py-0.5 text-[10px] font-medium text-primary-text shrink-0">
+                          PRO
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted truncate">{user?.email}</p>
+                  </div>
+                </Link>
+              )}
+
               {navLinks.map((link) => {
                 const isActive = isNavItemActive(link, location.pathname)
                 const Icon = link.icon
@@ -591,11 +639,12 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                   <Link
                     key={link.to}
                     to={link.to}
+                    onClick={() => setMobileMenuOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors min-h-[44px] ${
                       isActive
-                        ? 'bg-surface-hover text-foreground font-medium'
-                        : 'text-muted hover:bg-surface-hover hover:text-foreground'
+                        ? 'bg-surface-hover text-foreground font-medium border-l-2 border-primary'
+                        : 'text-foreground/85 hover:bg-surface-hover hover:text-foreground'
                     }`}
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary-text' : 'text-muted'}`} aria-hidden="true" />
@@ -606,29 +655,34 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
               {user ? (
                 <div className="mt-2 pt-2 border-t border-border flex flex-col gap-1">
-                  <Link
-                    to="/career/documents"
-                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
-                  >
-                    <FolderOpen className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
-                    <span>Documents</span>
-                  </Link>
-                  <Link
-                    to="/profile"
-                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
-                  >
-                    <User className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
-                    <span>Account Profile</span>
-                  </Link>
-                  <Link
-                    to="/settings"
-                    className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-foreground transition-colors min-h-[44px]"
-                  >
-                    <Settings className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
-                    <span>Settings</span>
-                  </Link>
+                  {[
+                    { to: '/career/documents', label: 'Documents', icon: FolderOpen },
+                    { to: '/profile', label: 'Account Profile', icon: User },
+                    { to: '/settings', label: 'Settings', icon: Settings },
+                  ].map((item) => {
+                    const isActive = location.pathname === item.to
+                    const Icon = item.icon
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors min-h-[44px] ${
+                          isActive
+                            ? 'bg-surface-hover text-foreground border-l-2 border-primary'
+                            : 'text-foreground/85 hover:bg-surface-hover hover:text-foreground'
+                        }`}
+                      >
+                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary-text' : 'text-muted'}`} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </Link>
+                    )
+                  })}
                   <Link
                     to={isPremium ? '/premium/dashboard' : '/plans'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-current={location.pathname === (isPremium ? '/premium/dashboard' : '/plans') ? 'page' : undefined}
                     className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-primary-text hover:bg-primary/10 transition-colors min-h-[44px]"
                   >
                     {isPremium ? (
@@ -644,7 +698,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                       setMobileMenuOpen(false)
                       onLogout()
                     }}
-                    className="mt-1 flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-error hover:bg-error/10 transition-colors min-h-[44px] text-left"
+                    className="mt-1 flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-error hover:bg-error/10 transition-colors min-h-[44px] text-left cursor-pointer"
                   >
                     <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Sign Out</span>
@@ -653,6 +707,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
               ) : (
                 <Link
                   to="/auth"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors min-h-[44px]"
                 >
                   Sign In
