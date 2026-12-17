@@ -48,17 +48,17 @@ function withDomStubs() {
   };
 }
 
-test('App routes and resume-creation gate integrations are wired across pages', () => {
+test('App routes, chatbot suppression, and optional career guidance integrations are wired across pages', () => {
   const appSource = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/App.jsx'), 'utf8');
   assert.ok(appSource.includes("path=\"/skills/onboarding\""));
   assert.ok(appSource.includes("path=\"/skills/assess/:skillId\""));
   assert.ok(appSource.includes("path=\"/skills/attempt/:attemptId\""));
   assert.ok(appSource.includes("path=\"/skills/results/:attemptId\""));
-  assert.ok(appSource.includes('apiGetAssessmentGate'));
+  assert.ok(appSource.includes('isAssessmentRunRoute'));
+  assert.ok(appSource.includes('!isAuthRoute && !isAssessmentRunRoute'));
 
   for (const rel of [
     'src/pages/MyResumes.jsx',
-    'src/pages/WorkspaceBuilder.jsx',
     'src/pages/career/CareerDashboard.jsx',
     'src/pages/career/CareerProfile.jsx',
   ]) {
@@ -67,8 +67,8 @@ test('App routes and resume-creation gate integrations are wired across pages', 
   }
 
   const builderSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/pages/WorkspaceBuilder.jsx'), 'utf8');
-  assert.ok(builderSrc.includes('SKILL_ASSESSMENT_REQUIRED'));
-  assert.ok(builderSrc.includes('AssessmentGateNotice'));
+  assert.ok(!builderSrc.includes('variant="blocking"'), 'WorkspaceBuilder must never block resume editing behind assessment gate');
+  assert.ok(builderSrc.includes('AddVerifiedSkillsModal'));
 });
 
 test('AssessmentGateNotice, AssessmentCharts, QuestionRenderer, and Assessment pages SSR cleanly', async () => {
@@ -114,38 +114,63 @@ test('AssessmentGateNotice, AssessmentCharts, QuestionRenderer, and Assessment p
       ScoreHistoryTrendChart,
     } = chartsMod;
 
-    // 1. Unlocked gate renders nothing
+    // 1. Unlocked gate with onboarding completed and no pending items renders nothing
     const unlockedHtml = renderToStaticMarkup(
       React.createElement(
         MemoryRouter,
         null,
-        React.createElement(AssessmentGateNotice, { gate: { unlocked: true }, variant: 'blocking' })
+        React.createElement(AssessmentGateNotice, {
+          gate: { unlocked: true, onboardingCompleted: true, pendingSkills: [], failedSkills: [] },
+        })
       )
     );
     assert.equal(unlockedHtml, '');
 
-    // 2. Locked gate renders actionable onboarding/assessment prompt
-    const blockedHtml = renderToStaticMarkup(
+    // 2. Non-blocking optional banner renders actionable skill guidance when requested
+    const bannerHtml = renderToStaticMarkup(
       React.createElement(
         MemoryRouter,
         null,
         React.createElement(AssessmentGateNotice, {
           gate: {
-            unlocked: false,
+            unlocked: true,
             onboardingCompleted: true,
             requiredTotal: 2,
             requiredCompleted: 1,
             pendingSkills: [{ skillId: 'sk-1', skillName: 'Python', status: 'pending' }],
             failedSkills: [],
-            message: 'Complete Python assessment to unlock your first resume.',
+            message: 'Optional assessment recommendation.',
           },
-          variant: 'blocking',
+          showPendingWhenUnlocked: true,
         })
       )
     );
-    assert.ok(blockedHtml.includes('Complete Your Required Skill Assessment'));
-    assert.ok(blockedHtml.includes('Python'));
-    assert.ok(blockedHtml.includes('1 / 2 completed'));
+    assert.ok(bannerHtml.includes('Optional Skill Verification'));
+    assert.ok(bannerHtml.includes('Python'));
+    assert.ok(bannerHtml.includes('1/2 verified'));
+
+    // 2b. Shuffled MCQ options display positional A, B letters regardless of underlying option id
+    const shuffledMcqHtml = renderToStaticMarkup(
+      React.createElement(QuestionRenderer, {
+        question: {
+          questionId: 'q-mcq-1',
+          difficulty: 'beginner',
+          questionType: 'mcq',
+          topicName: 'Syntax',
+          prompt: 'Which option is listed first after shuffle?',
+          scoringWeight: 1,
+          responseFormat: 'single_choice',
+          options: [
+            { id: 'c', text: 'Shuffled first option' },
+            { id: 'a', text: 'Shuffled second option' },
+          ],
+        },
+        answerPayload: {},
+        onChangeAnswer: () => {},
+      })
+    );
+    assert.ok(shuffledMcqHtml.includes('Shuffled first option'));
+    assert.ok(shuffledMcqHtml.includes('>A<') && shuffledMcqHtml.includes('>B<'));
 
     // 3. Empty charts never render fabricated percentages
     const emptyChartHtml = renderToStaticMarkup(React.createElement(SkillScoresChart, { items: [] }));

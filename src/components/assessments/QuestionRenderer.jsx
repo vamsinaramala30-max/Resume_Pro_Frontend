@@ -85,8 +85,9 @@ export default function QuestionRenderer({
       {format === 'single_choice' && (
         <fieldset className="space-y-2.5">
           <legend className="sr-only">Choose one option</legend>
-          {(question.options || []).map((opt) => {
+          {(question.options || []).map((opt, idx) => {
             const active = selectedId === opt.id;
+            const visualLetter = String.fromCharCode(65 + (idx % 26));
             return (
               <label
                 key={opt.id}
@@ -112,7 +113,7 @@ export default function QuestionRenderer({
                   }`}
                   aria-hidden="true"
                 >
-                  {active ? <CircleDot className="h-3.5 w-3.5" /> : opt.id.toUpperCase()}
+                  {active ? <CircleDot className="h-3.5 w-3.5" /> : visualLetter}
                 </span>
                 <span className="text-sm text-foreground leading-relaxed flex-1">
                   {opt.text}
@@ -129,8 +130,9 @@ export default function QuestionRenderer({
           <legend className="text-xs font-semibold text-muted mb-1">
             Select all options that apply (partial credit with penalty for incorrect choices):
           </legend>
-          {(question.options || []).map((opt) => {
+          {(question.options || []).map((opt, idx) => {
             const active = selectedIds.includes(opt.id);
+            const visualLetter = String.fromCharCode(65 + (idx % 26));
             return (
               <label
                 key={opt.id}
@@ -154,7 +156,7 @@ export default function QuestionRenderer({
                   }`}
                   aria-hidden="true"
                 >
-                  {active ? <CheckSquare className="h-3.5 w-3.5" /> : opt.id.toUpperCase()}
+                  {active ? <CheckSquare className="h-3.5 w-3.5" /> : visualLetter}
                 </span>
                 <span className="text-sm text-foreground leading-relaxed flex-1">
                   {opt.text}

@@ -59,7 +59,7 @@ export default function MyResumes() {
         apiGetAssessmentGate().catch(() => null),
       ]);
       setResumes(Array.isArray(data) ? data : []);
-      if (gateRes) setGate(gateRes);
+      if (gateRes) setGate(gateRes?.gate || gateRes);
     } catch (err) {
       if (err.status === 401) {
         navigate('/auth');
@@ -72,15 +72,6 @@ export default function MyResumes() {
   }, [token, navigate]);
 
   const handleCreateNewResume = () => {
-    if (gate && !gate.unlocked) {
-      addToast(
-        'error',
-        'Skill Assessment Required',
-        gate.message || 'Complete Career Onboarding and pass your required skill assessment before creating your first resume.',
-      );
-      navigate(gate.redirectTo || (gate.onboardingCompleted ? '/skills' : '/skills/onboarding'));
-      return;
-    }
     navigate('/builder', { state: { fresh: true } });
   };
 

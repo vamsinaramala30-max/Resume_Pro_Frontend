@@ -101,8 +101,8 @@ test('AssessmentGateNotice & SkillsSection render pending/assessed/supported sta
     const AssessmentGateNotice = gateMod.default;
     const SkillsSection = skillsMod.default;
 
-    const lockedGate = {
-      unlocked: false,
+    const optionalBanner = {
+      unlocked: true,
       onboardingCompleted: true,
       requiredTotal: 2,
       requiredCompleted: 1,
@@ -110,18 +110,30 @@ test('AssessmentGateNotice & SkillsSection render pending/assessed/supported sta
       requiredFailed: 0,
       pendingSkills: [{ skillId: 'sk-react', skillName: 'React', status: 'pending' }],
       failedSkills: [],
-      message: 'Complete React assessment to unlock first resume creation.',
+      message: 'Optional assessment recommendation for React.',
     };
 
-    const blockingHtml = renderToStaticMarkup(
+    const hiddenByDefaultHtml = renderToStaticMarkup(
       React.createElement(
         MemoryRouter,
         null,
-        React.createElement(AssessmentGateNotice, { gate: lockedGate, variant: 'blocking' })
+        React.createElement(AssessmentGateNotice, { gate: optionalBanner })
       )
     );
-    assert.match(blockingHtml, /Take React Assessment/);
-    assert.match(blockingHtml, /\/skills\/assess\/sk-react/);
+    assert.equal(hiddenByDefaultHtml, '');
+
+    const bannerWithPendingHtml = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(AssessmentGateNotice, {
+          gate: optionalBanner,
+          showPendingWhenUnlocked: true,
+        })
+      )
+    );
+    assert.match(bannerWithPendingHtml, /Assess React/);
+    assert.match(bannerWithPendingHtml, /\/skills\/assess\/sk-react/);
 
     const unlockedWithPending = {
       unlocked: true,
@@ -145,9 +157,9 @@ test('AssessmentGateNotice & SkillsSection render pending/assessed/supported sta
         })
       )
     );
-    assert.match(pendingBannerHtml, /Pending Skill Assessment Requirements/);
+    assert.match(pendingBannerHtml, /Optional Skill Verification/);
     assert.match(pendingBannerHtml, /React/);
-    assert.match(pendingBannerHtml, /Existing resumes stay unlocked/);
+    assert.match(pendingBannerHtml, /continue building resumes freely/);
 
     const skillsHtml = renderToStaticMarkup(
       React.createElement(

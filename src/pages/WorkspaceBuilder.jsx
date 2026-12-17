@@ -24,6 +24,8 @@ import { applyCareerProfileToResume } from '../lib/career/careerHelpers.js';
 import {
   DEFAULT_SECTION_ORDER,
   createEmptyResumeV2,
+  newSkillGroup,
+  syncSkillGroupEntries,
   normalizeResumePayload,
   newCustomSection,
 } from '../lib/resume/schemaV2.js';
@@ -37,9 +39,8 @@ import {
   apiSaveResume,
   apiUpdateResume,
 } from '../lib/apiResume.js';
-import { apiGetAssessmentGate } from '../lib/apiAssessment.js';
 import { apiGetCareerProfile } from '../lib/apiCareer.js';
-import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
+import AddVerifiedSkillsModal from '../components/assessments/AddVerifiedSkillsModal.jsx';
 import { apiAIImprove, apiAISummary, apiAISkills, apiAIUsage, apiAIDeterministic, apiUploadAvatar } from '../lib/api.js';
 import { applyApprovedSkillSuggestions, splitBulletLines } from '../lib/ai/tailorHelpers.js';
 import { getPageDimensions } from '../lib/resumeConfig.js';
@@ -174,8 +175,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const [cloudError, setCloudError] = useState('');
   const [syncState, setSyncState] = useState('local'); // 'local' | 'dirty' | 'saving' | 'saved' | 'error'
   const [lastSavedAt, setLastSavedAt] = useState(null);
-  const [gateState, setGateState] = useState(null);
-  const [checkingGate, setCheckingGate] = useState(Boolean(token) && !routeResumeId);
+  const [verifiedSkillsModalOpen, setVerifiedSkillsModalOpen] = useState(false);
   const [careerProfile, setCareerProfile] = useState(null);
   const [careerSkillEvidence, setCareerSkillEvidence] = useState(null);
 
@@ -195,7 +195,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [loadingCloud, checkingGate, cloudError]);
+  }, [loadingCloud, cloudError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,28 +218,6 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       cancelled = true;
     };
   }, [token]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!token || routeResumeId) {
-      setCheckingGate(false);
-      return;
-    }
-    setCheckingGate(true);
-    apiGetAssessmentGate()
-      .then((res) => {
-        if (!cancelled) setGateState(res);
-      })
-      .catch(() => {
-        if (!cancelled) setGateState(null);
-      })
-      .finally(() => {
-        if (!cancelled) setCheckingGate(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, routeResumeId]);
 
   const [pdfBusy, setPdfBusy] = useState(false);
   const [docxBusy, setDocxBusy] = useState(false);
@@ -1055,25 +1033,6 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     );
   }
 
-  if (checkingGate && !routeResumeId) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center gap-3 text-muted">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <span>Verifying skill assessment eligibility...</span>
-      </div>
-    );
-  }
-
-  if (!routeResumeId && gateState && !gateState.unlocked) {
-    return (
-      <AssessmentGateNotice
-        gate={gateState}
-        variant="blocking"
-        onBack={() => navigate('/skills')}
-      />
-    );
-  }
-
   if (cloudError && routeResumeId) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center px-4">
@@ -1300,6 +1259,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
                 onMoveItem={moveItem}
                 aiBusyKey={aiBusyKey}
                 onAiSuggestSkills={handleAiSuggestSkills}
+                onImportVerifiedSkills={token ? () => setVerifiedSkillsModalOpen(true) : null}
               />
             )}
 
@@ -1591,6 +1551,42 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
             onClose={() => setSkillsModal((prev) => ({ ...prev, open: false }))}
           />
         </Suspense>
+      )}
+
+      {verifiedSkillsModalOpen && (
+        <AddVerifiedSkillsModal
+          open={verifiedSkillsModalOpen}
+          onClose={() => setVerifiedSkillsModalOpen(false)}
+          activeResumeId={resumeId || 'draft'}
+          activeResumeTitle={title || 'Current Resume'}
+          onApplyToActiveResume={(chosenObjects) => {
+            setData((prev) => {
+              const groups = [...(prev.skills || [])];
+              const existingTokens = new Set(
+                groups.flatMap((g) => (g.items || []).map((s) => String(s).trim().toLowerCase()))
+              );
+              const byCat = new Map();
+              for (const item of chosenObjects) {
+                const tokenKey = String(item.name || '').trim().toLowerCase();
+                if (!tokenKey || existingTokens.has(tokenKey)) continue;
+                const cat = item.categoryName || 'Verified Skills';
+                if (!byCat.has(cat)) byCat.set(cat, []);
+                byCat.get(cat).push(item.name);
+              }
+              for (const [cat, names] of byCat.entries()) {
+                const idx = groups.findIndex(
+                  (g) => String(g.category || '').trim().toLowerCase() === cat.toLowerCase()
+                );
+                if (idx >= 0) {
+                  groups[idx] = syncSkillGroupEntries(groups[idx], [...(groups[idx].items || []), ...names]);
+                } else {
+                  groups.push(syncSkillGroupEntries(newSkillGroup(cat), names));
+                }
+              }
+              return { ...prev, skills: groups };
+            }, true);
+          }}
+        />
       )}
 
       <FloatingContextDock

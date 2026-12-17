@@ -96,3 +96,12 @@ export async function apiImportResumeFile({ file, token } = {}) {
 export async function apiGetResumeTemplates() {
   return apiRequest('/resume/templates', { method: 'GET' });
 }
+
+export async function apiApplyVerifiedSkillsToResume({ token, id, skillIds = [] }) {
+  return apiRequest(`/resume/${encodeURIComponent(id)}/apply-verified-skills`, {
+    method: 'POST',
+    token,
+    auth: true,
+    body: { skillIds },
+  });
+}

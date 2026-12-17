@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Loader2, Plus, Sparkles, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Plus, Sparkles, AlertCircle, ShieldCheck } from 'lucide-react';
 import { EditorInput, ReorderableItemCard } from '../SectionFormControls.jsx';
 import TagInput from '../../resume/TagInput.jsx';
 import {
@@ -23,6 +23,7 @@ export default function SkillsSection({
   onMoveItem,
   aiBusyKey = '',
   onAiSuggestSkills,
+  onImportVerifiedSkills = null,
 }) {
   const isTouch = useTouchDevice();
 
@@ -83,6 +84,17 @@ export default function SkillsSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onImportVerifiedSkills && (
+            <button
+              type="button"
+              onClick={onImportVerifiedSkills}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 transition"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Import Verified Skills
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onAiSuggestSkills}

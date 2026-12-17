@@ -58,7 +58,7 @@ export default function CareerDashboard() {
         apiGetAssessmentDashboard().catch(() => null),
       ]);
       setData(res);
-      if (gateRes) setAssessmentGate(gateRes);
+      if (gateRes) setAssessmentGate(gateRes?.gate || gateRes);
       if (assessRes) setAssessmentSummary(assessRes.summary || null);
     } catch (err) {
       if (err?.status === 401) {
@@ -99,8 +99,8 @@ export default function CareerDashboard() {
           />
         ) : (
           <div className="space-y-6">
-            {assessmentGate && !assessmentGate.unlocked && (
-              <AssessmentGateNotice gate={assessmentGate} variant="banner" />
+            {assessmentGate && (!assessmentGate.unlocked || !assessmentGate.onboardingCompleted || (assessmentGate.pendingSkills?.length || 0) > 0) && (
+              <AssessmentGateNotice gate={assessmentGate} showPendingWhenUnlocked />
             )}
             {/* Hero Career Overview & Quick Actions */}
             <section className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-card">

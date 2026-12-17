@@ -19,6 +19,10 @@ import {
   CheckCircle2,
   BarChart3,
   Check,
+  Archive,
+  BookOpen,
+  Globe,
+  ShieldCheck,
 } from 'lucide-react';
 import { PageShell, PageHeader } from '../components/layout/PageShell.jsx';
 import {
@@ -42,6 +46,7 @@ import {
   ScrollHairlineRule,
 } from '../components/ui/index.jsx';
 import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
+import AddVerifiedSkillsModal from '../components/assessments/AddVerifiedSkillsModal.jsx';
 import {
   SkillScoresChart,
   DifficultyPerformanceChart,
@@ -54,6 +59,13 @@ import {
   apiGetAssessmentHistory,
   apiAddAssessmentSkills,
   apiRemovePendingAssessmentSkill,
+  apiUpdateSkillDifficulty,
+  apiArchiveAssessmentSkill,
+  apiRestoreAssessmentSkill,
+  apiCreateCustomSkill,
+  apiDeleteCustomSkill,
+  apiUpdateLearningActivity,
+  DIFFICULTY_OPTIONS,
   PROFICIENCY_META,
   REQUIREMENT_STATUS_META,
   formatDurationSeconds,
@@ -92,6 +104,12 @@ export default function Skills() {
   const [addSelectedIds, setAddSelectedIds] = useState([]);
   const [addingSkills, setAddingSkills] = useState(false);
   const [busySkillId, setBusySkillId] = useState(null);
+  const [verifiedModalOpen, setVerifiedModalOpen] = useState(false);
+  const [customSkillName, setCustomSkillName] = useState('');
+  const [customSkillCategory, setCustomSkillCategory] = useState('Tools & Platforms');
+  const [customSkillRating, setCustomSkillRating] = useState('intermediate');
+  const [savingCustom, setSavingCustom] = useState(false);
+  const [roadmapBusyKey, setRoadmapBusyKey] = useState('');
 
   // Saved Profile & Resume inventory state (preserved cleanly)
   const [profile, setProfile] = useState(null);
@@ -242,9 +260,124 @@ export default function Skills() {
     }
   };
 
+  const handleChangeDifficulty = async (skillId, nextDifficulty) => {
+    setBusySkillId(skillId);
+    try {
+      await apiUpdateSkillDifficulty(skillId, nextDifficulty);
+      addToast('success', 'Difficulty Updated', `Updated target difficulty to ${nextDifficulty}.`);
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Update Failed', err?.message || 'Could not update skill difficulty.');
+    } finally {
+      setBusySkillId(null);
+    }
+  };
+
+  const handleArchiveSkill = async (skillId, skillName) => {
+    setBusySkillId(skillId);
+    try {
+      await apiArchiveAssessmentSkill(skillId, true);
+      addToast('success', 'Skill Archived', `${skillName} archived. Assessment history remains intact.`);
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Archive Failed', err?.message || 'Could not archive skill.');
+    } finally {
+      setBusySkillId(null);
+    }
+  };
+
+  const handleRestoreSkill = async (skillId, skillName) => {
+    setBusySkillId(skillId);
+    try {
+      await apiRestoreAssessmentSkill(skillId);
+      addToast('success', 'Skill Restored', `${skillName} restored to your Career Intelligence hub.`);
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Restore Failed', err?.message || 'Could not restore skill.');
+    } finally {
+      setBusySkillId(null);
+    }
+  };
+
+  const handleCreateCustomSkill = async (e) => {
+    e.preventDefault();
+    if (customSkillName.trim().length < 2) {
+      addToast('error', 'Skill Name Required', 'Enter at least 2 characters for your custom skill.');
+      return;
+    }
+    setSavingCustom(true);
+    try {
+      await apiCreateCustomSkill({
+        name: customSkillName.trim(),
+        category: customSkillCategory.trim() || 'Custom Skill',
+        selfRating: customSkillRating,
+      });
+      setCustomSkillName('');
+      addToast('success', 'Custom Skill Added', 'Added to your Self-Reported skills (unassessed).');
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Failed', err?.message || 'Could not add custom skill.');
+    } finally {
+      setSavingCustom(false);
+    }
+  };
+
+  const handleDeleteCustomSkill = async (id) => {
+    try {
+      await apiDeleteCustomSkill(id);
+      addToast('success', 'Removed Custom Skill', 'Custom self-reported skill removed.');
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Delete Failed', err?.message || 'Could not delete custom skill.');
+    }
+  };
+
+  const handleToggleLearningActivity = async (activity) => {
+    const nextStatus = activity.status === 'completed' ? 'pending' : 'completed';
+    setRoadmapBusyKey(activity.activityKey);
+    try {
+      await apiUpdateLearningActivity(activity.activityKey, {
+        skillId: activity.skillId || null,
+        topicSlug: activity.topicSlug || '',
+        activityType: activity.activityType || 'topic_review',
+        title: activity.title,
+        status: nextStatus,
+      });
+      addToast(
+        'success',
+        nextStatus === 'completed' ? 'Milestone Completed' : 'Milestone Reopened',
+        activity.title
+      );
+      loadAll();
+    } catch (err) {
+      addToast('error', 'Update Failed', err?.message || 'Could not save learning progress.');
+    } finally {
+      setRoadmapBusyKey('');
+    }
+  };
+
   const gate = dashboard?.gate || null;
   const summary = dashboard?.summary || {};
-  const requirements = dashboard?.requirements || [];
+  const allRequirements = useMemo(() => dashboard?.requirements || [], [dashboard?.requirements]);
+  const requirements = useMemo(
+    () => allRequirements.filter((r) => r.skill?.track !== 'general'),
+    [allRequirements]
+  );
+  const archivedRequirements = dashboard?.archivedRequirements || [];
+  const generalModulesCatalog = useMemo(
+    () => (catalog.skills || []).filter((s) => s.track === 'general'),
+    [catalog.skills]
+  );
+  const generalReqBySkillId = useMemo(() => {
+    const map = new Map();
+    for (const r of allRequirements) {
+      if (r.skill?.track === 'general') map.set(r.skillId, r);
+    }
+    return map;
+  }, [allRequirements]);
+  const customSkillsList = dashboard?.customSkills || [];
+  const roadmap = dashboard?.roadmap || null;
+  const resumeSuggestions = dashboard?.resumeSuggestions || [];
   const activeAttempts = dashboard?.activeAttemptsBySkill || {};
   const charts = dashboard?.charts || {};
 
@@ -256,10 +389,22 @@ export default function Skills() {
         description="Complete independent skill assessments, review topic mastery, and manage verified skills across your career."
         primaryAction={
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            {resumeSuggestions.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="flex-1 sm:flex-none border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                onClick={() => setVerifiedModalOpen(true)}
+              >
+                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                Add Verified to Resume ({resumeSuggestions.length})
+              </Button>
+            )}
             <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
               <Link to="/skills/onboarding">
                 <Compass className="mr-1.5 h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
-                {dashboard?.onboarding?.completed ? 'Career Onboarding' : 'Start Onboarding'}
+                {dashboard?.onboarding?.completed ? 'Career Goals' : 'Optional Onboarding'}
               </Link>
             </Button>
             <Button
@@ -313,14 +458,16 @@ export default function Skills() {
 
           {/* Section Tabs */}
           <SegmentedTabs
-            ariaLabel="Skills hub sections"
+            ariaLabel="Career intelligence sections"
             value={activeTab}
             onChange={setActiveTab}
             className="bg-card shadow-card"
             tabs={[
-              { id: 'assessments', label: `Assessments & Reports (${requirements.length})`, icon: BarChart3 },
-              { id: 'history', label: `Attempt History (${history.length})`, icon: History },
-              { id: 'inventory', label: `Profile & Resume Inventory (${inventorySummary.totalUniqueSkills})`, icon: Layers },
+              { id: 'assessments', label: `Skill Assessments (${requirements.length})`, icon: BarChart3 },
+              { id: 'general', label: `General Readiness (${generalModulesCatalog.length})`, icon: Globe },
+              { id: 'roadmap', label: 'Learning Roadmap', icon: BookOpen },
+              { id: 'history', label: `History (${history.length})`, icon: History },
+              { id: 'inventory', label: `Evidence & Archive (${inventorySummary.totalUniqueSkills + archivedRequirements.length})`, icon: Layers },
             ]}
           />
 
@@ -503,6 +650,24 @@ export default function Skills() {
                                 <span>Attempts taken:</span>
                                 <span className="font-semibold text-foreground">{req.attemptsCount}</span>
                               </div>
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <label htmlFor={`diff-${skill.id}`} className="text-muted">
+                                  Difficulty:
+                                </label>
+                                <select
+                                  id={`diff-${skill.id}`}
+                                  value={req.targetDifficulty || req.recommendedDifficulty || 'beginner'}
+                                  disabled={busySkillId === skill.id}
+                                  onChange={(e) => handleChangeDifficulty(skill.id, e.target.value)}
+                                  className="rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground"
+                                >
+                                  {DIFFICULTY_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/70">
@@ -539,6 +704,19 @@ export default function Skills() {
                                 </Button>
                               )}
 
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={busySkillId === skill.id}
+                                onClick={() => handleArchiveSkill(skill.id, skill.name)}
+                                aria-label={`Archive ${skill.name}`}
+                                title="Archive skill (preserves history)"
+                                className="h-9 w-9 text-muted hover:text-foreground"
+                              >
+                                <Archive className="h-3.5 w-3.5" />
+                              </Button>
+
                               {req.attemptsCount === 0 && !activeAtt && (
                                 <Button
                                   type="button"
@@ -547,7 +725,7 @@ export default function Skills() {
                                   disabled={busySkillId === skill.id}
                                   onClick={() => handleRemovePending(skill.id, skill.name)}
                                   aria-label={`Remove pending ${skill.name}`}
-                                  title="Remove pending skill"
+                                  title="Remove unstarted pending skill"
                                   className="h-9 w-9 text-error hover:bg-error/10"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -734,6 +912,207 @@ export default function Skills() {
                     </div>
                   </CardContent>
                 </Card>
+              )}
+            </div>
+          )}
+
+          {/* ==================== TAB 1B: GENERAL READINESS & APTITUDE ==================== */}
+          {activeTab === 'general' && (
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-primary/25 bg-primary/10 p-4 text-xs text-foreground flex items-start gap-3">
+                <Globe className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <strong className="text-sm">General Knowledge &amp; Career Readiness Modules</strong>
+                  <p className="text-muted mt-0.5 leading-relaxed">
+                    Independent modules covering General Knowledge, Current Affairs (source-verified and date-controlled), Logical Reasoning, Numerical Aptitude, Data Interpretation, Analytical Thinking, Communication, Digital Literacy, and Workplace Scenarios. These are tracked separately from role-specific technical resume skills.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {generalModulesCatalog.map((mod) => {
+                  const req = generalReqBySkillId.get(mod.id) || null;
+                  const activeAtt = activeAttempts[mod.id];
+                  const statusMeta = req ? REQUIREMENT_STATUS_META[req.status] || REQUIREMENT_STATUS_META.pending : null;
+                  return (
+                    <Card key={mod.id} className="flex flex-col justify-between border-t-2 border-t-sky-500/45">
+                      <CardHeader className="pb-2 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <CardTitle className="text-base truncate">{mod.name}</CardTitle>
+                            <CardDescription className="text-xs line-clamp-2">{mod.description}</CardDescription>
+                          </div>
+                          {statusMeta ? (
+                            <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
+                          ) : (
+                            <Badge variant="outline" size="sm">Ready</Badge>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant="blue" size="sm">General Readiness</Badge>
+                          {req?.bestScorePercent !== null && req?.bestScorePercent !== undefined && (
+                            <Badge variant="emerald" size="sm">Best: {req.bestScorePercent}%</Badge>
+                          )}
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="text-xs text-muted flex justify-between">
+                          <span>Duration &amp; pass threshold</span>
+                          <span className="font-semibold text-foreground">
+                            {formatDurationSeconds(mod.defaultTimeLimitSeconds)} · {mod.passingScorePercent}%+
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 pt-2 border-t border-border/70">
+                          {activeAtt ? (
+                            <Button asChild size="sm" className="flex-1">
+                              <Link to={`/skills/attempt/${activeAtt.id}`}>Resume Module</Link>
+                            </Button>
+                          ) : (
+                            <Button asChild size="sm" className="flex-1">
+                              <Link to={`/skills/assess/${mod.id}`}>
+                                <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                {req?.attemptsCount > 0 ? 'Retake Module' : 'Start Module'}
+                              </Link>
+                            </Button>
+                          )}
+                          {req?.bestAttemptId || req?.latestAttemptId ? (
+                            <Button asChild variant="outline" size="sm">
+                              <Link to={`/skills/results/${req.bestAttemptId || req.latestAttemptId}`}>Report</Link>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== TAB 1C: LEARNING ROADMAP ==================== */}
+          {activeTab === 'roadmap' && (
+            <div className="space-y-6">
+              {!roadmap || (roadmap.progressSummary?.totalActivities || 0) === 0 ? (
+                <EmptyState
+                  icon={BookOpen}
+                  title="Your Personalized Learning Roadmap"
+                  description="Select or complete any skill assessment to generate actionable topic reviews, practical exercises, and verified study resources."
+                />
+              ) : (
+                <>
+                  {roadmap.currentKnowledgeLevel && (
+                    <Card>
+                      <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <CardTitle className="text-base">
+                              Current Readiness: {roadmap.currentKnowledgeLevel.label}
+                            </CardTitle>
+                            <CardDescription>{roadmap.currentKnowledgeLevel.rationale}</CardDescription>
+                          </div>
+                          {roadmap.progressSummary && (
+                            <Badge variant="gold" size="sm">
+                              {roadmap.progressSummary.completedCount} / {roadmap.progressSummary.totalActivities} completed ({roadmap.progressSummary.completionPercent}%)
+                            </Badge>
+                          )}
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  )}
+
+                  {[
+                    { key: 'recommendedLearningSequence', title: 'Priority Study Sequence', desc: 'Ordered learning steps anchored to your weakest topics and active goals.' },
+                    { key: 'practicalExercises', title: 'Hands-On Practice Exercises', desc: 'Targeted coding and applied drills to strengthen verified gaps.' },
+                    { key: 'suggestedReassessmentMilestones', title: 'Difficulty & Reassessment Milestones', desc: 'Next recommended assessment tiers based on current evidence.' },
+                    { key: 'interviewPreparationTasks', title: 'Interview Preparation Tasks', desc: 'Articulate trade-offs and verified solutions clearly.' },
+                  ].map((section) => {
+                    const items = roadmap[section.key] || [];
+                    if (!items.length) return null;
+                    return (
+                      <Card key={section.key}>
+                        <CardHeader>
+                          <CardTitle className="text-base">{section.title}</CardTitle>
+                          <CardDescription>{section.desc}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                          {items.map((act) => {
+                            const isDone = act.status === 'completed';
+                            return (
+                              <div
+                                key={act.activityKey}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3.5 text-xs"
+                              >
+                                <div className="space-y-1">
+                                  <div className="font-bold text-foreground flex items-center gap-2">
+                                    {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />}
+                                    <span>{act.title}</span>
+                                    {act.skillName && (
+                                      <Badge variant="outline" size="sm">{act.skillName}</Badge>
+                                    )}
+                                  </div>
+                                  {(act.rationale || act.description) && (
+                                    <p className="text-muted leading-relaxed">{act.rationale || act.description}</p>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {act.actionPath && (
+                                    <Button asChild variant="outline" size="sm">
+                                      <Link to={act.actionPath}>Assess →</Link>
+                                    </Button>
+                                  )}
+                                  <Button
+                                    type="button"
+                                    variant={isDone ? 'outline' : 'default'}
+                                    size="sm"
+                                    disabled={roadmapBusyKey === act.activityKey}
+                                    onClick={() => handleToggleLearningActivity(act)}
+                                  >
+                                    {isDone ? 'Completed' : 'Mark Complete'}
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+
+                  {(roadmap.recommendedFreeResources || []).length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-base">Verified Free Study Resources</CardTitle>
+                        <CardDescription>Official documentation and free guides aligned to your learning topics.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="grid sm:grid-cols-2 gap-3">
+                        {roadmap.recommendedFreeResources.map((resItem) => (
+                          <div key={resItem.activityKey} className="rounded-xl border border-border bg-surface p-3 text-xs flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <a
+                                href={resItem.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-primary-text hover:underline truncate block"
+                              >
+                                {resItem.title} ↗
+                              </a>
+                              <div className="text-[11px] text-muted">{resItem.skillName} · {resItem.provider || 'Official Docs'}</div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant={resItem.status === 'completed' ? 'outline' : 'ghost'}
+                              size="sm"
+                              disabled={roadmapBusyKey === resItem.activityKey}
+                              onClick={() => handleToggleLearningActivity(resItem)}
+                            >
+                              {resItem.status === 'completed' ? 'Reviewed' : 'Mark Read'}
+                            </Button>
+                          </div>
+                        ))}
+                      </CardContent>
+                    </Card>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -978,6 +1357,116 @@ export default function Skills() {
         </div>
       )}
 
+      {/* Custom Self-Reported Skills & Archived Assessment Skills in Evidence Tab */}
+      {!loading && !error && activeTab === 'inventory' && (
+        <div className="mt-6 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Custom Self-Reported Skills</CardTitle>
+              <CardDescription>
+                Add domain tools or frameworks you want tracked alongside your portfolio. Self-reported entries remain clearly labeled as unassessed until verified by an assessment.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={handleCreateCustomSkill} className="grid sm:grid-cols-4 gap-3">
+                <Input
+                  value={customSkillName}
+                  onChange={(e) => setCustomSkillName(e.target.value)}
+                  placeholder="e.g., Terraform, GraphQL, Redis"
+                  aria-label="Custom skill name"
+                />
+                <Input
+                  value={customSkillCategory}
+                  onChange={(e) => setCustomSkillCategory(e.target.value)}
+                  placeholder="Category (e.g., DevOps)"
+                  aria-label="Custom skill category"
+                />
+                <select
+                  value={customSkillRating}
+                  onChange={(e) => setCustomSkillRating(e.target.value)}
+                  aria-label="Self-reported level"
+                  className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"
+                >
+                  <option value="beginner">Beginner (Self-Reported)</option>
+                  <option value="intermediate">Intermediate (Self-Reported)</option>
+                  <option value="advanced">Advanced (Self-Reported)</option>
+                </select>
+                <Button type="submit" isLoading={savingCustom}>
+                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Add Custom Skill
+                </Button>
+              </form>
+
+              {customSkillsList.length > 0 && (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {customSkillsList.map((cs) => (
+                    <div
+                      key={cs.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-foreground truncate">{cs.name}</div>
+                        <div className="text-[11px] text-muted capitalize">
+                          {cs.category} · {cs.selfRating} · Self-Reported (Unassessed)
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteCustomSkill(cs.id)}
+                        aria-label={`Delete custom skill ${cs.name}`}
+                        className="h-8 w-8 text-error"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {archivedRequirements.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Archived Assessment Skills ({archivedRequirements.length})</CardTitle>
+                <CardDescription>
+                  Archived skills are hidden from your active board while preserving all historical attempts and scores. Restore any skill anytime.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {archivedRequirements.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-foreground truncate">{req.skill?.name || 'Skill'}</div>
+                      <div className="text-[11px] text-muted">
+                        Attempts: {req.attemptsCount || 0}
+                        {req.bestScorePercent !== null && req.bestScorePercent !== undefined
+                          ? ` · Best: ${req.bestScorePercent}%`
+                          : ''}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busySkillId === req.skillId}
+                      onClick={() => handleRestoreSkill(req.skillId, req.skill?.name || 'Skill')}
+                    >
+                      Restore
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Add Additional Skills Modal */}
       <Modal
         open={addModalOpen}
@@ -1058,6 +1547,12 @@ export default function Skills() {
           )}
         </div>
       </Modal>
+
+      <AddVerifiedSkillsModal
+        open={verifiedModalOpen}
+        onClose={() => setVerifiedModalOpen(false)}
+        onApplied={() => loadAll()}
+      />
     </PageShell>
   );
 }

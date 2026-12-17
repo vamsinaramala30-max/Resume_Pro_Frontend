@@ -18,7 +18,6 @@ import { readJSON, STORAGE_KEYS } from './lib/storage.js'
 import { setAuthSession, clearAuthSession, clearSessionArtifacts, useAuth } from './lib/authStore.js'
 import { ThemeProvider, useTheme } from './lib/themeStore.jsx'
 import { apiMe, apiLogout } from './lib/api.js'
-import { apiGetAssessmentGate } from './lib/apiAssessment.js'
 
 import './index.css'
 
@@ -141,6 +140,9 @@ function AppShell() {
   }
 
   const isAuthRoute = location.pathname === '/auth'
+  const isAssessmentRunRoute =
+    location.pathname.startsWith('/skills/assess/') ||
+    location.pathname.startsWith('/skills/attempt/')
 
   if (authLoading) {
     return (
@@ -192,15 +194,6 @@ function AppShell() {
                             if (location.state?.from) {
                               navigate(location.state.from, { replace: true })
                               return
-                            }
-                            try {
-                              const gateRes = await apiGetAssessmentGate()
-                              if (gateRes?.gate && !gateRes.gate.unlocked) {
-                                navigate(gateRes.gate.onboardingCompleted ? '/skills' : '/skills/onboarding', { replace: true })
-                                return
-                              }
-                            } catch {
-                              // Fallback to /resumes if gate endpoint is unavailable
                             }
                             navigate('/resumes', { replace: true })
                           }}
@@ -299,7 +292,7 @@ function AppShell() {
 
       <ToastLayer toasts={toasts} onRemove={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
 
-      {!isAuthRoute ? (
+      {!isAuthRoute && !isAssessmentRunRoute ? (
         <Suspense fallback={null}>
           <ChatBotAIAssistant />
         </Suspense>
