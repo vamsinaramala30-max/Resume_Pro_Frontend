@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, LayoutGroup, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion'
 import { isMotionDomAvailable } from '../lib/motionConfig.js'
-import { isPremiumUser } from '../lib/premium.js'
+import { isPremiumUser, isFounderUser } from '../lib/premium.js'
 import { apiListApplications, apiListInterviews } from '../lib/apiCareer.js'
 import { getDueReminders } from '../lib/career/careerHelpers.js'
 import { MAIN_NAV_ITEMS, GUEST_NAV_ITEMS, isNavItemActive } from '../lib/navigation.js'
@@ -157,7 +157,7 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
         {isPremium && (
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
             <Star className="h-3 w-3 text-primary-text" aria-hidden="true" />
-            Premium Member
+            {isFounderUser(user) ? 'Founder Premium' : 'Premium Member'}
           </div>
         )}
       </div>

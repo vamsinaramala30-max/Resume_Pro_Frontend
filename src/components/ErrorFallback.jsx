@@ -31,7 +31,7 @@ export default function ErrorFallback({ error, errorInfo, onRetry }) {
 
         <p className="mt-4 text-foreground/80 leading-7 break-all">{message}</p>
 
-        {errorInfo?.componentStack && (
+        {import.meta.env.DEV && errorInfo?.componentStack && (
           <details className="mt-4 text-xs text-muted-foreground">
             <summary className="cursor-pointer hover:text-foreground transition">Technical Details</summary>
             <pre className="mt-2 p-3 bg-surface-elevated rounded-xl overflow-x-auto whitespace-pre-wrap break-all border border-border">

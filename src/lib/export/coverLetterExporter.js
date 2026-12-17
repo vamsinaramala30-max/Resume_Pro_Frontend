@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { pdfSafeText } from './pdfExporter.js';
+import { registerUnicodePdfFonts, unicodePdfText } from './unicodeFontLoader.js';
 
 function sanitizeFilename(name, ext) {
   const clean = String(name || 'cover-letter')
@@ -12,6 +13,9 @@ function sanitizeFilename(name, ext) {
 
 export async function exportCoverLetterToPdf(letter, { candidate = {}, returnBytes = false } = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const hasUnicodeFont = await registerUnicodePdfFonts(doc);
+  const fontName = hasUnicodeFont ? 'LiberationSans' : 'helvetica';
+  const formatText = hasUnicodeFont ? unicodePdfText : pdfSafeText;
   const marginX = 20;
   const maxWidth = 170;
   let y = 22;
@@ -24,19 +28,19 @@ export async function exportCoverLetterToPdf(letter, { candidate = {}, returnByt
   };
 
   if (candidate.fullName) {
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(fontName, 'bold');
     doc.setFontSize(16);
     doc.setTextColor(15, 23, 42);
-    doc.text(pdfSafeText(candidate.fullName), marginX, y);
+    doc.text(formatText(candidate.fullName), marginX, y);
     y += 6;
   }
 
   const contactLine = [candidate.email, candidate.phone, candidate.location]
     .filter(Boolean)
-    .map(pdfSafeText)
+    .map(formatText)
     .join('  |  ');
   if (contactLine) {
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(fontName, 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(71, 85, 105);
     doc.text(contactLine, marginX, y);
@@ -49,20 +53,20 @@ export async function exportCoverLetterToPdf(letter, { candidate = {}, returnByt
 
   if (letter.subject) {
     ensureSpace(8);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(fontName, 'bold');
     doc.setFontSize(11);
     doc.setTextColor(15, 23, 42);
-    const subjLines = doc.splitTextToSize(pdfSafeText(`Subject: ${letter.subject}`), maxWidth);
+    const subjLines = doc.splitTextToSize(formatText(`Subject: ${letter.subject}`), maxWidth);
     doc.text(subjLines, marginX, y);
     y += subjLines.length * 5.2 + 5;
   }
 
   if (letter.greeting) {
     ensureSpace(7);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(fontName, 'normal');
     doc.setFontSize(10.5);
     doc.setTextColor(30, 41, 59);
-    doc.text(pdfSafeText(letter.greeting), marginX, y);
+    doc.text(formatText(letter.greeting), marginX, y);
     y += 8;
   }
 
@@ -71,12 +75,12 @@ export async function exportCoverLetterToPdf(letter, { candidate = {}, returnByt
     .map((p) => p.trim())
     .filter(Boolean);
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(fontName, 'normal');
   doc.setFontSize(10.5);
   doc.setTextColor(30, 41, 59);
 
   for (const para of paragraphs) {
-    const lines = doc.splitTextToSize(pdfSafeText(para), maxWidth);
+    const lines = doc.splitTextToSize(formatText(para), maxWidth);
     for (const line of lines) {
       ensureSpace(6);
       doc.text(line, marginX, y);
@@ -90,7 +94,7 @@ export async function exportCoverLetterToPdf(letter, { candidate = {}, returnByt
     const signLines = String(letter.signOff).split('\n').map((l) => l.trim()).filter(Boolean);
     for (const sl of signLines) {
       ensureSpace(6);
-      doc.text(pdfSafeText(sl), marginX, y);
+      doc.text(formatText(sl), marginX, y);
       y += 5.5;
     }
   }

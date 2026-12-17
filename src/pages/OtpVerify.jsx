@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, ArrowLeft, ArrowRight, RefreshCw, CheckCircle, XCircle, Sparkles, Timer, ChevronLeft } from 'lucide-react'
-import { apiEmailLoginRequest, apiEmailLoginVerify } from '../lib/api.js'
+import { apiEmailLoginRequest, apiEmailLoginVerify, apiVerifyEmail, apiResendVerify } from '../lib/api.js'
 import { setAuthSession } from '../lib/authStore.js'
 import { isValidEmail } from '../lib/validators.js'
 import LoadingButton from '../components/LoadingButton.jsx'
@@ -85,6 +85,7 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
 
   // Get email from props, search params, or state
   const email = propEmail || searchParams.get('email') || (location.state?.email) || ''
+  const verifyMode = searchParams.get('mode') === 'verify' || location.state?.mode === 'verify'
 
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [loading, setLoading] = useState(false)
@@ -143,6 +144,13 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
     try {
       if (onVerified) {
         await onVerified(email, otpString)
+      } else if (verifyMode) {
+        await apiVerifyEmail({ email, otp: otpString })
+        setMessage({ type: 'success', title: 'Email verified!', message: 'Redirecting to sign in...' })
+        setTimeout(() => {
+          navigate('/auth', { replace: true, state: { email } })
+        }, 1000)
+        return
       } else {
         const data = await apiEmailLoginVerify({ email, otp: otpString, rememberMe: true })
         setAuthSession({
@@ -180,6 +188,8 @@ export default function OtpVerify({ onVerified, email: propEmail, onResend, onBa
     try {
       if (onResend) {
         await onResend(email)
+      } else if (verifyMode) {
+        await apiResendVerify({ email })
       } else {
         await apiEmailLoginRequest({ email })
       }

@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
-import { apiAIChat, apiAIUsage } from '../../lib/api.js'
+import { apiAIChat, apiAIDiagnostic, apiAIUsage } from '../../lib/api.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
 import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
@@ -300,6 +300,39 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
     if (lastUserMessage) send(lastUserMessage.text, { isRetry: true })
   }
 
+  const runDeterministicAudit = async () => {
+    if (inFlightRef.current || isThinking) return
+    if (!token) {
+      setErrorInfo({ kind: 'auth', message: 'Please sign in to run a resume audit.', retryable: false })
+      return
+    }
+    inFlightRef.current = true
+    setIsThinking(true)
+    setErrorInfo(null)
+    try {
+      const storedDraft = readJSON(STORAGE_KEYS.resumeDraftWorkspace, null)
+      const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
+      const res = await apiAIDiagnostic(resumeDraft, resumeDraft?.meta?.targetJobDescription || '')
+      const report = res?.report || res?.diagnostic
+      if (!report) throw new Error('No diagnostic data returned.')
+      const topSteps = (report.suggestions || []).slice(0, 3).map((s, i) => `${i + 1}. ${s.title || s}: ${s.action || ''}`).join('\n')
+      const summaryLines = [
+        `Deterministic Resume Audit (Zero-Cost Mode — no LLM used):`,
+        `• ATS Readiness: ${report.atsScore}% (${report.grade}) — Structure ${report.structureScore}%, Readability ${report.readabilityScore}%`,
+        report.missingInformation?.length
+          ? `• Missing fields: ${report.missingInformation.slice(0, 4).map((m) => m.message).join('; ')}`
+          : '• Core contact & sections are present.',
+        topSteps ? `\nTop improvements:\n${topSteps}` : '',
+      ].filter(Boolean).join('\n')
+      setMessages((m) => [...m, { id: 'a_' + Date.now(), role: 'assistant', text: summaryLines, timestamp: Date.now() }])
+    } catch (err) {
+      setErrorInfo(formatAIErrorState(err, 'Unable to run deterministic resume audit.'))
+    } finally {
+      inFlightRef.current = false
+      setIsThinking(false)
+    }
+  }
+
   const dialogContent = (
     <>
       {/* Distinct Spruce Verdigris Header */}
@@ -349,6 +382,22 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
             onRefresh={fetchQuota}
             compact
           />
+        </div>
+      )}
+
+      {token && quotaInfo.available === false && (
+        <div className="px-4 py-2.5 border-b border-amber-500/25 bg-amber-500/10 text-[11px] text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+          <span className="leading-snug">
+            <strong>Conversational AI chat requires an LLM key.</strong> Run a free deterministic audit instead:
+          </span>
+          <button
+            type="button"
+            onClick={runDeterministicAudit}
+            disabled={isThinking}
+            className="shrink-0 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 font-bold transition disabled:opacity-50"
+          >
+            Audit Resume
+          </button>
         </div>
       )}
 

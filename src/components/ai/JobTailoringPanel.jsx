@@ -9,7 +9,7 @@ import {
   CheckSquare,
   Square,
 } from 'lucide-react';
-import { apiAITailor } from '../../lib/api.js';
+import { apiAIDeterministic, apiAITailor } from '../../lib/api.js';
 import { applyApprovedTailoringChanges } from '../../lib/ai/tailorHelpers.js';
 import AIQuotaBadge from './AIQuotaBadge.jsx';
 
@@ -48,7 +48,20 @@ export default function JobTailoringPanel({
     setError('');
     setAppliedBanner('');
     try {
-      const res = await apiAITailor(data, jdText, targetRole);
+      let res;
+      if (aiQuota?.available === false) {
+        res = await apiAIDeterministic('tailor', { resumeData: data, jobDescription: jdText, targetRole });
+      } else {
+        try {
+          res = await apiAITailor(data, jdText, targetRole);
+        } catch (primaryErr) {
+          if (primaryErr?.code === 'AI_UNAVAILABLE') {
+            res = await apiAIDeterministic('tailor', { resumeData: data, jobDescription: jdText, targetRole });
+          } else {
+            throw primaryErr;
+          }
+        }
+      }
       setResult(res);
       setSelectedIds(new Set((res.suggestedChanges || []).map((c) => c.id)));
       if (res?.aiUsage) onQuotaUpdate?.(res.aiUsage);
@@ -114,7 +127,7 @@ export default function JobTailoringPanel({
             value={targetRole}
             onChange={(e) => onUpdateTargetMeta?.({ targetRole: e.target.value })}
             placeholder="e.g. Full-Stack Software Engineer"
-            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div>
@@ -126,7 +139,7 @@ export default function JobTailoringPanel({
             value={jdText}
             onChange={(e) => onUpdateTargetMeta?.({ targetJobDescription: e.target.value })}
             placeholder="Paste full job responsibilities and requirements here..."
-            className="w-full rounded-xl bg-background border border-border p-3 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border p-3 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
 
@@ -134,39 +147,45 @@ export default function JobTailoringPanel({
           type="button"
           onClick={handleAnalyzeAndTailor}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 transition disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition disabled:opacity-50"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
           {busy ? 'Analyzing Job Fit...' : user ? 'Analyze & Suggest Tailoring' : 'Sign In to Tailor Resume'}
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            {error}
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-400 flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 min-w-0 flex-1">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="break-words">{error}</span>
           </span>
           <button
             type="button"
             onClick={handleAnalyzeAndTailor}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-bold shrink-0"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-bold shrink-0"
           >
-            <RefreshCw className="w-3 h-3" /> Retry
+            <RefreshCw className="w-3 h-3" aria-hidden="true" /> Retry
           </button>
         </div>
       )}
 
       {appliedBanner && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-500 font-semibold flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
+        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-2">
+          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
           {appliedBanner}
         </div>
       )}
 
       {result && (
         <div className="space-y-4">
+          {result.source === 'deterministic' && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+              <strong>Zero-Cost Rule-Based Tailoring:</strong>{' '}
+              {result.limitation || 'Suggestions were computed deterministically from your verified resume and job keywords without an external LLM.'}
+            </div>
+          )}
           {/* Role Requirements & Matched Strengths */}
           <div className="rounded-2xl border border-border bg-surface-elevated p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -187,7 +206,7 @@ export default function JobTailoringPanel({
             </div>
 
             {result.assessedNotOnResumeMatches?.length > 0 && (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-300">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-800 dark:text-emerald-300">
                 <span className="font-bold">Verified Assessment Matches: </span>
                 You already passed assessments for{' '}
                 {result.assessedNotOnResumeMatches
@@ -248,20 +267,20 @@ export default function JobTailoringPanel({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <div className="font-bold text-emerald-500 mb-1">Matching Skills Found</div>
+                <div className="font-bold text-emerald-700 dark:text-emerald-400 mb-1">Matching Skills Found</div>
                 <div className="flex flex-wrap gap-1">
                   {(result.matchedStrengths?.matchingSkills || []).map((sk) => (
-                    <span key={sk} className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-500">
+                    <span key={sk} className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">
                       {sk}
                     </span>
                   ))}
                 </div>
               </div>
               <div>
-                <div className="font-bold text-amber-500 mb-1">Missing JD Keywords</div>
+                <div className="font-bold text-amber-700 dark:text-amber-400 mb-1">Missing JD Keywords</div>
                 <div className="flex flex-wrap gap-1">
                   {(result.missingKeywords || []).map((kw) => (
-                    <span key={kw} className="rounded-md bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[11px] text-amber-500">
+                    <span key={kw} className="rounded-md bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-400">
                       {kw}
                     </span>
                   ))}

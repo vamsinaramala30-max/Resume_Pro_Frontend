@@ -142,18 +142,22 @@ test('apiClient clears auth session when refresh is rejected or account is suspe
   }
 });
 
-test('frontend RBAC & premium helpers enforce owner, admin, and subscription expiry', async () => {
-  const { isOwnerUser, isAdminUser, isPremiumUser } = await import('../src/lib/premium.js');
+test('frontend RBAC & premium helpers enforce founder/admin separation and subscription expiry', async () => {
+  const { isOwnerUser, isFounderUser, isAdminUser, isPremiumUser } = await import('../src/lib/premium.js');
 
-  assert.equal(isOwnerUser({ role: 'owner' }), true);
+  assert.equal(isFounderUser({ role: 'user', isFounderLifetime: true, entitlementTier: 'FOUNDER' }), true);
+  assert.equal(isOwnerUser({ role: 'user', isFounderLifetime: true }), true);
   assert.equal(isAdminUser({ role: 'admin' }), true);
-  assert.equal(isAdminUser({ role: 'owner' }), true);
+  assert.equal(isAdminUser({ role: 'owner' }), false);
+  assert.equal(isAdminUser({ role: 'user', isFounderLifetime: true, entitlementTier: 'FOUNDER' }), false);
   assert.equal(isAdminUser({ role: 'user' }), false);
 
   const future = new Date(Date.now() + 86400_000).toISOString();
   const past = new Date(Date.now() - 86400_000).toISOString();
-  assert.equal(isPremiumUser({ role: 'owner', plan: 'FREE' }), true);
+  assert.equal(isPremiumUser({ role: 'user', isFounderLifetime: true, plan: 'FREE' }), true);
   assert.equal(isPremiumUser({ role: 'user', plan: 'PRO', subscriptionStatus: 'active', subscriptionEndDate: future }), true);
+  assert.equal(isPremiumUser({ role: 'user', plan: 'PRO', subscriptionStatus: 'canceled', subscriptionEndDate: future }), true);
+  assert.equal(isPremiumUser({ role: 'user', plan: 'PRO', subscriptionStatus: 'canceled', subscriptionEndDate: past }), false);
   assert.equal(isPremiumUser({ role: 'user', plan: 'PRO', subscriptionStatus: 'active', subscriptionEndDate: past }), false);
   assert.equal(isPremiumUser({ role: 'user', plan: 'FREE', subscriptionStatus: 'inactive' }), false);
 });

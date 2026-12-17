@@ -40,7 +40,7 @@ import {
 import { apiGetAssessmentGate } from '../lib/apiAssessment.js';
 import { apiGetCareerProfile } from '../lib/apiCareer.js';
 import AssessmentGateNotice from '../components/assessments/AssessmentGateNotice.jsx';
-import { apiAIImprove, apiAISummary, apiAISkills, apiAIUsage, apiUploadAvatar } from '../lib/api.js';
+import { apiAIImprove, apiAISummary, apiAISkills, apiAIUsage, apiAIDeterministic, apiUploadAvatar } from '../lib/api.js';
 import { applyApprovedSkillSuggestions, splitBulletLines } from '../lib/ai/tailorHelpers.js';
 import { getPageDimensions } from '../lib/resumeConfig.js';
 import { isPremiumUser } from '../lib/premium.js';
@@ -74,7 +74,7 @@ const SECTIONS = [
   { id: 'coverLetter', label: 'Cover Letter', icon: Mail },
 ];
 
-function loadInitialEditorState(preferredTemplateId) {
+function loadInitialEditorState(preferredTemplateId, currentUserId = null) {
   const keys = [
     STORAGE_KEYS.resumeDraftWorkspace,
     STORAGE_KEYS.resumeDraftPremium,
@@ -84,6 +84,10 @@ function loadInitialEditorState(preferredTemplateId) {
   for (const key of keys) {
     const saved = readJSON(key, null);
     if (saved && typeof saved === 'object') {
+      // Isolate local drafts across different signed-in accounts
+      if (saved.ownerUserId && currentUserId && saved.ownerUserId !== currentUserId) {
+        continue;
+      }
       const rawPayload = saved.data && typeof saved.data === 'object' ? saved.data : saved;
       const savedTitle = typeof saved.title === 'string' && saved.title.trim() ? saved.title : 'My Resume';
       const normalized = normalizeResumePayload(rawPayload, preferredTemplateId || rawPayload.templateId || 'ats');
@@ -125,7 +129,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
         data: createEmptyResumeV2(preferredTemplate || 'ats'),
       };
     }
-    return loadInitialEditorState(preferredTemplate);
+    return loadInitialEditorState(preferredTemplate, user?.id || null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -273,9 +277,13 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
   const [pageCount, setPageCount] = useState(1);
   const skipNextAutosave = useRef(true);
+  const editRevisionRef = useRef(0);
+  const savedRevisionRef = useRef(0);
   const latestDraftRef = useRef({ title, data });
   latestDraftRef.current = { title, data };
   const sectionTabRefs = useRef({});
+  const cloudGuardRef = useRef({ loadingCloud, cloudError });
+  cloudGuardRef.current = { loadingCloud, cloudError };
 
   const pageSize = data.meta?.design?.pageSize || 'A4';
   const pageDims = useMemo(() => getPageDimensions(pageSize), [pageSize]);
@@ -348,11 +356,13 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     }
   }, [location.state?.templateId, setData]);
 
-  // Flush local draft on unmount / pagehide
+  // Flush local draft on unmount / pagehide (only when cloud resume is not in loading/error state)
   useEffect(() => {
     const flushLocal = () => {
+      if (cloudGuardRef.current.loadingCloud || cloudGuardRef.current.cloudError) return;
       writeJSON(STORAGE_KEYS.resumeDraftWorkspace, {
         ...latestDraftRef.current,
+        ownerUserId: user?.id || null,
         savedAt: Date.now(),
       });
     };
@@ -361,7 +371,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       window.removeEventListener('pagehide', flushLocal);
       flushLocal();
     };
-  }, []);
+  }, [user?.id]);
 
   // Scroll active section tab into view comfortably when switching via Quick Jump / Next
   useEffect(() => {
@@ -403,6 +413,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
   const performCloudUpdate = useCallback(
     async (nextTitle, nextData) => {
       if (!resumeId || !token) return;
+      const targetRevision = editRevisionRef.current;
       setSyncState('saving');
       try {
         await apiUpdateResume({
@@ -412,8 +423,14 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
           templateId: nextData.meta?.design?.templateId || 'ats',
           payload: nextData,
         });
-        setSyncState('saved');
-        setLastSavedAt(new Date());
+        savedRevisionRef.current = Math.max(savedRevisionRef.current, targetRevision);
+        // If user edited again while this save was in flight, keep state 'dirty' so newer edits save next
+        if (editRevisionRef.current === targetRevision) {
+          setSyncState('saved');
+          setLastSavedAt(new Date());
+        } else {
+          setSyncState('dirty');
+        }
       } catch {
         setSyncState('error');
       }
@@ -423,10 +440,12 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
 
   // Local + Cloud debounced autosave (debounced localStorage writes avoid main-thread stalls on rapid typing)
   useEffect(() => {
+    if (loadingCloud || cloudError) return undefined;
     const localTimer = setTimeout(() => {
       writeJSON(STORAGE_KEYS.resumeDraftWorkspace, {
         title,
         data,
+        ownerUserId: user?.id || null,
         savedAt: Date.now(),
       });
     }, 350);
@@ -435,6 +454,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       skipNextAutosave.current = false;
       return () => clearTimeout(localTimer);
     }
+    editRevisionRef.current += 1;
     if (!resumeId || !token) {
       setSyncState('local');
       return () => clearTimeout(localTimer);
@@ -449,7 +469,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       clearTimeout(localTimer);
       clearTimeout(cloudTimer);
     };
-  }, [data, title, resumeId, token, performCloudUpdate]);
+  }, [data, title, resumeId, token, user?.id, loadingCloud, cloudError, performCloudUpdate]);
 
   const deferredData = useDeferredValue(data);
   const ats = useMemo(() => calculateATSScore(deferredData), [deferredData]);
@@ -675,6 +695,23 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     addToast('info', 'Sign in required', 'Please sign in to use AI features.');
   }, [addToast]);
 
+  const callAiOrDeterministic = useCallback(
+    async (llmFn, detAction, detBody) => {
+      if (aiQuota?.available === false) {
+        return apiAIDeterministic(detAction, detBody);
+      }
+      try {
+        return await llmFn();
+      } catch (err) {
+        if (err?.code === 'AI_UNAVAILABLE') {
+          return apiAIDeterministic(detAction, detBody);
+        }
+        throw err;
+      }
+    },
+    [aiQuota?.available]
+  );
+
   const handleAiGenerateSummary = async () => {
     if (!token) {
       requireAiAuth();
@@ -695,11 +732,11 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       onApprove: (approvedText) => {
         setData((prev) => ({ ...prev, summary: { content: approvedText } }), true);
         setSuggestionModal((prev) => ({ ...prev, open: false }));
-        addToast('success', 'Summary Applied', 'AI summary saved to your draft.');
+        addToast('success', 'Summary Applied', 'Summary saved to your draft.');
       },
     });
     try {
-      const res = await apiAISummary({
+      const userProfile = {
         name: data.basics.fullName,
         headline: data.basics.headline,
         careerObjective: careerProfile?.careerObjective || '',
@@ -710,13 +747,18 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
         skills: data.skills.flatMap((g) => g.items).slice(0, 18),
         assessedSkills: (careerSkillEvidence?.assessed || []).slice(0, 10),
         targetRole: data.meta.targetRole || careerProfile?.primaryTargetRole || '',
-      });
+      };
+      const res = await callAiOrDeterministic(
+        () => apiAISummary(userProfile),
+        'summary',
+        { userProfile }
+      );
       updateQuotaFromResponse(res?.aiUsage);
       setSuggestionModal((prev) => ({
         ...prev,
         busy: false,
         suggestedText: res?.summary || '',
-        explanation: res?.rationale || '',
+        explanation: res?.limitation ? `${res.rationale || ''} (${res.limitation})`.trim() : (res?.rationale || ''),
       }));
     } catch (err) {
       setSuggestionModal((prev) => ({
@@ -736,7 +778,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     }
     const original = data.summary.content.trim();
     if (!original) {
-      addToast('info', 'Add a summary first', 'Write a draft summary or use Generate with AI.');
+      addToast('info', 'Add a summary first', 'Write a draft summary or use Generate Summary.');
       return;
     }
     setAiBusyKey(`improve-summary-${mode}`);
@@ -754,17 +796,21 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       onApprove: (approvedText) => {
         setData((prev) => ({ ...prev, summary: { content: approvedText } }), true);
         setSuggestionModal((prev) => ({ ...prev, open: false }));
-        addToast('success', 'Summary Updated', 'Approved AI changes applied.');
+        addToast('success', 'Summary Updated', 'Approved changes applied.');
       },
     });
     try {
-      const res = await apiAIImprove(original, 'summary', { targetRole: data.meta.targetRole }, mode);
+      const res = await callAiOrDeterministic(
+        () => apiAIImprove(original, 'summary', { targetRole: data.meta.targetRole }, mode),
+        'improve',
+        { content: original, section: 'summary', mode, context: { targetRole: data.meta.targetRole } }
+      );
       updateQuotaFromResponse(res?.aiUsage);
       setSuggestionModal((prev) => ({
         ...prev,
         busy: false,
         suggestedText: res?.improved || '',
-        explanation: res?.explanation || '',
+        explanation: res?.limitation ? `${res.explanation || ''} (${res.limitation})`.trim() : (res?.explanation || ''),
         changes: res?.changes || [],
       }));
     } catch (err) {
@@ -786,7 +832,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     const item = data.experience[index];
     const text = (item?.bullets || []).filter(Boolean).join('\n') || item?.summary;
     if (!text) {
-      addToast('info', 'Add bullets first', 'Enter a draft description or bullets to improve with AI.');
+      addToast('info', 'Add bullets first', 'Enter a draft description or bullets to improve.');
       return;
     }
     setAiBusyKey(`exp-${index}-${mode}`);
@@ -797,7 +843,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     };
     setSuggestionModal({
       open: true,
-      title: expTitleMap[mode] || `Review AI Rewrite — ${item.role || `Role #${index + 1}`}`,
+      title: expTitleMap[mode] || `Review Rewrite — ${item.role || `Role #${index + 1}`}`,
       subtitle: 'One bullet per line. Original bullets stay untouched until you approve.',
       originalText: text,
       suggestedText: '',
@@ -818,13 +864,17 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       },
     });
     try {
-      const res = await apiAIImprove(text, 'experience', { role: item.role, company: item.company }, mode);
+      const res = await callAiOrDeterministic(
+        () => apiAIImprove(text, 'experience', { role: item.role, company: item.company }, mode),
+        'improve',
+        { content: text, section: 'experience', mode, context: { role: item.role, company: item.company } }
+      );
       updateQuotaFromResponse(res?.aiUsage);
       setSuggestionModal((prev) => ({
         ...prev,
         busy: false,
         suggestedText: res?.improved || '',
-        explanation: res?.explanation || '',
+        explanation: res?.limitation ? `${res.explanation || ''} (${res.limitation})`.trim() : (res?.explanation || ''),
         changes: res?.changes || [],
       }));
     } catch (err) {
@@ -847,7 +897,7 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     const bulletText = (proj?.bullets || []).filter(Boolean).join('\n');
     const text = bulletText || proj?.description || '';
     if (!text.trim()) {
-      addToast('info', 'Add project details first', 'Write a brief description or bullets before running AI improve.');
+      addToast('info', 'Add project details first', 'Write a brief description or bullets before running improve.');
       return;
     }
     setAiBusyKey(`proj-${index}-${mode}`);
@@ -882,13 +932,17 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
       },
     });
     try {
-      const res = await apiAIImprove(text, 'projects', { projectName: proj.name, techStack: proj.techStack }, mode);
+      const res = await callAiOrDeterministic(
+        () => apiAIImprove(text, 'projects', { projectName: proj.name, techStack: proj.techStack }, mode),
+        'improve',
+        { content: text, section: 'projects', mode, context: { projectName: proj.name, techStack: proj.techStack } }
+      );
       updateQuotaFromResponse(res?.aiUsage);
       setSuggestionModal((prev) => ({
         ...prev,
         busy: false,
         suggestedText: res?.improved || '',
-        explanation: res?.explanation || '',
+        explanation: res?.limitation ? `${res.explanation || ''} (${res.limitation})`.trim() : (res?.explanation || ''),
         changes: res?.changes || [],
       }));
     } catch (err) {
@@ -909,16 +963,19 @@ export default function WorkspaceBuilder({ initialTab = 'editor', defaultTemplat
     }
     setAiBusyKey('skills');
     setSkillsModal({ open: true, groups: [], note: '', busy: true, error: '' });
+    const targetRole = data.meta?.targetRole || data.basics?.headline || '';
+    const jobDescription = data.meta?.targetJobDescription || '';
     try {
-      const res = await apiAISkills(data, {
-        targetRole: data.meta?.targetRole || data.basics?.headline || '',
-        jobDescription: data.meta?.targetJobDescription || '',
-      });
+      const res = await callAiOrDeterministic(
+        () => apiAISkills(data, { targetRole, jobDescription }),
+        'skills',
+        { resumeData: data, targetRole, jobDescription }
+      );
       updateQuotaFromResponse(res?.aiUsage);
       setSkillsModal({
         open: true,
         groups: res?.groups || [],
-        note: res?.note || '',
+        note: res?.limitation ? `${res.note || ''} (${res.limitation})`.trim() : (res?.note || ''),
         busy: false,
         error: '',
       });

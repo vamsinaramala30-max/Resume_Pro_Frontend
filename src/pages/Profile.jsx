@@ -5,7 +5,7 @@ import { readJSON, STORAGE_KEYS } from '../lib/storage.js'
 import { updateAuthUser, clearSessionArtifacts } from '../lib/authStore.js'
 import { apiMe, apiLogout, apiUpdateProfile, apiUploadAvatar } from '../lib/api.js'
 import { apiGetMyResumes } from '../lib/apiResume.js'
-import { isPremiumUser } from '../lib/premium.js'
+import { isPremiumUser, isFounderUser } from '../lib/premium.js'
 import { calculateATSScore, getScoreColor } from '../lib/atsScore.js'
 import { useToasts } from '../lib/toastStore.js'
 import { motion } from 'framer-motion'
@@ -399,7 +399,9 @@ export default function Profile() {
           <div className="p-4 rounded-xl bg-card border border-border shadow-card">
             <Crown className="h-4 w-4 text-primary-text mb-2" />
             <div className="text-2xl font-medium text-foreground">
-              {isPremiumUser(user) ? (
+              {isFounderUser(user) ? (
+                <span className="text-primary-text">FOUNDER</span>
+              ) : isPremiumUser(user) ? (
                 <span className="text-primary-text">PRO</span>
               ) : (
                 'FREE'

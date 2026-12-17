@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   apiAICoverLetter,
+  apiAIDeterministic,
   apiAIImprove,
   apiListCoverLetters,
   apiSaveCoverLetter,
@@ -59,6 +60,7 @@ export default function CoverLetterPanel({
   const [savedList, setSavedList] = useState(() => readJSON(LOCAL_LETTERS_KEY, []) || []);
   const [busy, setBusy] = useState(''); // '' | 'generate' | 'grammar' | 'save' | 'pdf' | 'docx'
   const [error, setError] = useState('');
+  const [limitationNote, setLimitationNote] = useState('');
   const [copied, setCopied] = useState(false);
   const aiInFlightRef = useRef(false);
 
@@ -104,17 +106,35 @@ export default function CoverLetterPanel({
     aiInFlightRef.current = true;
     setBusy('generate');
     setError('');
+    setLimitationNote('');
+    const payload = {
+      resumeData: data,
+      jobDescription: data?.meta?.targetJobDescription || '',
+      targetRole: letter.targetRole || data?.meta?.targetRole || data?.basics?.headline || '',
+      companyName: letter.companyName,
+      hiringManager: letter.hiringManager,
+      tone: letter.tone,
+      additionalNotes: letter.additionalNotes,
+    };
     try {
-      const res = await apiAICoverLetter({
-        resumeData: data,
-        jobDescription: data?.meta?.targetJobDescription || '',
-        targetRole: letter.targetRole || data?.meta?.targetRole || data?.basics?.headline || '',
-        companyName: letter.companyName,
-        hiringManager: letter.hiringManager,
-        tone: letter.tone,
-        additionalNotes: letter.additionalNotes,
-      });
+      let res;
+      if (aiQuota?.available === false) {
+        res = await apiAIDeterministic('cover-letter', payload);
+      } else {
+        try {
+          res = await apiAICoverLetter(payload);
+        } catch (primaryErr) {
+          if (primaryErr?.code === 'AI_UNAVAILABLE') {
+            res = await apiAIDeterministic('cover-letter', payload);
+          } else {
+            throw primaryErr;
+          }
+        }
+      }
       if (res?.aiUsage) onQuotaUpdate?.(res.aiUsage);
+      if (res?.source === 'deterministic' && res?.limitation) {
+        setLimitationNote(res.limitation);
+      }
       if (res?.coverLetter) {
         const cl = res.coverLetter;
         setLetter((prev) => ({
@@ -145,8 +165,34 @@ export default function CoverLetterPanel({
     setBusy('grammar');
     setError('');
     try {
-      const res = await apiAIImprove(letter.body, 'other', { targetRole: letter.targetRole }, 'grammar');
+      let res;
+      if (aiQuota?.available === false) {
+        res = await apiAIDeterministic('improve', {
+          content: letter.body,
+          section: 'other',
+          mode: 'grammar',
+          context: { targetRole: letter.targetRole },
+        });
+      } else {
+        try {
+          res = await apiAIImprove(letter.body, 'other', { targetRole: letter.targetRole }, 'grammar');
+        } catch (primaryErr) {
+          if (primaryErr?.code === 'AI_UNAVAILABLE') {
+            res = await apiAIDeterministic('improve', {
+              content: letter.body,
+              section: 'other',
+              mode: 'grammar',
+              context: { targetRole: letter.targetRole },
+            });
+          } else {
+            throw primaryErr;
+          }
+        }
+      }
       if (res?.aiUsage) onQuotaUpdate?.(res.aiUsage);
+      if (res?.source === 'deterministic' && res?.limitation) {
+        setLimitationNote(res.limitation);
+      }
       if (res?.improved) {
         setLetter((prev) => ({ ...prev, body: res.improved }));
         addToast?.('success', 'Grammar Polished', res.explanation || 'Clarity and grammar refined.');
@@ -304,7 +350,7 @@ export default function CoverLetterPanel({
             value={letter.targetRole}
             onChange={(e) => setLetter((p) => ({ ...p, targetRole: e.target.value }))}
             placeholder="e.g. Senior Backend Engineer"
-            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div>
@@ -313,7 +359,7 @@ export default function CoverLetterPanel({
             value={letter.companyName}
             onChange={(e) => setLetter((p) => ({ ...p, companyName: e.target.value }))}
             placeholder="e.g. Acme Cloud"
-            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div>
@@ -322,7 +368,7 @@ export default function CoverLetterPanel({
             value={letter.hiringManager}
             onChange={(e) => setLetter((p) => ({ ...p, hiringManager: e.target.value }))}
             placeholder="e.g. Ms. Ananya Rao"
-            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div>
@@ -330,7 +376,7 @@ export default function CoverLetterPanel({
           <select
             value={letter.tone}
             onChange={(e) => setLetter((p) => ({ ...p, tone: e.target.value }))}
-            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl bg-background border border-border px-3 py-2 text-base sm:text-sm text-foreground outline-none focus:border-primary"
           >
             <option value="professional">Professional</option>
             <option value="enthusiastic">Enthusiastic</option>
@@ -376,19 +422,25 @@ export default function CoverLetterPanel({
         )}
       </div>
 
+      {limitationNote && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+          <strong>Rule-Based Mode:</strong> {limitationNote}
+        </div>
+      )}
+
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            {error}
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-400 flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 min-w-0 flex-1">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="break-words">{error}</span>
           </span>
           <button
             type="button"
             onClick={handleGenerate}
             disabled={Boolean(busy)}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-bold shrink-0"
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-bold shrink-0"
           >
-            <RefreshCw className="w-3 h-3" /> Retry
+            <RefreshCw className="w-3 h-3" aria-hidden="true" /> Retry
           </button>
         </div>
       )}

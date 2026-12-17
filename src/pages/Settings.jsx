@@ -7,7 +7,7 @@ import { useTheme } from '../lib/themeStore.jsx'
 import { apiMe, apiLogout, apiChangePassword, apiUpdateProfile } from '../lib/api.js'
 import { apiGetMyResumes } from '../lib/apiResume.js'
 import { apiGetMyPayments } from '../lib/apiPayment.js'
-import { isPremiumUser } from '../lib/premium.js'
+import { isPremiumUser, isFounderUser } from '../lib/premium.js'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   User,
@@ -310,6 +310,7 @@ export default function Settings() {
   }
 
   const premium = isPremiumUser(user)
+  const founder = isFounderUser(user)
 
   if (loading) {
     return (
@@ -449,6 +450,24 @@ export default function Settings() {
               {activeTab === 'security' && (
                 <motion.div key="security" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="space-y-6">
                   <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                    <div className="mb-4 flex items-center justify-between p-4 rounded-xl bg-surface border border-border">
+                      <div>
+                        <p className="font-medium text-foreground text-sm">Email Verification</p>
+                        <p className="text-xs text-muted">{user?.email}</p>
+                      </div>
+                      {user?.emailVerified ? (
+                        <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-medium">
+                          Verified
+                        </span>
+                      ) : (
+                        <Link
+                          to={`/verify?mode=verify&email=${encodeURIComponent(user?.email || '')}`}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/20 transition"
+                        >
+                          Verify Email
+                        </Link>
+                      )}
+                    </div>
                     <h2 className="text-lg font-medium flex items-center gap-2 mb-5 text-foreground">
                       <Lock className="h-4 w-4 text-primary-text" /> Change Password
                     </h2>
@@ -609,14 +628,18 @@ export default function Settings() {
                     <div className="p-4 rounded-xl bg-surface border border-border flex items-center justify-between">
                       <div>
                         <p className="text-base font-medium text-foreground">
-                          {premium ? 'Resume PRO Plan' : 'Starter (Free) Plan'}
+                          {founder ? 'Founder Premium (Lifetime)' : premium ? 'Resume PRO Plan' : 'Starter (Free) Plan'}
                         </p>
                         <p className="text-sm text-muted">
-                          {premium
-                            ? user?.subscriptionEndDate
-                              ? `Active until ${new Date(user.subscriptionEndDate).toLocaleDateString()}`
-                              : 'Active full access'
-                            : 'Upgrade to unlock unlimited resumes, Pro templates, and higher AI quotas.'}
+                          {founder
+                            ? 'Lifetime product access (non-admin account)'
+                            : premium
+                              ? user?.subscriptionEndDate
+                                ? user?.subscriptionStatus === 'canceled'
+                                  ? `Canceled — Active until ${new Date(user.subscriptionEndDate).toLocaleDateString()}`
+                                  : `Active until ${new Date(user.subscriptionEndDate).toLocaleDateString()}`
+                                : 'Active full access'
+                              : 'Upgrade to unlock unlimited resumes, Pro templates, and higher AI quotas.'}
                         </p>
                       </div>
                       {premium ? <Crown className="h-7 w-7 text-primary-text" /> : null}

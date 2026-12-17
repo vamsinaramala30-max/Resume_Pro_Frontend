@@ -159,8 +159,9 @@ export async function apiRequest(path, options = {}) {
       throw err;
     }
   }
+  const hasJsonBody = body !== undefined && !isFormData;
   const finalHeaders = {
-    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
     ...headers,
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };

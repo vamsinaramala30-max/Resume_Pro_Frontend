@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Crown, Check, Loader2, X } from 'lucide-react';
 import { apiGetPlans, apiPaymentCreateOrder, apiPaymentVerify } from '../../lib/apiPayment.js';
 import { useAuth, updateAuthUser } from '../../lib/authStore.js';
+import { isFounderUser } from '../../lib/premium.js';
 import { useToasts } from '../../lib/toastStore.js';
 
 function loadRazorpayScript() {
@@ -40,6 +41,10 @@ export default function PremiumUpgradeModal({ open, onClose }) {
       addToast('error', 'Login required', 'Please sign in to upgrade your plan.');
       return;
     }
+    if (isFounderUser(user)) {
+      addToast('info', 'Founder Lifetime Active', 'Your Founder lifetime plan already includes all Pro features.');
+      return;
+    }
     setBusy(true);
     try {
       const order = await apiPaymentCreateOrder({ token, plan: selectedId });
@@ -63,12 +68,12 @@ export default function PremiumUpgradeModal({ open, onClose }) {
               razorpaySignature: response.razorpay_signature,
               plan: selectedId,
             });
-            if (verify?.ok) {
-              updateAuthUser(
-                verify.user || { ...user, plan: 'PRO', subscriptionStatus: 'active', isPremium: true }
-              );
+            if (verify?.ok && verify?.user) {
+              updateAuthUser(verify.user);
               addToast('success', 'Premium activated', 'Your Pro subscription is now active!');
               onClose?.();
+            } else {
+              addToast('error', 'Verification pending', 'Payment verification did not return updated account state.');
             }
           } catch (e) {
             addToast('error', 'Verification failed', e?.message || 'Payment verification failed');

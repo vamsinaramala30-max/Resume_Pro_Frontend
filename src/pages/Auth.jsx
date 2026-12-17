@@ -32,6 +32,7 @@ import {
   apiForgotPassword,
   apiResetPassword,
   apiVerifyEmail,
+  apiResendVerify,
 } from '../lib/api.js'
 import { isValidEmail } from '../lib/validators.js'
 import { setAuthSession } from '../lib/authStore.js'
@@ -471,6 +472,14 @@ export default function Auth({ onAuthed }) {
       const data = await apiLogin({ email, password, rememberMe })
       completeAuth(data, rememberMe)
     } catch (e) {
+      if (e?.code === 'EMAIL_NOT_VERIFIED') {
+        setMode('verify-email')
+        setOtp('')
+        setOtpSent(true)
+        setOtpCountdown(0)
+        showMsg('error', 'Email Verification Required', e?.message || 'Please verify your email address before signing in.')
+        return
+      }
       showMsg('error', 'Login Failed', e?.message || 'Please check your credentials and try again.')
     } finally {
       setLoading(false)
@@ -484,15 +493,66 @@ export default function Auth({ onAuthed }) {
     try {
       const data = await apiRegister({ name, email, password, rememberMe })
       if (data.needsVerification) {
-        showMsg('success', 'Account Created', 'Enter the 6-digit verification code sent to your email.')
-        setMode('email-otp')
+        setMode('verify-email')
+        setOtp('')
         setOtpSent(true)
-        setOtpCountdown(60)
+        setOtpCountdown(data.verificationSent ? 60 : 0)
+        if (data.emailDeliveryUnavailable || data.verificationSent === false) {
+          showMsg(
+            'error',
+            'Email Delivery Unavailable',
+            data.message || 'Account created, but verification email could not be delivered right now. Your account remains unverified.'
+          )
+        } else {
+          showMsg('success', 'Account Created', data.message || 'Enter the 6-digit verification code sent to your email.')
+        }
         return
       }
       completeAuth(data, rememberMe)
     } catch (e) {
       showMsg('error', 'Registration Failed', e?.message || 'Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleVerifyEmail() {
+    if (!email.trim() || !isValidEmail(email)) {
+      setErrors({ email: 'Please enter a valid email address.' })
+      return
+    }
+    if (!otp.trim() || otp.length !== 6) {
+      showMsg('error', 'Invalid Code', 'Please enter the 6-digit verification code sent to your email.')
+      return
+    }
+    setLoading(true)
+    setMessage(null)
+    try {
+      await apiVerifyEmail({ email, otp })
+      setOtp('')
+      setMode('login')
+      showMsg('success', 'Email Verified', 'Your email is verified. Please sign in.')
+    } catch (e) {
+      showMsg('error', 'Verification Failed', e?.message || 'Invalid or expired verification code.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleResendVerify() {
+    if (otpCountdown > 0) return
+    if (!email.trim() || !isValidEmail(email)) {
+      setErrors({ email: 'Please enter a valid email address.' })
+      return
+    }
+    setLoading(true)
+    setMessage(null)
+    try {
+      await apiResendVerify({ email })
+      setOtpCountdown(60)
+      showMsg('success', 'Verification Code Sent', `If ${email} is unverified, a new 6-digit code has been sent.`)
+    } catch (e) {
+      showMsg('error', 'Resend Failed', e?.message || 'Unable to resend verification code.')
     } finally {
       setLoading(false)
     }
@@ -602,6 +662,7 @@ export default function Auth({ onAuthed }) {
     switch (mode) {
       case 'login': return handlePasswordLogin()
       case 'register': return handleRegister()
+      case 'verify-email': return handleVerifyEmail()
       case 'email-otp': return handleEmailLoginVerify()
       case 'forgot': return handleForgotPassword()
       case 'reset-password': return handlePasswordReset()
@@ -739,6 +800,7 @@ export default function Auth({ onAuthed }) {
                   <h1 className="font-display text-2xl sm:text-[1.75rem] font-normal tracking-tight text-foreground mb-1.5">
                     {mode === 'login' && 'Sign in to Resume PRO'}
                     {mode === 'register' && 'Create your free account'}
+                    {mode === 'verify-email' && 'Verify your email'}
                     {mode === 'email-otp' && 'Sign in with Email Code'}
                     {mode === 'forgot' && 'Reset Password'}
                     {mode === 'reset-password' && 'Set New Password'}
@@ -746,6 +808,11 @@ export default function Auth({ onAuthed }) {
                   <p className="text-sm sm:text-xs text-muted leading-relaxed break-words">
                     {mode === 'login' && 'Access your saved resumes, templates, and AI assistant.'}
                     {mode === 'register' && 'Start building ATS-ready resumes with cloud sync.'}
+                    {mode === 'verify-email' && (
+                      <>
+                        Enter the 6-digit verification code sent to <span className="font-medium text-foreground break-all">{email}</span>.
+                      </>
+                    )}
                     {mode === 'email-otp' && 'Enter your email to receive a one-time 6-digit login code.'}
                     {mode === 'forgot' && 'Enter your registered email address to receive a 6-digit reset code.'}
                     {mode === 'reset-password' && (
@@ -879,7 +946,7 @@ export default function Auth({ onAuthed }) {
                       disabled={loading || mode === 'reset-password'}
                     />
 
-                    {((mode === 'email-otp' && otpSent) || mode === 'reset-password') && (
+                    {((mode === 'email-otp' && otpSent) || mode === 'reset-password' || mode === 'verify-email') && (
                       <div className="space-y-2">
                         <AuthInput
                           label="6-Digit Security Code"
@@ -888,7 +955,7 @@ export default function Auth({ onAuthed }) {
                           inputMode="numeric"
                           pattern="[0-9]*"
                           autoComplete="one-time-code"
-                          enterKeyHint={mode === 'email-otp' ? 'done' : 'next'}
+                          enterKeyHint={mode === 'email-otp' || mode === 'verify-email' ? 'done' : 'next'}
                           value={otp}
                           onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           placeholder="000000"
@@ -913,7 +980,13 @@ export default function Auth({ onAuthed }) {
                             <button
                               type="button"
                               disabled={loading}
-                              onClick={mode === 'reset-password' ? handleForgotPassword : handleEmailLoginRequest}
+                              onClick={
+                                mode === 'reset-password'
+                                  ? handleForgotPassword
+                                  : mode === 'verify-email'
+                                    ? handleResendVerify
+                                    : handleEmailLoginRequest
+                              }
                               className="inline-flex min-h-[36px] items-center rounded-lg px-1.5 -mr-1.5 text-primary-text hover:underline font-bold disabled:opacity-50"
                             >
                               Resend Code
@@ -1127,6 +1200,19 @@ export default function Auth({ onAuthed }) {
                         </>
                       )}
 
+                      {mode === 'verify-email' && (
+                        <LoadingButton
+                          type="submit"
+                          loading={loading}
+                          disabled={loading}
+                          aria-busy={loading}
+                          className="h-12 w-full bg-primary text-primary-foreground font-medium rounded-lg text-sm hover:bg-primary-hover transition-colors"
+                        >
+                          <span>{loading ? 'Verifying…' : 'Verify Email'}</span>
+                          {!loading && <ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />}
+                        </LoadingButton>
+                      )}
+
                       {mode === 'email-otp' && (
                         <div className="space-y-2.5">
                           <LoadingButton
@@ -1227,7 +1313,7 @@ export default function Auth({ onAuthed }) {
                         </button>
                       </p>
                     )}
-                    {(mode === 'email-otp' || mode === 'forgot' || mode === 'reset-password') && (
+                    {(mode === 'email-otp' || mode === 'forgot' || mode === 'reset-password' || mode === 'verify-email') && (
                       <p>
                         Remember your password?{' '}
                         <button

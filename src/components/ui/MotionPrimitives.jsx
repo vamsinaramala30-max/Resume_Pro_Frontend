@@ -1094,7 +1094,7 @@ export function ParallaxPlateNumeral({ number = '01', className = '' }) {
       aria-hidden="true"
       style={{ y }}
       className={cn(
-        'font-display text-6xl sm:text-7xl lg:text-8xl leading-none font-normal text-border/75 select-none pointer-events-none tabular-nums will-change-transform',
+        'relative font-display text-6xl sm:text-7xl lg:text-8xl leading-none font-normal text-border/75 select-none pointer-events-none tabular-nums will-change-transform',
         className,
       )}
     >

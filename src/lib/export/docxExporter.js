@@ -2,6 +2,7 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  ImageRun,
   Packer,
   Paragraph,
   ShadingType,
@@ -103,6 +104,15 @@ function renderSectionChildren(key, normalized, fontName, baseHalfPt, customById
             bullet: { level: 0 },
             spacing: { after: 30 },
             children: [new TextRun({ text: b, size: baseHalfPt, color: '334155', font: fontName })],
+          })
+        );
+      }
+      for (const a of (exp.achievements || []).filter(Boolean)) {
+        out.push(
+          new Paragraph({
+            bullet: { level: 0 },
+            spacing: { after: 30 },
+            children: [new TextRun({ text: a, size: baseHalfPt, color: '334155', font: fontName })],
           })
         );
       }
@@ -357,24 +367,55 @@ export async function exportResumeToDocx(rawData, options = {}) {
     basics.website,
     ...customLinks,
   ].filter(Boolean);
-  const contactText = contactItems.length > 0 ? contactItems.join('  •  ') : 'email@example.com  •  +91 98765 43210';
+  const contactText = contactItems.length > 0 ? contactItems.join('  •  ') : '';
 
   const headerAlignment = preset.centeredHeader ? AlignmentType.CENTER : AlignmentType.LEFT;
 
+  let photoRun = null;
+  if (basics.showPhoto && preset.layout !== 'single-ats' && typeof basics.photoUrl === 'string') {
+    const imgMatch = basics.photoUrl.trim().match(/^data:image\/(jpeg|jpg|png);base64,([a-z0-9+/=]+)$/i);
+    if (imgMatch) {
+      try {
+        const rawB64 = imgMatch[2];
+        const binStr = typeof Buffer !== 'undefined' ? Buffer.from(rawB64, 'base64') : Uint8Array.from(atob(rawB64), (c) => c.charCodeAt(0));
+        photoRun = new ImageRun({
+          data: binStr,
+          transformation: { width: 64, height: 64 },
+        });
+      } catch {
+        photoRun = null;
+      }
+    }
+  }
+
+  const displayName = basics.fullName || options.title || '';
   const headerParagraphs = [
-    new Paragraph({
-      alignment: headerAlignment,
-      spacing: { after: 40 },
-      children: [
-        new TextRun({
-          text: basics.fullName || 'Your Name',
-          bold: true,
-          size: 36, // 18pt
-          color: isDarkHeader ? 'FFFFFF' : '0F172A',
-          font: fontName,
-        }),
-      ],
-    }),
+    ...(photoRun
+      ? [
+          new Paragraph({
+            alignment: headerAlignment,
+            spacing: { after: 60 },
+            children: [photoRun],
+          }),
+        ]
+      : []),
+    ...(displayName
+      ? [
+          new Paragraph({
+            alignment: headerAlignment,
+            spacing: { after: 40 },
+            children: [
+              new TextRun({
+                text: displayName,
+                bold: true,
+                size: 36, // 18pt
+                color: isDarkHeader ? 'FFFFFF' : '0F172A',
+                font: fontName,
+              }),
+            ],
+          }),
+        ]
+      : []),
     ...(basics.headline
       ? [
           new Paragraph({
@@ -392,39 +433,48 @@ export async function exportResumeToDocx(rawData, options = {}) {
           }),
         ]
       : []),
-    new Paragraph({
-      alignment: headerAlignment,
-      spacing: { after: isDarkHeader ? 40 : 120 },
-      ...(isDarkHeader
-        ? {}
-        : {
-            border: {
-              bottom: {
-                color: preset.layout === 'single-ats' ? accentHex : borderHex,
-                space: 6,
-                style: BorderStyle.SINGLE,
-                size: preset.layout === 'single-ats' ? 12 : 6,
-              },
-            },
+    ...(contactText
+      ? [
+          new Paragraph({
+            alignment: headerAlignment,
+            spacing: { after: isDarkHeader ? 40 : 120 },
+            ...(isDarkHeader
+              ? {}
+              : {
+                  border: {
+                    bottom: {
+                      color: preset.layout === 'single-ats' ? accentHex : borderHex,
+                      space: 6,
+                      style: BorderStyle.SINGLE,
+                      size: preset.layout === 'single-ats' ? 12 : 6,
+                    },
+                  },
+                }),
+            children: [
+              new TextRun({
+                text: contactText,
+                size: 18, // 9pt
+                color: isDarkHeader ? 'E2E8F0' : '475569',
+                font: fontName,
+              }),
+            ],
           }),
-      children: [
-        new TextRun({
-          text: contactText,
-          size: 18, // 9pt
-          color: isDarkHeader ? 'E2E8F0' : '475569',
-          font: fontName,
-        }),
-      ],
-    }),
+        ]
+      : []),
   ];
+
+  const contentTwips = Math.max(4000, pageDims.docxWidthTwips - marginTwips * 2);
 
   const headerBlock = isDarkHeader
     ? new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: [contentTwips],
         rows: [
           new TableRow({
+            cantSplit: true,
             children: [
               new TableCell({
+                width: { size: contentTwips, type: WidthType.DXA },
                 shading: { type: ShadingType.CLEAR, color: 'auto', fill: headerHex },
                 margins: { top: 240, bottom: 240, left: 260, right: 260 },
                 borders: {
@@ -436,7 +486,7 @@ export async function exportResumeToDocx(rawData, options = {}) {
                       ? { style: BorderStyle.SINGLE, size: 18, color: accentHex }
                       : { style: BorderStyle.NONE, size: 0, color: headerHex },
                 },
-                children: headerParagraphs,
+                children: headerParagraphs.length > 0 ? headerParagraphs : [new Paragraph({ children: [] })],
               }),
             ],
           }),
@@ -490,8 +540,11 @@ export async function exportResumeToDocx(rawData, options = {}) {
     const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
     const dividerBorder = { style: BorderStyle.SINGLE, size: 6, color: isLeftSidebar ? accentHex : borderHex };
 
+    const mainWidthTwips = Math.round(contentTwips * 0.66);
+    const sideWidthTwips = contentTwips - mainWidthTwips;
+
     const mainCell = new TableCell({
-      width: { size: 66, type: WidthType.PERCENTAGE },
+      width: { size: mainWidthTwips, type: WidthType.DXA },
       margins: { top: 140, bottom: 100, left: isLeftSidebar ? 220 : 0, right: isLeftSidebar ? 0 : 220 },
       borders: {
         top: noBorder,
@@ -503,7 +556,7 @@ export async function exportResumeToDocx(rawData, options = {}) {
     });
 
     const sideCell = new TableCell({
-      width: { size: 34, type: WidthType.PERCENTAGE },
+      width: { size: sideWidthTwips, type: WidthType.DXA },
       ...(sidebarHex ? { shading: { type: ShadingType.CLEAR, color: 'auto', fill: sidebarHex } } : {}),
       margins: { top: 140, bottom: 120, left: 160, right: 160 },
       borders: {
@@ -517,6 +570,7 @@ export async function exportResumeToDocx(rawData, options = {}) {
 
     const layoutTable = new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
+      columnWidths: isLeftSidebar ? [sideWidthTwips, mainWidthTwips] : [mainWidthTwips, sideWidthTwips],
       rows: [
         new TableRow({
           children: isLeftSidebar ? [sideCell, mainCell] : [mainCell, sideCell],

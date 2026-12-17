@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { normalizeResumePayload } from '../resume/schemaV2.js';
 import { FONT_FAMILIES, getDensityPreset, getPageDimensions } from '../resumeConfig.js';
 import { SIDEBAR_SECTION_KEYS, getTemplatePreset } from '../resume/templatePresets.js';
+import { registerUnicodePdfFonts, unicodePdfText } from './unicodeFontLoader.js';
 
 function hexToRgb(hex, fallback = [30, 58, 138]) {
   if (!hex || typeof hex !== 'string') return fallback;
@@ -28,9 +29,52 @@ export function pdfSafeText(value) {
     .replace(/\u2014/g, '--')
     .replace(/\u2013/g, '-')
     .replace(/\u2022/g, '-')
+    .replace(/\u2192/g, '->')
+    .replace(/\u2190/g, '<-')
+    .replace(/\u2265/g, '>=')
+    .replace(/\u2264/g, '<=')
+    .replace(/\u2248/g, '~')
     .replace(/\u00A0/g, ' ')
     .replace(/[^\x20-\x7E\xA1-\xFF\n]/g, ' ')
     .trim();
+}
+
+function resolvePdfImageData(photoUrl) {
+  if (typeof photoUrl !== 'string') return null;
+  const trimmed = photoUrl.trim();
+  const match = trimmed.match(/^data:image\/(jpeg|jpg|png|webp);base64,([a-z0-9+/=]+)$/i);
+  if (!match) return null;
+  const rawType = match[1].toUpperCase();
+  const format = rawType === 'JPG' ? 'JPEG' : rawType;
+  if (format === 'WEBP') return null; // jsPDF supports JPEG and PNG directly
+  return { dataUrl: trimmed, format };
+}
+
+function wrapLongTokens(text, doc, wrapWidth) {
+  const words = String(text || '').split(/(\s+)/);
+  const out = [];
+  for (const token of words) {
+    if (!token || /^\s+$/.test(token)) {
+      out.push(token);
+      continue;
+    }
+    if (doc.getTextWidth(token) <= wrapWidth) {
+      out.push(token);
+    } else {
+      // Break long URLs or unbroken identifiers cleanly so they never overflow column margins
+      let chunk = '';
+      for (const ch of token) {
+        if (doc.getTextWidth(chunk + ch) > wrapWidth && chunk) {
+          out.push(chunk + ' ');
+          chunk = ch;
+        } else {
+          chunk += ch;
+        }
+      }
+      if (chunk) out.push(chunk);
+    }
+  }
+  return out.join('');
 }
 
 function buildSectionBlocks(normalized) {
@@ -120,6 +164,15 @@ export async function exportResumeToPdf(rawData, options = {}) {
     compress: true,
   });
 
+  const hasUnicodeFont = await registerUnicodePdfFonts(doc);
+  const activePdfFont =
+    hasUnicodeFont && pdfFont === 'helvetica'
+      ? 'LiberationSans'
+      : hasUnicodeFont && /[^\x20-\x7E\xA1-\xFF\n]/.test(JSON.stringify(normalized))
+        ? 'LiberationSans'
+        : pdfFont;
+  const formatText = activePdfFont === 'LiberationSans' ? unicodePdfText : pdfSafeText;
+
   const marginX = density.marginMm;
   const marginBottom = density.bodyPadBottomMm;
   const pageW = pageDims.widthMm;
@@ -133,7 +186,7 @@ export async function exportResumeToPdf(rawData, options = {}) {
   const isDarkHeader = preset.layout !== 'single-ats' && preset.layout !== 'single-minimal';
   const isAtsHeader = preset.layout === 'single-ats';
 
-  // Build contact string
+  // Build contact string (never emit fake dummy email/phone)
   const basics = normalized.basics;
   const customLinks = (basics.links || [])
     .map((l) => (l.label && l.url ? `${l.label}: ${l.url}` : l.url || l.label))
@@ -148,21 +201,37 @@ export async function exportResumeToPdf(rawData, options = {}) {
     ...customLinks,
   ].filter(Boolean);
 
-  const contactLine = pdfSafeText(
-    contactItems.length > 0 ? contactItems.join('  |  ') : 'email@example.com  |  +91 98765 43210'
-  );
+  const photoAsset = basics.showPhoto && !isAtsHeader ? resolvePdfImageData(basics.photoUrl) : null;
+  const photoSizeMm = photoAsset ? 18 : 0;
+  const headerTextX = photoAsset && !preset.centeredHeader ? marginX + photoSizeMm + 5 : marginX;
+  const headerTextW = Math.max(40, pageW - marginX - headerTextX);
+
+  const contactLine = contactItems.length > 0 ? formatText(contactItems.join('  |  ')) : '';
 
   // Measure header height dynamically
-  doc.setFont(pdfFont, 'normal');
-  doc.setFontSize(Math.max(8, basePt - 1.5));
-  const contactLines = doc.splitTextToSize(contactLine, pageW - marginX * 2);
+  const nameText = formatText(basics.fullName || options.title || '');
+  doc.setFont(activePdfFont, 'bold');
+  doc.setFontSize(18);
+  const nameLines = nameText ? doc.splitTextToSize(nameText, headerTextW) : [];
 
-  const nameBlockH = 7.5;
-  const headlineBlockH = basics.headline ? 5.5 : 0;
+  let headlineLines = [];
+  if (basics.headline) {
+    doc.setFont(activePdfFont, 'bold');
+    doc.setFontSize(10);
+    headlineLines = doc.splitTextToSize(formatText(basics.headline), headerTextW);
+  }
+
+  doc.setFont(activePdfFont, 'normal');
+  doc.setFontSize(Math.max(8, basePt - 1.5));
+  const contactLines = contactLine ? doc.splitTextToSize(wrapLongTokens(contactLine, doc, headerTextW), headerTextW) : [];
+
+  const nameBlockH = Math.max(photoSizeMm ? 6 : 0, nameLines.length * 6.5);
+  const headlineBlockH = headlineLines.length * 4.8;
   const contactBlockH = contactLines.length * (lineH * 0.9);
-  const headerPadTop = isAtsHeader || preset.layout === 'single-minimal' ? density.headerPadTopMm : density.headerPadTopMm;
+  const headerPadTop = density.headerPadTopMm;
   const headerPadBottom = isAtsHeader || preset.layout === 'single-minimal' ? density.headerPadBottomMm - 2 : density.headerPadBottomMm;
-  const headerH = headerPadTop + nameBlockH + headlineBlockH + contactBlockH + headerPadBottom;
+  const textStackH = nameBlockH + headlineBlockH + contactBlockH + 2;
+  const headerH = headerPadTop + Math.max(photoSizeMm, textStackH) + headerPadBottom;
 
   // Draw Header Background
   if (isDarkHeader) {
@@ -178,42 +247,62 @@ export async function exportResumeToPdf(rawData, options = {}) {
     doc.line(marginX, headerH, pageW - marginX, headerH);
   }
 
-  // Draw Header Text
+  // Draw optional profile photo (non-ATS templates only)
   let hy = headerPadTop + 5;
-  doc.setFont(pdfFont, 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(...(isDarkHeader ? [255, 255, 255] : [15, 23, 42]));
-  const nameText = pdfSafeText(basics.fullName || 'Your Name');
-  if (preset.centeredHeader) {
-    doc.text(nameText, pageW / 2, hy, { align: 'center' });
-  } else {
-    doc.text(nameText, marginX, hy);
+  if (photoAsset) {
+    try {
+      const px = preset.centeredHeader ? pageW / 2 - photoSizeMm / 2 : marginX;
+      const py = headerPadTop;
+      doc.addImage(photoAsset.dataUrl, photoAsset.format, px, py, photoSizeMm, photoSizeMm);
+      if (preset.centeredHeader) {
+        hy = py + photoSizeMm + 5.5;
+      }
+    } catch {
+      // Ignore invalid image data gracefully
+    }
   }
-  hy += 5.5;
 
-  if (basics.headline) {
-    doc.setFont(pdfFont, 'bold');
+  // Draw Header Text
+  if (nameLines.length > 0) {
+    doc.setFont(activePdfFont, 'bold');
+    doc.setFontSize(18);
+    doc.setTextColor(...(isDarkHeader ? [255, 255, 255] : [15, 23, 42]));
+    for (const nl of nameLines) {
+      if (preset.centeredHeader) {
+        doc.text(nl, pageW / 2, hy, { align: 'center' });
+      } else {
+        doc.text(nl, headerTextX, hy);
+      }
+      hy += 6.2;
+    }
+  }
+
+  if (headlineLines.length > 0) {
+    doc.setFont(activePdfFont, 'bold');
     doc.setFontSize(10);
     doc.setTextColor(...(isDarkHeader ? accentRgb : [51, 65, 85]));
-    const hlText = pdfSafeText(basics.headline);
-    if (preset.centeredHeader) {
-      doc.text(hlText, pageW / 2, hy, { align: 'center' });
-    } else {
-      doc.text(hlText, marginX, hy);
+    for (const hll of headlineLines) {
+      if (preset.centeredHeader) {
+        doc.text(hll, pageW / 2, hy, { align: 'center' });
+      } else {
+        doc.text(hll, headerTextX, hy);
+      }
+      hy += 4.8;
     }
-    hy += 5;
   }
 
-  doc.setFont(pdfFont, 'normal');
-  doc.setFontSize(Math.max(8, basePt - 1.5));
-  doc.setTextColor(...(isDarkHeader ? [230, 236, 245] : [71, 85, 105]));
-  for (const cl of contactLines) {
-    if (preset.centeredHeader) {
-      doc.text(cl, pageW / 2, hy, { align: 'center' });
-    } else {
-      doc.text(cl, marginX, hy);
+  if (contactLines.length > 0) {
+    doc.setFont(activePdfFont, 'normal');
+    doc.setFontSize(Math.max(8, basePt - 1.5));
+    doc.setTextColor(...(isDarkHeader ? [230, 236, 245] : [71, 85, 105]));
+    for (const cl of contactLines) {
+      if (preset.centeredHeader) {
+        doc.text(cl, pageW / 2, hy, { align: 'center' });
+      } else {
+        doc.text(cl, headerTextX, hy);
+      }
+      hy += lineH * 0.9;
     }
-    hy += lineH * 0.9;
   }
 
   const contentTopPage1 = headerH + density.bodyPadTopMm;
@@ -233,18 +322,18 @@ export async function exportResumeToPdf(rawData, options = {}) {
         gapAfter = 0,
         bullet = false,
       } = opts;
-      const safe = pdfSafeText(text);
+      const safe = formatText(text);
       if (!safe) return;
-      doc.setFont(pdfFont, style);
+      doc.setFont(activePdfFont, style);
       doc.setFontSize(size);
       doc.setTextColor(...color);
       const wrapWidth = Math.max(20, colW - indent - (bullet ? 3.5 : 0));
-      const lines = doc.splitTextToSize(safe, wrapWidth);
+      const lines = doc.splitTextToSize(wrapLongTokens(safe, doc, wrapWidth), wrapWidth);
       const step = Math.max(3.6, size * ptToMm * (lineRatio * 0.88));
       for (let i = 0; i < lines.length; i++) {
         ensureSpace(step);
         if (bullet && i === 0) {
-          doc.text('-', colX + indent, state.y);
+          doc.text(activePdfFont === 'LiberationSans' ? '•' : '-', colX + indent, state.y);
         }
         doc.text(lines[i], colX + indent + (bullet ? 3.5 : 0), state.y);
         state.y += step;
@@ -254,10 +343,10 @@ export async function exportResumeToPdf(rawData, options = {}) {
 
     const writeSectionHeader = (title) => {
       ensureSpace(12);
-      doc.setFont(pdfFont, 'bold');
+      doc.setFont(activePdfFont, 'bold');
       doc.setFontSize(9.5);
       doc.setTextColor(...accentRgb);
-      doc.text(pdfSafeText(title), colX, state.y);
+      doc.text(formatText(title), colX, state.y);
       state.y += 1.6;
       doc.setDrawColor(...(isAtsHeader ? [30, 41, 59] : borderRgb));
       doc.setLineWidth(0.4);
@@ -284,6 +373,9 @@ export async function exportResumeToPdf(rawData, options = {}) {
         }
         for (const b of (exp.bullets || []).filter(Boolean)) {
           writeLines(b, { bullet: true, indent: 1.5, gapAfter: 0.4 });
+        }
+        for (const a of (exp.achievements || []).filter(Boolean)) {
+          writeLines(a, { bullet: true, indent: 1.5, gapAfter: 0.4 });
         }
         state.y += 2;
       }

@@ -54,8 +54,8 @@ function ContactRow({ basics, darkHeader, accent, centered = false }) {
 
   if (items.length === 0) {
     return (
-      <p className={`text-[11px] opacity-70 ${centered ? 'text-center' : ''}`}>
-        email@example.com • +91 98765 43210 • City, Country
+      <p className={`print:hidden text-[11px] opacity-65 italic ${centered ? 'text-center' : ''}`}>
+        Add your email, phone, location, or profile links in Basics
       </p>
     );
   }
@@ -96,9 +96,9 @@ function ExperienceList({ items, itemGapPx = 9 }) {
             {exp.summary ? (
               <p className="text-[11.5px] text-slate-700 mt-1 leading-relaxed whitespace-pre-wrap">{exp.summary}</p>
             ) : null}
-            {exp.bullets?.filter(Boolean).length > 0 && (
+            {(exp.bullets?.filter(Boolean).length > 0 || exp.achievements?.filter(Boolean).length > 0) && (
               <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11.5px] text-slate-700 leading-relaxed">
-                {exp.bullets.filter(Boolean).map((b, i) => (
+                {[...(exp.bullets || []), ...(exp.achievements || [])].filter(Boolean).map((b, i) => (
                   <li key={i}>{b}</li>
                 ))}
               </ul>
@@ -598,9 +598,15 @@ function ResumePrintable({
             />
           ) : null}
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
-              {basics.fullName || 'Your Name'}
-            </h1>
+            {basics.fullName ? (
+              <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
+                {basics.fullName}
+              </h1>
+            ) : (
+              <h1 className="print:hidden text-2xl font-extrabold tracking-tight leading-tight opacity-60 italic">
+                Untitled Resume
+              </h1>
+            )}
             {basics.headline ? (
               <div
                 className="text-xs font-semibold mt-0.5"

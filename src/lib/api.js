@@ -280,3 +280,12 @@ export async function apiAIMetrics(role, industry) {
     body: { role, industry },
   });
 }
+
+export async function apiAIDeterministic(action, body, { signal } = {}) {
+  return apiRequest(`/ai/deterministic/${encodeURIComponent(action)}`, {
+    method: 'POST',
+    auth: true,
+    body,
+    signal,
+  });
+}

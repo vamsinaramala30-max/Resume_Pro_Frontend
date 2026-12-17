@@ -30,6 +30,7 @@ import {
 import { apiGetMyResumes } from '../../lib/apiResume.js';
 import {
   apiAICoverLetter,
+  apiAIDeterministic,
   apiAIUsage,
   apiSaveCoverLetter,
 } from '../../lib/api.js';
@@ -228,14 +229,28 @@ export default function JobAssistance() {
     }
     setClBusy('generate');
     setClError('');
+    const payload = {
+      resumeData: selectedResume.payload,
+      jobDescription,
+      targetRole: targetRole || selectedResume.payload?.basics?.headline || '',
+      companyName,
+      tone,
+    };
     try {
-      const res = await apiAICoverLetter({
-        resumeData: selectedResume.payload,
-        jobDescription,
-        targetRole: targetRole || selectedResume.payload?.basics?.headline || '',
-        companyName,
-        tone,
-      });
+      let res;
+      if (aiQuota?.available === false) {
+        res = await apiAIDeterministic('cover-letter', payload);
+      } else {
+        try {
+          res = await apiAICoverLetter(payload);
+        } catch (primaryErr) {
+          if (primaryErr?.code === 'AI_UNAVAILABLE') {
+            res = await apiAIDeterministic('cover-letter', payload);
+          } else {
+            throw primaryErr;
+          }
+        }
+      }
       if (res?.aiUsage) setAiQuota((p) => ({ ...p, usage: res.aiUsage }));
       if (res?.coverLetter) {
         setCoverLetter({
@@ -247,7 +262,11 @@ export default function JobAssistance() {
           signOff: res.coverLetter.signOff || 'Sincerely,',
           highlightsUsed: res.coverLetter.highlightsUsed || [],
         });
-        addToast('success', 'Cover Letter Drafted', 'Review, edit, save, or export your letter.');
+        addToast(
+          'success',
+          res?.source === 'deterministic' ? 'Drafted (Rule-Based Mode)' : 'Cover Letter Drafted',
+          res?.limitation || 'Review, edit, save, or export your letter.'
+        );
       }
     } catch (err) {
       setClError(err?.message || 'Unable to generate cover letter.');
@@ -301,6 +320,7 @@ export default function JobAssistance() {
         company: companyName,
         position: targetRole,
         stage: prepStage,
+        allowFallback: true,
       });
       if (res?.aiUsage) setAiQuota((p) => ({ ...p, usage: res.aiUsage }));
       setPrepResult(res);
@@ -821,6 +841,12 @@ export default function JobAssistance() {
                   </div>
                 ) : (
                   <div className="space-y-4 max-h-[540px] overflow-y-auto pr-1">
+                    {prepResult.source === 'deterministic' && (
+                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                        <strong>Zero-Cost Rule-Based Prep:</strong>{' '}
+                        {prepResult.limitation || 'Questions were derived deterministically from your resume and JD without an external LLM.'}
+                      </div>
+                    )}
                     {interviews.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-elevated p-3 text-xs">
                         <select

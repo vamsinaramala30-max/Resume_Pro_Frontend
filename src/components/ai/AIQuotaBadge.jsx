@@ -13,9 +13,12 @@ export default function AIQuotaBadge({ usage, available, loading, error, onRefre
 
   if (available === false) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
-        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-        AI unavailable
+      <span
+        className="inline-flex items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary-text"
+        title="External LLM is disabled; rule-based ATS, tailoring, and writing tools run at zero cost."
+      >
+        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+        Zero-Cost Mode (Rule-Based)
       </span>
     );
   }

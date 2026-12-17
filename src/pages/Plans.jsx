@@ -8,7 +8,7 @@ import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js';
 import { apiGetPlans, apiPaymentCreateOrder, apiPaymentVerify } from '../lib/apiPayment.js';
 import { useAuth, updateAuthUser } from '../lib/authStore.js';
 import { useToasts } from '../lib/toastStore.js';
-import { isPremiumUser } from '../lib/premium.js';
+import { isPremiumUser, isFounderUser } from '../lib/premium.js';
 
 const PLAN_COMPARISON_ROWS = [
   ['Cloud-saved resumes', 'Up to 3', 'Unlimited & duplicates'],
@@ -102,6 +102,8 @@ export default function Plans() {
   const [busyPlanId, setBusyPlanId] = useState('');
   const [showComparison, setShowComparison] = useState(false);
   const premium = isPremiumUser(user);
+  const founder = isFounderUser(user);
+  const currentTier = String(user?.entitlementTier || '').toUpperCase();
   const canAnimate = isMotionDomAvailable();
 
   const comparisonMatrix = (
@@ -153,7 +155,12 @@ export default function Plans() {
       return;
     }
 
-    if (premium) {
+    if (founder) {
+      addToast('info', 'Founder Lifetime Active', 'Your Founder lifetime entitlement already includes all Pro features.');
+      return;
+    }
+
+    if (premium && !(plan.id === 'PRO_YEARLY' && currentTier !== 'PRO_YEARLY')) {
       addToast('info', 'Already Pro', 'Your Pro subscription is already active.');
       return;
     }
@@ -187,12 +194,12 @@ export default function Plans() {
               razorpaySignature: response.razorpay_signature,
               plan: plan.id,
             });
-            if (verify?.ok) {
-              updateAuthUser(
-                verify.user || { ...user, plan: 'PRO', subscriptionStatus: 'active', isPremium: true }
-              );
+            if (verify?.ok && verify?.user) {
+              updateAuthUser(verify.user);
               addToast('success', 'Pro Activated', 'Your Resume PRO subscription is now active!');
               navigate('/builder');
+            } else {
+              addToast('error', 'Verification Pending', 'Payment received; refreshing subscription status shortly.');
             }
           } catch (err) {
             addToast('error', 'Verification Failed', err?.message || 'Payment verification failed.');
@@ -231,6 +238,11 @@ export default function Plans() {
             const isFree = plan.id === 'FREE';
             const isPopular = Boolean(plan.popular);
             const busy = busyPlanId === plan.id;
+            const isAlreadyCovered =
+              !isFree &&
+              (founder ||
+                (premium && (plan.id !== 'PRO_YEARLY' || currentTier === 'PRO_YEARLY')));
+            const isYearlyUpgrade = !isFree && premium && !founder && plan.id === 'PRO_YEARLY' && currentTier !== 'PRO_YEARLY';
 
             return (
               <StaggerItem
@@ -274,7 +286,7 @@ export default function Plans() {
                 <button
                   type="button"
                   onClick={() => handleCheckout(plan)}
-                  disabled={Boolean(busyPlanId) || (!isFree && premium)}
+                  disabled={Boolean(busyPlanId) || isAlreadyCovered}
                   className={`mt-8 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
                     isPopular
                       ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
@@ -283,8 +295,12 @@ export default function Plans() {
                 >
                   {busy ? (
                     <><Loader2 className="h-4 w-4 animate-spin" /> Processing...</>
-                  ) : !isFree && premium ? (
+                  ) : founder && !isFree ? (
+                    'Included in Founder Lifetime'
+                  ) : isAlreadyCovered ? (
                     'Active Plan'
+                  ) : isYearlyUpgrade ? (
+                    <>Upgrade to Yearly <ArrowRight className="h-4 w-4" /></>
                   ) : isFree ? (
                     <>{user ? 'Open Workspace' : 'Start Free'} <ArrowRight className="h-4 w-4" /></>
                   ) : (

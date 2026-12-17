@@ -93,8 +93,9 @@ export default function ATSAnalysisPanel({
     const jobDescription = typeof safeMeta.targetJobDescription === 'string' ? safeMeta.targetJobDescription : '';
 
     try {
+      const effectiveMode = mode === 'ai' && aiQuota?.available === false ? 'diagnostic' : mode;
       const rawRes =
-        mode === 'diagnostic'
+        effectiveMode === 'diagnostic'
           ? await apiAIDiagnostic(safeData, jobDescription, { signal: controller.signal })
           : await apiAIATS(safeData, jobDescription, { signal: controller.signal });
 
@@ -102,7 +103,7 @@ export default function ATSAnalysisPanel({
 
       const parsed = parseATSAnalysisResponse(
         rawRes,
-        mode === 'diagnostic' ? 'deterministic' : 'ai'
+        effectiveMode === 'diagnostic' ? 'deterministic' : 'ai'
       );
 
       if (parsed.aiUsage) {
@@ -128,6 +129,27 @@ export default function ATSAnalysisPanel({
       setErrorInfo(null);
     } catch (err) {
       if (err?.name === 'AbortError' || requestIdRef.current !== reqId) return;
+      if (mode === 'ai' && err?.code === 'AI_UNAVAILABLE') {
+        try {
+          const fallbackRes = await apiAIDiagnostic(safeData, jobDescription, { signal: controller.signal });
+          if (requestIdRef.current !== reqId) return;
+          const parsedFallback = parseATSAnalysisResponse(fallbackRes, 'deterministic');
+          if (parsedFallback.ok && parsedFallback.report) {
+            setReport(parsedFallback.report);
+            setReportSource('deterministic');
+            setAnalysisState('success');
+            setErrorInfo({
+              kind: 'info',
+              message: 'External LLM is not configured; displaying deterministic ATS diagnostics instead.',
+              retryable: false,
+              retryAfterSeconds: 0,
+            });
+            return;
+          }
+        } catch {
+          // Fall through to standard error display
+        }
+      }
       const formatted = formatAIErrorState(
         err,
         mode === 'diagnostic'
@@ -263,31 +285,37 @@ export default function ATSAnalysisPanel({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={runAiAnalysis}
-            disabled={Boolean(busyMode) || cooldownSeconds > 0}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition disabled:opacity-50"
-          >
-            {busyMode === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-            {busyMode === 'ai'
-              ? 'Running AI ATS Analysis...'
-              : user
-                ? 'Run AI ATS Analysis'
-                : 'Sign In for AI Analysis'}
-          </button>
-
-          <button
-            type="button"
             onClick={runDiagnostic}
             disabled={Boolean(busyMode) || cooldownSeconds > 0}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-bold text-foreground hover:bg-surface-hover transition disabled:opacity-50"
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+              aiQuota?.available === false
+                ? 'bg-primary text-primary-foreground hover:brightness-110'
+                : 'border border-border bg-surface-elevated text-foreground hover:bg-surface-hover'
+            }`}
           >
             {busyMode === 'diagnostic' ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <SearchCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <SearchCheck className="h-4 w-4" aria-hidden="true" />
             )}
             {busyMode === 'diagnostic' ? 'Checking Formatting & Keywords...' : 'Free Format & Keyword Check'}
           </button>
+
+          {aiQuota?.available !== false && (
+            <button
+              type="button"
+              onClick={runAiAnalysis}
+              disabled={Boolean(busyMode) || cooldownSeconds > 0}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:brightness-110 transition disabled:opacity-50"
+            >
+              {busyMode === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+              {busyMode === 'ai'
+                ? 'Running AI ATS Analysis...'
+                : user
+                  ? 'Run AI ATS Analysis'
+                  : 'Sign In for AI Analysis'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -308,11 +336,19 @@ export default function ATSAnalysisPanel({
 
       {errorInfo && (
         <div
-          role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-400 flex flex-wrap items-center justify-between gap-2"
+          role={errorInfo.kind === 'info' ? 'status' : 'alert'}
+          className={`rounded-xl border p-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
+            errorInfo.kind === 'info'
+              ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+          }`}
         >
           <span className="flex items-start gap-2 min-w-0 flex-1">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            {errorInfo.kind === 'info' ? (
+              <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            )}
             <span className="break-words">{errorInfo.message}</span>
           </span>
           {errorInfo.retryable && (
@@ -336,7 +372,9 @@ export default function ATSAnalysisPanel({
             Ready to inspect detailed ATS compatibility
           </div>
           <p className="leading-relaxed">
-            Run <strong>Free Format &amp; Keyword Check</strong> (zero AI quota cost) or <strong>Run AI ATS Analysis</strong> to view matched and missing keywords, formatting issues, and actionable improvement steps.
+            {aiQuota?.available === false
+              ? 'Run Free Format & Keyword Check (zero cost, deterministic) to view matched and missing keywords, formatting issues, and actionable improvement steps.'
+              : 'Run Free Format & Keyword Check (zero AI quota cost) or Run AI ATS Analysis to view matched and missing keywords, formatting issues, and actionable improvement steps.'}
           </p>
         </div>
       )}

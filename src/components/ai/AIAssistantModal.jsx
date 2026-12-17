@@ -14,7 +14,7 @@ import {
   HelpCircle,
   RefreshCw,
 } from 'lucide-react'
-import { apiAIChat } from '../../lib/api.js'
+import { apiAIChat, apiAIDiagnostic } from '../../lib/api.js'
 import { readJSON, STORAGE_KEYS } from '../../lib/storage.js'
 import { useAuth } from '../../lib/authStore.js'
 import { buildAiProfileContext, buildChatPayloadMessages } from '../../lib/ai/tailorHelpers.js'
@@ -141,6 +141,35 @@ export default function AIAssistantModal({ onClose }) {
     }
   }
 
+  const runDeterministicAudit = async () => {
+    if (inFlightRef.current || busy || !token) return
+    inFlightRef.current = true
+    setBusy(true)
+    setErrorInfo(null)
+    try {
+      const storedDraft = readJSON(STORAGE_KEYS.resumeDraftWorkspace, null)
+      const resumeDraft = storedDraft?.data || storedDraft || readJSON(STORAGE_KEYS.resume, {})
+      const res = await apiAIDiagnostic(resumeDraft, resumeDraft?.meta?.targetJobDescription || '')
+      const report = res?.report || res?.diagnostic
+      if (!report) throw new Error('No diagnostic data returned.')
+      const topSteps = (report.suggestions || []).slice(0, 3).map((s, i) => `${i + 1}. ${s.title || s}: ${s.action || ''}`).join('\n')
+      const summaryLines = [
+        `Deterministic Resume Audit (Zero-Cost Mode):`,
+        `• ATS Readiness: ${report.atsScore}% (${report.grade}) — Structure ${report.structureScore}%, Readability ${report.readabilityScore}%`,
+        report.missingInformation?.length
+          ? `• Missing fields: ${report.missingInformation.slice(0, 4).map((m) => m.message).join('; ')}`
+          : '• Core contact & sections are present.',
+        topSteps ? `\nTop improvements:\n${topSteps}` : '',
+      ].filter(Boolean).join('\n')
+      setMessages((prev) => [...prev, { id: 'a_' + Date.now(), role: 'assistant', text: summaryLines }])
+    } catch (err) {
+      setErrorInfo(formatAIErrorState(err, 'Unable to run deterministic resume audit.'))
+    } finally {
+      inFlightRef.current = false
+      setBusy(false)
+    }
+  }
+
   return (
     <motion.div
       className="fixed inset-0 z-[2000] flex items-center justify-center p-4"
@@ -209,6 +238,16 @@ export default function AIAssistantModal({ onClose }) {
               <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-2 rounded-lg bg-error/10 border border-error/25 text-error max-w-full">
                 <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span className="text-sm break-words">{errorInfo.message}</span>
+                {errorInfo.kind === 'unavailable' && token && (
+                  <button
+                    type="button"
+                    onClick={runDeterministicAudit}
+                    disabled={busy}
+                    className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-primary-foreground rounded text-xs font-medium transition-colors"
+                  >
+                    Run Free ATS Audit
+                  </button>
+                )}
                 {errorInfo.retryable && lastFailedText && (
                   <button
                     type="button"
