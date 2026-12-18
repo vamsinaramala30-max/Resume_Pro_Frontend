@@ -257,7 +257,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Section: Security Badges & Legal Info */}
-        <div className="border-t border-border py-8 pb-12">
+        <div className="border-t border-border py-8 pb-20 sm:pb-16">
           {/* Trust Badges */}
           <div className="grid gap-3 sm:gap-4 grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4">
             {[
