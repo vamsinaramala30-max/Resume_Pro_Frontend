@@ -81,6 +81,9 @@ test('App.jsx preserves all required routes without obsolete v6 future flags', (
   for (const routeToken of expectedRoutes) {
     assert.ok(appSource.includes(routeToken), `Expected ${routeToken} in src/App.jsx`);
   }
+  assert.ok(appSource.includes('<Route path="/builder" element={<AuthGuard><WorkspaceBuilder /></AuthGuard>} />'));
+  assert.ok(appSource.includes('<Route path="/resume-builder" element={<AuthGuard><WorkspaceBuilder /></AuthGuard>} />'));
+  assert.ok(appSource.includes("navigate('/builder', { replace: true })"));
 });
 
 test('React Router v7 preserves AuthGuard, PremiumRoute, GlobalHeader mobile nav, builder, and assessment routes', async () => {
