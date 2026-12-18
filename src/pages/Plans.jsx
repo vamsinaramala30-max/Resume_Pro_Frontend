@@ -330,7 +330,7 @@ export default function Plans() {
                   {busy ? (
                     <><Loader2 className="h-4 w-4 animate-spin" /> Processing...</>
                   ) : founder && !isFree ? (
-                      'Active Plan'
+                    'Included in Founder Lifetime'
                   ) : !isFree && !canPurchase ? (
                     'Unavailable'
                   ) : isAlreadyCovered ? (
