@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { EDITORIAL_EASE, isMotionDomAvailable } from '../lib/motionConfig.js'
+import { apiGetPlans } from '../lib/apiPayment.js'
 import {
   ScrollProgressRule,
   EditorialReveal,
@@ -326,6 +327,21 @@ function SectionHeader({ eyebrow, title, desc, alignment = 'center' }) {
 export default function Home({ user }) {
   const shouldReduceMotion = useReducedMotion()
   const canMotion = isMotionDomAvailable() && !shouldReduceMotion
+  const [publicPlans, setPublicPlans] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    apiGetPlans()
+      .then((response) => {
+        if (active && Array.isArray(response?.plans)) {
+          setPublicPlans(response.plans.filter((plan) => ['FREE', 'PRO_MONTHLY', 'PRO_YEARLY'].includes(plan.id)))
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load public plan pricing for the homepage.', error)
+      })
+    return () => { active = false }
+  }, [])
 
   const resumeModes = useMemo(
     () => [
@@ -768,7 +784,7 @@ export default function Home({ user }) {
                 </div>
 
                 <Link
-                  to={activeFeature.to}
+                  to={user || !['/builder', '/resumes', '/skills'].includes(activeFeature.to) ? activeFeature.to : '/auth'}
                   className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
                 >
                   <span>{activeFeature.cta}</span>
@@ -971,7 +987,7 @@ export default function Home({ user }) {
 
                     <div className="pt-1 flex flex-col sm:flex-row gap-3">
                       <Link
-                        to="/builder"
+                        to={user ? '/builder' : '/auth'}
                         className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
                       >
                         <span>Open Workspace Builder</span>
@@ -1187,7 +1203,7 @@ export default function Home({ user }) {
 
               <div className="flex flex-col sm:flex-row gap-3">
                   <Link
-                    to="/builder"
+                    to={user ? '/builder' : '/auth'}
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
                   >
                     <span>Check ATS Score</span>
@@ -1263,9 +1279,10 @@ export default function Home({ user }) {
               <ParallaxPlateNumeral number="05" className="hidden lg:block shrink-0" />
             </div>
 
-            <StaggerGrid stagger={0.06} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 items-stretch">
+            <StaggerGrid stagger={0.06} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 items-stretch">
               {[
                 {
+                  id: 'FREE',
                   name: 'Free',
                   price: '₹0',
                   period: '/ forever',
@@ -1279,9 +1296,10 @@ export default function Home({ user }) {
                   ],
                 },
                 {
+                  id: 'PRO_MONTHLY',
                   name: 'Premium Monthly',
                   price: '₹49',
-                  period: '/ month',
+                  period: '/ 30 days',
                   desc: '30 days of Premium access; one-time purchase, no auto-renewal.',
                   highlight: true,
                   features: [
@@ -1292,9 +1310,10 @@ export default function Home({ user }) {
                   ],
                 },
                 {
+                  id: 'PRO_YEARLY',
                   name: 'Premium Yearly',
                   price: '₹499',
-                  period: '/ year',
+                  period: '/ 365 days',
                   desc: '365 days of Premium access; one-time purchase, no auto-renewal.',
                   highlight: false,
                   features: [
@@ -1304,71 +1323,69 @@ export default function Home({ user }) {
                     '150 AI assistant requests per day',
                   ],
                 },
-                {
-                  name: 'Founder Premium',
-                  price: '₹0',
-                  period: '/ lifetime · owner only',
-                  desc: 'Lifetime Premium entitlement for the verified owner account only.',
-                  highlight: false,
-                  ownerOnly: true,
-                  features: [
-                    'All Premium features for life',
-                    'Not available for purchase',
-                    'Does not grant administrator privileges',
-                  ],
-                },
-              ].map((tier) => (
-                <StaggerItem
-                  key={tier.name}
-                  className={`rounded-2xl border bg-card p-6 flex flex-col justify-between transition-colors ${
-                    tier.highlight
-                      ? 'border-primary/70 border-t-4 border-t-primary shadow-card-hover lg:-my-2'
-                      : 'border-border shadow-card'
-                  }`}
-                >
-                  <div className="space-y-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs text-muted">{tier.name}</span>
-                        {tier.highlight && (
-                          <span className="rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
-                            Most Popular
+              ].map((tier) => {
+                const catalogPlan = publicPlans?.find((plan) => plan.id === tier.id)
+                const price = catalogPlan
+                  ? `${catalogPlan.symbol || '₹'}${Number(catalogPlan.amountMajor).toLocaleString('en-IN')}`
+                  : tier.price
+                const period = catalogPlan?.billingCycle === 'forever'
+                  ? '/ Forever'
+                  : catalogPlan?.durationDays
+                    ? `/ ${catalogPlan.durationDays} days`
+                    : tier.period
+                return (
+                  <StaggerItem
+                    key={tier.id}
+                    className={`rounded-2xl border bg-card p-6 flex flex-col justify-between transition-colors ${
+                      tier.highlight
+                        ? 'border-primary/70 border-t-4 border-t-primary shadow-card-hover lg:-my-2'
+                        : 'border-border shadow-card'
+                    }`}
+                  >
+                    <div className="space-y-5">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs text-muted">{catalogPlan?.name || tier.name}</span>
+                          {tier.highlight && (
+                            <span className="rounded-md bg-primary/10 border border-primary/25 px-2 py-0.5 text-[11px] font-medium text-primary-text">
+                              Most Popular
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-2 flex items-baseline gap-1.5">
+                          <span className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
+                            {price}
                           </span>
-                        )}
+                          <span className="text-xs text-muted">{period}</span>
+                        </div>
+                        <p className="mt-2 text-xs text-muted leading-relaxed">{tier.desc}</p>
                       </div>
-                      <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
-                          {tier.price}
-                        </span>
-                        <span className="text-xs text-muted">{tier.period}</span>
-                      </div>
-                      <p className="mt-2 text-xs text-muted leading-relaxed">{tier.desc}</p>
+
+                      <ul className="space-y-2.5 pt-4 border-t border-border">
+                        {tier.features.map((featureString) => (
+                          <li key={featureString} className="flex items-start gap-2.5 text-xs text-foreground/90 leading-relaxed">
+                            <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{featureString}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <ul className="space-y-2.5 pt-4 border-t border-border">
-                      {tier.features.map((featureString) => (
-                        <li key={featureString} className="flex items-start gap-2.5 text-xs text-foreground/90 leading-relaxed">
-                          <Check className="h-4 w-4 text-primary-text shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>{featureString}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="pt-6">
-                    <Link
-                      to={tier.highlight || tier.ownerOnly ? '/plans' : '/builder'}
-                      className={`w-full inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
-                        tier.highlight
-                          ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-                          : 'border border-border bg-card text-foreground hover:bg-surface-hover'
-                      }`}
-                    >
-                      {tier.ownerOnly ? 'Owner-only entitlement' : tier.highlight ? 'View Premium plans' : 'Start Free in Builder'}
-                    </Link>
-                  </div>
-                </StaggerItem>
-              ))}
+                    <div className="pt-6">
+                      <Link
+                        to={tier.id === 'FREE' ? (user ? '/builder' : '/auth') : '/plans'}
+                        className={`w-full inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
+                          tier.highlight
+                            ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                            : 'border border-border bg-card text-foreground hover:bg-surface-hover'
+                        }`}
+                      >
+                        {tier.highlight ? 'View Premium plans' : tier.id === 'FREE' && !user ? 'Sign in to start' : 'Start Free in Builder'}
+                      </Link>
+                    </div>
+                  </StaggerItem>
+                )
+              })}
             </StaggerGrid>
           </div>
         </section>
