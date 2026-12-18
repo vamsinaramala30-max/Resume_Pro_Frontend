@@ -152,7 +152,7 @@ export default function Templates() {
       <div className="mx-auto w-full max-w-none">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div className="space-y-2.5">
+          <div className="min-w-0 space-y-2.5">
             <div className="text-primary-text font-mono text-xs flex items-center gap-2">
               <Layout className="h-3.5 w-3.5" aria-hidden="true" />
               Templates Gallery
@@ -262,7 +262,7 @@ export default function Templates() {
                       onClick={() => setPreviewTemplate(t)}
                     />
                     {isLocked && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                           <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
                         </span>
@@ -305,15 +305,15 @@ export default function Templates() {
               <div className="space-y-8">
                 {leadTemplate && (
                   <SpatialTiltSurface maxTilt={1.2}>
-                    <div className="relative rounded-2xl border border-border bg-card shadow-card-hover p-5 sm:p-7 grid gap-6 lg:grid-cols-12 items-center overflow-hidden">
+                    <div className="relative rounded-2xl border border-border bg-card shadow-card-hover p-4 sm:p-7 grid grid-cols-1 gap-6 lg:grid-cols-12 items-center overflow-hidden">
                       <RegistrationCorners className="hidden sm:block" />
-                      <div className="lg:col-span-7 relative rounded-xl border border-border/80 atelier-dot-grid p-3 sm:p-4">
+                      <div className="min-w-0 lg:col-span-7 relative rounded-xl border border-border/80 atelier-dot-grid p-3 sm:p-4">
                         <ScaledTemplateThumb
                           templateId={leadTemplate.id}
                           onClick={() => setPreviewTemplate(leadTemplate)}
                         />
                         {leadLocked && (
-                          <div className="pointer-events-none absolute inset-x-3 bottom-7 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between text-white">
+                          <div className="pointer-events-none absolute inset-x-3 bottom-7 rounded-b-xl p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                               <Lock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Pro Plan Required
                             </span>
@@ -322,7 +322,7 @@ export default function Templates() {
                         )}
                       </div>
 
-                      <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
+                      <div className="min-w-0 lg:col-span-5 flex flex-col justify-between space-y-5">
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-mono text-xs text-primary-text">
@@ -348,7 +348,7 @@ export default function Templates() {
                           </div>
                         </div>
 
-                        <div className="space-y-2.5">
+                        <div className="min-w-0 space-y-2.5">
                           <button
                             type="button"
                             onClick={() => setPreviewTemplate(leadTemplate)}

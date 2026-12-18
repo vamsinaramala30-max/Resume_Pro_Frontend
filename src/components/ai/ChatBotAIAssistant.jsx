@@ -44,8 +44,12 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   const abortControllerRef = useRef(null)
   const inFlightRef = useRef(false)
   const requestIdRef = useRef(0)
+  const rootRef = useRef(null)
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const openedAtRef = useRef(0)
+  const lastScrollYRef = useRef(0)
+  const lastInputFocusAtRef = useRef(0)
 
   const [open, setOpen] = useState(() => {
     try {
@@ -117,15 +121,40 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   }, [retryUntil])
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!open || typeof window === 'undefined') return undefined
+    openedAtRef.current = Date.now()
+    lastScrollYRef.current = window.scrollY
+
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setOpen(false)
         toggleBtnRef.current?.focus?.()
       }
     }
+    const onPointerDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) {
+        setOpen(false)
+      }
+    }
+    const onWindowScroll = () => {
+      const now = Date.now()
+      if (now - openedAtRef.current < 250 || now - lastInputFocusAtRef.current < 350) {
+        lastScrollYRef.current = window.scrollY
+        return
+      }
+      if (Math.abs(window.scrollY - lastScrollYRef.current) >= 12) {
+        setOpen(false)
+      }
+    }
+
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('scroll', onWindowScroll, { passive: true })
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('scroll', onWindowScroll)
+    }
   }, [open])
 
   const fetchQuota = useCallback(async () => {
@@ -171,7 +200,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
 
   // Focus input when opened
   useEffect(() => {
-    if (open) inputRef.current?.focus()
+    if (open) inputRef.current?.focus?.({ preventScroll: true })
   }, [open])
 
   // Cleanup on unmount
@@ -404,7 +433,7 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
       {/* Tinted Archival Copilot Feed */}
       <div
         ref={listRef}
-        className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5 bg-[var(--copilot-surface)]"
+        className="flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-4 space-y-3.5 bg-[var(--copilot-surface)]"
       >
         {messages.map((m) => {
           const isUser = m.role === 'user'
@@ -514,6 +543,9 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onFocus={() => {
+              lastInputFocusAtRef.current = Date.now()
+            }}
             onKeyDown={handleKeyDown}
             rows={1}
             aria-label="Ask AI assistant"
@@ -542,10 +574,10 @@ const ChatBotAIAssistant = memo(function ChatBotAIAssistant() {
   )
 
   const dialogClassName =
-    'fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[410px] h-[min(590px,calc(100dvh-6.5rem))] rounded-2xl border border-[var(--copilot-border)] bg-card shadow-card-hover overflow-hidden flex flex-col'
+    'fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[410px] h-[min(590px,calc(100dvh-6.5rem))] rounded-2xl border border-[var(--copilot-border)] bg-card shadow-elevation-4 overflow-hidden flex flex-col'
 
   return (
-    <div className="chat-bot-floating fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[999] print-hide">
+    <div ref={rootRef} className="chat-bot-floating fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[999] print-hide">
       {canMotion ? (
         <AnimatePresence>
           {open && (

@@ -1,8 +1,18 @@
 /** @type {import('tailwindcss').Config} */
 function withOpacity(variableName) {
   return ({ opacityValue }) => {
-    if (opacityValue !== undefined) {
-      return `color-mix(in srgb, var(${variableName}) ${opacityValue * 100}%, transparent)`;
+    if (opacityValue === undefined) {
+      return `var(${variableName})`;
+    }
+    if (typeof opacityValue === 'string' && opacityValue.startsWith('var(')) {
+      return `var(${variableName})`;
+    }
+    const numeric = Number(opacityValue);
+    if (Number.isFinite(numeric)) {
+      if (numeric >= 1) return `var(${variableName})`;
+      if (numeric <= 0) return 'transparent';
+      const pct = Math.round(numeric * 10000) / 100;
+      return `color-mix(in srgb, var(${variableName}) ${pct}%, transparent)`;
     }
     return `var(${variableName})`;
   };

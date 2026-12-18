@@ -413,15 +413,15 @@ export default function Home({ user }) {
       SIGNATURE_TEMPLATES.map((tpl, idx) => ({
         key: tpl.key,
         content: (
-          <div className="space-y-4 h-full flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-primary-text">
+          <div className="space-y-4 h-full flex flex-col justify-between min-w-0">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="font-mono text-[11px] text-primary-text whitespace-nowrap shrink-0">
                   {String(idx + 1).padStart(2, '0')} · Preset
                 </span>
-                <span className="font-mono text-[11px] text-muted">{tpl.tag}</span>
+                <span className="font-mono text-[11px] text-muted leading-snug">{tpl.tag}</span>
               </div>
-              <h3 className="font-display text-xl font-normal text-foreground">{tpl.name}</h3>
+              <h3 className="font-display text-xl font-normal text-foreground leading-snug">{tpl.name}</h3>
               <p className="text-xs text-muted leading-relaxed">{tpl.desc}</p>
             </div>
 
@@ -452,7 +452,7 @@ export default function Home({ user }) {
           aria-labelledby="hero-heading"
           className="pt-4 sm:pt-8 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8"
         >
-          <div className="max-w-7xl mx-auto grid gap-12 lg:gap-16 lg:grid-cols-[1.06fr_0.94fr] items-center">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 gap-12 lg:gap-16 lg:grid-cols-[1.06fr_0.94fr] items-center">
             <div className="space-y-6 sm:space-y-7 text-left min-w-0">
               <EditorialReveal delay={0.02} y={8}>
                 <div className="font-mono text-xs text-primary-text">
@@ -610,7 +610,7 @@ export default function Home({ user }) {
 
                   {/* Overlapping Floating Inspection Slip */}
                   <div
-                    className="hidden sm:flex items-center gap-3 rounded-lg border border-border bg-card/95 backdrop-blur-md shadow-card-hover px-3.5 py-2 absolute bottom-0 left-4 z-20"
+                    className="hidden sm:flex items-center gap-3 rounded-lg border border-border bg-card shadow-elevation-3 px-3.5 py-2 absolute bottom-0 left-4 z-20"
                     aria-hidden="true"
                   >
                     <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
@@ -621,7 +621,7 @@ export default function Home({ user }) {
                 </SpatialTiltSurface>
 
                 {/* Interactive Folio Anatomy Lens Bar */}
-                <div className="rounded-xl border border-border bg-card/90 p-3 space-y-2">
+                <div className="rounded-xl border border-border bg-card shadow-card p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
                       Inspect Folio Anatomy
@@ -743,9 +743,9 @@ export default function Home({ user }) {
               <ParallaxPlateNumeral number="01" className="hidden lg:block shrink-0" />
             </div>
 
-            <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-start">
+            <div className="grid grid-cols-1 gap-8 lg:gap-12 lg:grid-cols-12 items-start">
               {/* Sticky Floating Spotlight Stage */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-card space-y-5">
+              <div className="min-w-0 lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-card space-y-5">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary-text">
                     <ActiveFeatureIcon className="h-5 w-5" aria-hidden="true" />
@@ -777,7 +777,7 @@ export default function Home({ user }) {
               </div>
 
               {/* Interactive Editorial Rows */}
-              <div className="lg:col-span-7 border-t border-border divide-y divide-border">
+              <div className="min-w-0 lg:col-span-7 border-t border-border divide-y divide-border">
                 {FEATURES.map((feat, idx) => {
                   const Icon = feat.icon
                   const isActive = idx === activeFeatureIdx
@@ -1017,7 +1017,7 @@ export default function Home({ user }) {
                 activeIndex={selectedDeckIndex}
                 onSelectCard={setSelectedDeckIndex}
               />
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface/70 px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card shadow-card px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-mono text-[11px] text-primary-text shrink-0">
                     Active proof · {SIGNATURE_TEMPLATES[selectedDeckIndex]?.name}
@@ -1034,11 +1034,11 @@ export default function Home({ user }) {
 
             {/* Swipeable & draggable template carousel */}
             <div className="pt-2 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-muted">
                   All preset layouts · Swipe or drag horizontally
                 </span>
-                <Link to="/templates" className="text-xs font-medium text-primary-text hover:underline">
+                <Link to="/templates" className="text-xs font-medium text-primary-text hover:underline shrink-0 whitespace-nowrap">
                   Full Template Gallery →
                 </Link>
               </div>
@@ -1095,8 +1095,8 @@ export default function Home({ user }) {
         >
           <div className="max-w-7xl mx-auto space-y-10">
             <ScrollHairlineRule label="PLATE 04 · PARSER AUDIT" meta="UTF-8 TEXT VERIFIED" />
-            <div className="grid gap-10 lg:grid-cols-2 items-start">
-            <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 items-start">
+            <div className="min-w-0 space-y-6">
               <SectionHeader
                 eyebrow="ATS verification"
                 title="Catch formatting and keyword issues early"
@@ -1229,7 +1229,7 @@ export default function Home({ user }) {
               {WORKFLOW_NOTES.map((item) => (
                 <div
                   key={item.persona}
-                  className="h-full border-t-2 border-primary/60 bg-surface/50 px-5 pt-5 pb-6 flex flex-col justify-between space-y-4"
+                  className="h-full rounded-xl border border-border border-t-2 border-t-primary/70 bg-card shadow-card px-5 pt-5 pb-6 flex flex-col justify-between space-y-4"
                 >
                   <p className="text-sm text-foreground/90 leading-relaxed">
                     &ldquo;{item.quote}&rdquo;
@@ -1409,7 +1409,7 @@ export default function Home({ user }) {
           aria-label="Get started"
           className="px-4 pb-12 sm:px-6 lg:px-8"
         >
-          <EditorialReveal className="max-w-7xl mx-auto border-t-2 border-primary/60 bg-surface/70 p-6 sm:p-10">
+          <EditorialReveal className="max-w-7xl mx-auto rounded-2xl border border-border border-t-2 border-t-primary/70 bg-card shadow-card p-6 sm:p-10">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="space-y-2">
                 <div className="font-mono text-xs text-primary-text">Get started</div>
