@@ -126,6 +126,7 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     assert.match(deckHtml, /Third Sheet/)
     assert.match(deckHtml, /aria-pressed="true"/)
     assert.match(deckHtml, /col-start-1 row-start-1/)
+    assert.match(deckHtml, /invisible select-none pointer-events-none/)
     assert.match(deckHtml, /Previous preset card/)
     assert.match(deckHtml, /Next preset card/)
 
@@ -217,7 +218,10 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     const plansHtml = renderToStaticMarkup(
       React.createElement(MemoryRouter, null, React.createElement(plansMod.default)),
     )
-    assert.match(plansHtml, /Compare Starter vs Pro capabilities/)
+    assert.match(plansHtml, /Compare Free, Premium, and Founder access item by item/)
+    assert.match(plansHtml, /₹49/)
+    assert.match(plansHtml, /₹499/)
+    assert.match(plansHtml, /Founder Premium/)
     assert.match(plansHtml, /aria-expanded="false"/)
 
     const homeMod = await vite.ssrLoadModule('/src/pages/Home.jsx')
@@ -333,4 +337,43 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
   } finally {
     await vite.close()
   }
+})
+
+test('tailwind color tokens never emit NaN% and UI overlays keep solid backgrounds & dismissal handlers', async () => {
+  const { default: tailwindConfig } = await import('../tailwind.config.js')
+  const colors = tailwindConfig.theme.extend.colors
+  const tokenChecks = [
+    colors.card.DEFAULT,
+    colors.surface.DEFAULT,
+    colors.background,
+    colors.foreground,
+    colors.border,
+    colors.primary.DEFAULT,
+  ]
+
+  for (const fn of tokenChecks) {
+    const defaultVal = fn({ opacityValue: 'var(--tw-bg-opacity)' })
+    assert.ok(!defaultVal.includes('NaN'), `Unexpected NaN in ${defaultVal}`)
+    assert.match(defaultVal, /^var\(--/)
+
+    const undefinedVal = fn({ opacityValue: undefined })
+    assert.match(undefinedVal, /^var\(--/)
+
+    const partialVal = fn({ opacityValue: '0.85' })
+    assert.match(partialVal, /color-mix\(in srgb, var\(--[^)]+\) 85%, transparent\)/)
+  }
+
+  const motionSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/ui/MotionPrimitives.jsx'), 'utf8')
+  assert.ok(!motionSrc.includes('bg-card/98'), 'Invalid Tailwind opacity modifier bg-card/98 should not be used')
+  assert.match(motionSrc, /pointerdown/)
+  assert.match(motionSrc, /window\.addEventListener\('scroll'/)
+
+  const chatSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/ai/ChatBotAIAssistant.jsx'), 'utf8')
+  assert.match(chatSrc, /pointerdown/)
+  assert.match(chatSrc, /window\.addEventListener\('scroll'/)
+
+  const headerSrc = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/components/GlobalHeader.jsx'), 'utf8')
+  assert.ok(!headerSrc.includes('bg-card/98'), 'Invalid Tailwind opacity modifier bg-card/98 should not be used')
+  assert.match(headerSrc, /pointerdown/)
+  assert.match(headerSrc, /window\.addEventListener\('scroll'/)
 })
