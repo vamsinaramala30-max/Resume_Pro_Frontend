@@ -218,10 +218,12 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     const plansHtml = renderToStaticMarkup(
       React.createElement(MemoryRouter, null, React.createElement(plansMod.default)),
     )
-    assert.match(plansHtml, /Compare Free, Premium, and Founder access item by item/)
+    assert.match(plansHtml, /Compare Free and Premium access item by item/)
     assert.match(plansHtml, /₹49/)
     assert.match(plansHtml, /₹499/)
-    assert.match(plansHtml, /Founder Premium/)
+    assert.match(plansHtml, /30 days/)
+    assert.match(plansHtml, /365 days/)
+    assert.equal(plansHtml.includes('Founder Premium'), false)
     assert.match(plansHtml, /aria-expanded="false"/)
 
     const homeMod = await vite.ssrLoadModule('/src/pages/Home.jsx')
@@ -230,6 +232,12 @@ test('MotionPrimitives, GlobalHeader, Modal, Toast, and Home render cleanly unde
     )
     assert.match(homeHtml, /Inspect Folio Anatomy/)
     assert.match(homeHtml, /PLATE 02 · STUDIO WORKFLOW/)
+    assert.match(homeHtml, /₹49/)
+    assert.match(homeHtml, /₹499/)
+    assert.match(homeHtml, /30 days/)
+    assert.match(homeHtml, /365 days/)
+    assert.equal(homeHtml.includes('Founder Premium'), false)
+    assert.equal(homeHtml.includes('href="/builder"'), false)
 
     const templatesMod = await vite.ssrLoadModule('/src/pages/Templates.jsx')
     const templatesHtml = renderToStaticMarkup(
