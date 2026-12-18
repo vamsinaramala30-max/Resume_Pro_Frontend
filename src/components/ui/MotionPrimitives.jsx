@@ -184,7 +184,7 @@ export function ScrollSpreadDeck({
   const leftRotate = useTransform(scrollYProgress, [0, 1], [-6.5, -1.2])
   const rightRotate = useTransform(scrollYProgress, [0, 1], [6.5, 1.2])
   const sideScale = useTransform(scrollYProgress, [0, 1], [0.92, 1])
-  const sideOpacity = useTransform(scrollYProgress, [0, 0.35, 1], [0.55, 0.9, 1])
+  const sideOpacity = useTransform(scrollYProgress, [0, 0.35, 1], [0.92, 0.98, 1])
 
   const safeCards = Array.isArray(cards) ? cards.slice(0, 3) : []
   const count = safeCards.length
@@ -207,7 +207,7 @@ export function ScrollSpreadDeck({
         className={cn(
           isDesktopSpread
             ? 'relative grid gap-4 md:grid-cols-3 md:gap-5 items-stretch'
-            : 'relative grid grid-cols-1 pb-5',
+            : 'relative grid grid-cols-1 pb-8',
         )}
       >
         {safeCards.map((card, idx) => {
@@ -238,13 +238,13 @@ export function ScrollSpreadDeck({
                     y: 12,
                     scale: 0.96,
                     rotate: 1.4,
-                    opacity: 0.88,
+                    opacity: 1,
                   }
                 : {
                     y: 22,
                     scale: 0.92,
                     rotate: -1.6,
-                    opacity: 0.72,
+                    opacity: 1,
                   }
 
           const CardWrapper = canMotion ? motion.div : 'div'
@@ -311,14 +311,22 @@ export function ScrollSpreadDeck({
                 }
               }}
               className={cn(
-                'cursor-pointer rounded-2xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                'min-w-0 w-full cursor-pointer rounded-2xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none overflow-hidden',
                 !isDesktopSpread && 'col-start-1 row-start-1',
                 isSelected
                   ? 'border-primary/70 bg-card shadow-card-hover'
-                  : 'border-border bg-card/95 shadow-card hover:border-primary/40',
+                  : 'border-border bg-surface-elevated md:bg-card shadow-card hover:border-primary/40',
               )}
             >
-              {card.content}
+              <div
+                aria-hidden={!isDesktopSpread && !isSelected ? true : undefined}
+                className={cn(
+                  'h-full',
+                  !isDesktopSpread && !isSelected && 'invisible select-none pointer-events-none',
+                )}
+              >
+                {card.content}
+              </div>
             </CardWrapper>
           )
         })}
@@ -790,7 +798,7 @@ export function FloatingContextDock({
   const shouldReduceMotion = useReducedMotion()
   const canMotion = isMotionDomAvailable() && !shouldReduceMotion
   const dockClasses = cn(
-    'print-hide fixed bottom-4 left-3 right-[4.75rem] sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-full overflow-x-auto no-scrollbar rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-card-hover px-2 sm:px-3 py-1.5 sm:py-2',
+    'print-hide fixed bottom-4 left-3 right-[4.75rem] sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-full overflow-x-auto no-scrollbar rounded-xl border border-border bg-card shadow-elevation-3 px-2 sm:px-3 py-1.5 sm:py-2',
     className,
   )
 
@@ -832,6 +840,8 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
   const [hoveredId, setHoveredId] = useState('')
   const [showMobilePill, setShowMobilePill] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const railRef = useRef(null)
+  const openScrollYRef = useRef(0)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
@@ -874,12 +884,29 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
   }, [])
 
   useEffect(() => {
-    if (!drawerOpen) return undefined
+    if (!drawerOpen || typeof window === 'undefined') return undefined
+    openScrollYRef.current = window.scrollY
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setDrawerOpen(false)
     }
+    const onPointerDown = (e) => {
+      if (railRef.current && !railRef.current.contains(e.target)) {
+        setDrawerOpen(false)
+      }
+    }
+    const onWindowScroll = () => {
+      if (Math.abs(window.scrollY - openScrollYRef.current) >= 12) {
+        setDrawerOpen(false)
+      }
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('scroll', onWindowScroll, { passive: true })
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('scroll', onWindowScroll)
+    }
   }, [drawerOpen])
 
   const jumpTo = useCallback(
@@ -968,7 +995,10 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
 
       {/* Mobile & Tablet Floating Chapter Scrubber (positioned bottom-left clear of right FAB) */}
       {showMobilePill && (
-        <div className="print-hide min-[1460px]:hidden fixed bottom-4 left-3.5 sm:left-5 z-30 max-w-[calc(100vw-5.5rem)]">
+        <div
+          ref={railRef}
+          className="print-hide min-[1460px]:hidden fixed bottom-4 left-3.5 sm:bottom-6 sm:left-5 z-40 max-w-[calc(100vw-5.75rem)]"
+        >
           {canMotion ? (
             <AnimatePresence>
               {drawerOpen && (
@@ -979,7 +1009,7 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
                   transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
                   role="menu"
                   aria-label="Chapter index"
-                  className="mb-2 w-52 max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card/98 backdrop-blur-md p-1.5 shadow-card-hover"
+                  className="mb-2 w-52 max-w-[calc(100vw-5.75rem)] max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 shadow-elevation-3"
                 >
                   {drawerItems}
                 </motion.div>
@@ -990,7 +1020,7 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
               <div
                 role="menu"
                 aria-label="Chapter index"
-                className="mb-2 w-52 max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 shadow-card-hover"
+                className="mb-2 w-52 max-w-[calc(100vw-5.75rem)] max-h-[52dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 shadow-elevation-3"
               >
                 {drawerItems}
               </div>
@@ -1002,7 +1032,7 @@ export function FloatingSectionRail({ sections = [], className = '' }) {
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-expanded={drawerOpen}
             aria-label="Jump to section"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-border bg-card/95 backdrop-blur-md px-3.5 py-2 text-xs font-medium text-foreground shadow-card-hover hover:border-primary/45 transition-colors cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground shadow-elevation-3 hover:border-primary/45 transition-colors cursor-pointer"
           >
             <span className="font-mono text-[11px] text-primary-text tabular-nums">
               {String(activeIdx + 1).padStart(2, '0')}
@@ -1162,8 +1192,8 @@ export function PinnedStoryStage({
   if (!steps.length) return null
 
   return (
-    <div className={cn('grid gap-8 lg:gap-12 lg:grid-cols-12 items-start', className)}>
-      <div className="lg:col-span-5 space-y-3 sm:space-y-4">
+    <div className={cn('grid grid-cols-1 gap-8 lg:gap-12 lg:grid-cols-12 items-start', className)}>
+      <div className="min-w-0 lg:col-span-5 space-y-3 sm:space-y-4">
         {steps.map((step, idx) => {
           const active = step.id === currentStep?.id
           return (
@@ -1180,7 +1210,7 @@ export function PinnedStoryStage({
                 'w-full text-left rounded-2xl border p-5 sm:p-6 transition-colors cursor-pointer relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 active
                   ? 'border-primary/65 bg-card shadow-card-hover'
-                  : 'border-border bg-surface/65 hover:bg-card hover:border-border/80',
+                  : 'border-border bg-surface hover:bg-card hover:border-border',
               )}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
