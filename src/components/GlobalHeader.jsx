@@ -59,7 +59,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
       exit="exit"
       role="region"
       aria-label="Notifications"
-      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-border bg-card shadow-card-hover overflow-hidden z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-border bg-card shadow-elevation-3 overflow-hidden z-50"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-card">
         <h3 className="font-medium text-sm text-foreground">Notifications</h3>
@@ -86,7 +86,7 @@ function NotificationPanel({ notifications = [], onMarkRead, onMarkAllRead, onSe
           </button>
         </div>
       </div>
-      <div className="max-h-[min(22rem,calc(100dvh-10rem))] overflow-y-auto divide-y divide-border/60">
+      <div className="max-h-[min(22rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain divide-y divide-border/60">
         {unreadCount === 0 && notifications.length === 0 ? (
           <div className="p-8 text-center text-muted">
             <Bell className="mx-auto h-6 w-6 mb-2 opacity-40" aria-hidden="true" />
@@ -149,7 +149,7 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
       exit="exit"
       role="menu"
       aria-label="Account menu"
-      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-hover z-50"
+      className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 shadow-elevation-3 z-50"
     >
       <div className="border-b border-border px-3 py-2.5 mb-1">
         <div className="text-sm font-medium text-foreground truncate">{user?.name || 'User Profile'}</div>
@@ -169,7 +169,7 @@ function UserMenuDropdown({ user, isPremium, onLogout, onClose }) {
             to={item.to}
             role="menuitem"
             onClick={onClose}
-            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground/85 hover:bg-surface-hover hover:text-foreground transition-colors group min-h-[38px]"
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-surface-hover transition-colors group min-h-[38px]"
           >
             <item.icon className="h-4 w-4 text-muted group-hover:text-foreground transition-colors shrink-0" aria-hidden="true" />
             <span className="truncate">{item.label}</span>
@@ -246,8 +246,10 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
     setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled))
   })
 
+  const headerRef = useRef(null)
   const userMenuRef = useRef(null)
   const notifPanelRef = useRef(null)
+  const openScrollYRef = useRef(0)
 
   const isPremium = isPremiumUser(user)
 
@@ -319,10 +321,29 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
       if (notifPanelRef.current && !notifPanelRef.current.contains(e.target)) {
         setNotifPanelOpen(false)
       }
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setMobileMenuOpen(false)
+      }
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('pointerdown', handleClickOutside)
+    return () => document.removeEventListener('pointerdown', handleClickOutside)
   }, [])
+
+  useEffect(() => {
+    if ((!userMenuOpen && !notifPanelOpen && !mobileMenuOpen) || typeof window === 'undefined') {
+      return undefined
+    }
+    openScrollYRef.current = window.scrollY
+    const handleScroll = () => {
+      if (Math.abs(window.scrollY - openScrollYRef.current) >= 12) {
+        setUserMenuOpen(false)
+        setNotifPanelOpen(false)
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [userMenuOpen, notifPanelOpen, mobileMenuOpen])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -378,21 +399,22 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
 
   return (
     <header
+      ref={headerRef}
       className={`fixed top-0 inset-x-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 ${
         scrolled
-          ? 'border-border bg-card/98 shadow-card backdrop-blur-md'
-          : 'border-border/80 bg-card/95 backdrop-blur-sm'
+          ? 'border-border bg-card shadow-card'
+          : 'border-border/80 bg-card'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1360px] w-full items-center justify-between px-3 min-[360px]:px-4 sm:px-6 lg:px-8 gap-1.5 min-[360px]:gap-2">
+      <div className="mx-auto flex h-16 max-w-[1360px] w-full items-center justify-between px-3 sm:px-6 lg:px-8 gap-2">
         <Link
           to={user ? '/career' : '/'}
-          className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg min-w-0 shrink"
+          className="flex items-center gap-2 sm:gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg min-w-0 shrink-0"
         >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-background overflow-hidden p-1 transition-transform duration-150 group-hover:scale-[1.03]">
             <img src="/resumePro.png" alt="Resume PRO Icon" className="h-full w-full object-contain" />
           </div>
-          <span className="text-[15px] min-[360px]:text-base font-semibold tracking-tight text-foreground whitespace-nowrap truncate">
+          <span className="text-sm min-[360px]:text-[15px] sm:text-base font-semibold tracking-tight text-foreground whitespace-nowrap">
             Resume PRO
           </span>
         </Link>
@@ -450,7 +472,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
@@ -476,7 +498,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
                 setUserMenuOpen(false)
                 setMobileMenuOpen(false)
               }}
-              className={`relative inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 notifPanelOpen ? 'bg-surface-hover text-foreground' : ''
               }`}
               aria-label="View notifications"
@@ -547,7 +569,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
           ) : (
             <Link
               to="/auth"
-              className="inline-flex h-8 min-[360px]:h-9 items-center justify-center rounded-lg bg-primary px-2.5 min-[360px]:px-3.5 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap"
+              className="inline-flex h-8 sm:h-9 items-center justify-center rounded-lg bg-primary px-2.5 sm:px-3.5 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap"
             >
               Sign In
             </Link>
@@ -560,7 +582,7 @@ export default function GlobalHeader({ user, onLogout, theme, toggleTheme }) {
               setUserMenuOpen(false)
               setNotifPanelOpen(false)
             }}
-            className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-foreground lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer"
             aria-label={mobileMenuOpen ? 'Close main navigation menu' : 'Open main navigation menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
